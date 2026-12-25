@@ -2,28 +2,24 @@ import { User } from '@app/common';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { DocumentsService } from './documents.service';
-import {
-  CreateDocumentDto,
-  CreateFolderDto,
-  UpdateDocumentDto,
-} from './dto/document.dto';
+import { CreateDocumentDto, UpdateDocumentDto } from './dto/document.dto';
 
+/** Holds the `:id` routes, so the module registers it after the static ones. */
 @ApiTags('Documents')
 @Controller('documents')
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
-  @ApiOperation({ summary: 'Get all document folders' })
-  @ApiQuery({ name: 'teamId', required: false })
-  @Get('folders')
-  findAllFolders(@User('id') memberId: string, @Query('teamId') teamId?: string) {
-    return this.documentsService.findAllFolders(memberId, teamId);
-  }
-
-  @ApiOperation({ summary: 'Create document folder' })
-  @Post('folders')
-  createFolder(@Body() dto: CreateFolderDto, @User('id') memberId: string) {
-    return this.documentsService.createFolder(dto, memberId);
+  @ApiOperation({ summary: 'List one folder of the workspace tree' })
+  @ApiQuery({ name: 'workspaceId', required: false })
+  @ApiQuery({ name: 'folderId', required: false })
+  @Get('browse')
+  browse(
+    @User('id') memberId: string,
+    @Query('workspaceId') workspaceId?: string,
+    @Query('folderId') folderId?: string,
+  ) {
+    return this.documentsService.browse(memberId, workspaceId, folderId);
   }
 
   @ApiOperation({ summary: 'Get document by ID' })
@@ -32,13 +28,13 @@ export class DocumentsController {
     return this.documentsService.findOne(id, memberId);
   }
 
-  @ApiOperation({ summary: 'Create new document' })
+  @ApiOperation({ summary: 'Create a page' })
   @Post()
   createDocument(@Body() dto: CreateDocumentDto, @User('id') creatorId: string) {
     return this.documentsService.createDocument(dto, creatorId);
   }
 
-  @ApiOperation({ summary: 'Update document' })
+  @ApiOperation({ summary: 'Rename, move, pin or edit a document' })
   @Patch(':id')
   updateDocument(
     @Param('id') id: string,
@@ -48,7 +44,7 @@ export class DocumentsController {
     return this.documentsService.updateDocument(id, dto, memberId);
   }
 
-  @ApiOperation({ summary: 'Delete document' })
+  @ApiOperation({ summary: 'Move a document to the trash' })
   @Delete(':id')
   deleteDocument(@Param('id') id: string, @User('id') memberId: string) {
     return this.documentsService.deleteDocument(id, memberId);

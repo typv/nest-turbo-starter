@@ -21,6 +21,7 @@ import { WinstonModule } from 'nest-winston';
 import 'reflect-metadata';
 import { getAppConfig } from './config/app.config';
 import { AppModule } from './modules/app.module';
+import { useDocumentsBodyLimit } from './modules/documents/documents-body-limit';
 
 async function bootstrap() {
   const { appName, appPort } = getAppConfig();
@@ -41,6 +42,7 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix('circle/api');
+  useDocumentsBodyLimit(app, '/circle/api');
   app.useGlobalPipes(new PayloadValidationPipe());
   app.useGlobalInterceptors(new ClassSerializerInterceptor(reflector));
 
