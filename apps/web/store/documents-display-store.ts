@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 
-export type DocOrdering = 'name' | 'updatedAt' | 'createdAt';
+import type { DocumentOrdering } from '@/lib/documents-tree';
+
+export type DocOrdering = DocumentOrdering;
 
 interface DocumentsDisplayState {
    ordering: DocOrdering;

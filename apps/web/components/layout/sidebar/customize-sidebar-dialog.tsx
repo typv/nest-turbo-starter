@@ -22,6 +22,7 @@ import {
    ChevronDown,
    Compass,
    ContactRound,
+   FileText,
    FolderKanban,
    GripVertical,
    Inbox,
@@ -49,6 +50,7 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'initiatives', label: 'Initiatives', icon: Compass },
    { key: 'projects', label: 'Projects', icon: Box },
    { key: 'views', label: 'Views', icon: Layers },
+   { key: 'documents', label: 'Documents', icon: FileText },
    { key: 'teams', label: 'Teams', icon: ContactRound },
    { key: 'members', label: 'Members', icon: UserRound },
 ];

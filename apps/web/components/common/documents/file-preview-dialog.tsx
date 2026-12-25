@@ -1,0 +1,76 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { Download } from 'lucide-react';
+import { toast } from 'sonner';
+import QueryErrorState from '@/components/common/query-error-state';
+import { Button } from '@/components/ui/button';
+import {
+   Dialog,
+   DialogContent,
+   DialogDescription,
+   DialogHeader,
+   DialogTitle,
+} from '@/components/ui/dialog';
+import { Skeleton } from '@/components/ui/skeleton';
+import { documentKeys } from '@/hooks/queries/keys';
+import { documentsService, DriveItem } from '@/services/documents.service';
+
+const PREVIEWABLE = new Set([
+   'image/png',
+   'image/jpeg',
+   'image/gif',
+   'image/webp',
+   'application/pdf',
+]);
+
+export const canPreview = (file: DriveItem) => PREVIEWABLE.has(file.contentType ?? '');
+
+export async function downloadFile(id: string) {
+   try {
+      const { downloadUrl } = await documentsService.getDownloadUrl(id);
+      window.location.assign(downloadUrl);
+   } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Failed to download the file');
+   }
+}
+
+export function FilePreviewDialog({ file, onClose }: { file: DriveItem; onClose: () => void }) {
+   const { data, isError, error, refetch } = useQuery({
+      queryKey: [...documentKeys.detail(file.id), 'preview'],
+      queryFn: () => documentsService.getPreviewUrl(file.id),
+      // Signed URLs expire, so never reuse an old one.
+      gcTime: 0,
+      staleTime: Infinity,
+   });
+
+   return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+         <DialogContent className="sm:max-w-4xl">
+            <DialogHeader>
+               <DialogTitle className="truncate pr-6 text-base">{file.name}</DialogTitle>
+               <DialogDescription className="sr-only">File preview</DialogDescription>
+            </DialogHeader>
+            {isError ? (
+               <QueryErrorState subject="preview" error={error} onRetry={() => refetch()} />
+            ) : !data ? (
+               <Skeleton className="h-[60vh] w-full" />
+            ) : file.contentType === 'application/pdf' ? (
+               <iframe src={data.previewUrl} title={file.name} className="h-[70vh] w-full" />
+            ) : (
+               // The URL is signed and short-lived, so next/image cannot optimize it.
+               // eslint-disable-next-line @next/next/no-img-element
+               <img
+                  src={data.previewUrl}
+                  alt={file.name}
+                  className="mx-auto max-h-[70vh] max-w-full object-contain"
+               />
+            )}
+            <Button size="sm" variant="secondary" onClick={() => void downloadFile(file.id)}>
+               <Download className="size-4" />
+               Download
+            </Button>
+         </DialogContent>
+      </Dialog>
+   );
+}

@@ -1,11 +1,12 @@
-import TeamDocuments from '@/components/common/teams/team-documents';
-import Header from '@/components/layout/headers/team/header';
-import MainLayout from '@/components/layout/main-layout';
+import { redirect } from 'next/navigation';
+import { ROUTES } from '@/constants/routes';
 
-export default function TeamDocumentsPage() {
-   return (
-      <MainLayout header={<Header />}>
-         <TeamDocuments />
-      </MainLayout>
-   );
+/** Documents are shared by the whole workspace; old team links land there. */
+export default async function TeamDocumentsPage({
+   params,
+}: {
+   params: Promise<{ orgId: string }>;
+}) {
+   const { orgId } = await params;
+   redirect(ROUTES.WORKSPACE.DOCUMENTS(orgId));
 }

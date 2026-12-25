@@ -80,7 +80,12 @@ export const viewKeys = {
 export const documentKeys = {
    all: ['documents'] as const,
    lists: () => [...documentKeys.all, 'list'] as const,
-   list: (teamId?: string) => [...documentKeys.lists(), { teamId }] as const,
+   list: (workspaceId: string, folderId?: string) =>
+      [...documentKeys.lists(), { workspaceId, folderId: folderId ?? null }] as const,
+   folders: (workspaceId: string) => [...documentKeys.lists(), 'folders', workspaceId] as const,
+   search: (workspaceId: string, q: string) =>
+      [...documentKeys.lists(), 'search', workspaceId, q] as const,
+   trash: (workspaceId: string) => [...documentKeys.lists(), 'trash', workspaceId] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
 };

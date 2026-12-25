@@ -1,6 +1,15 @@
 'use client';
 
-import { Box, Compass, ContactRound, Layers, LucideIcon, Settings, UserRound } from 'lucide-react';
+import {
+   Box,
+   Compass,
+   ContactRound,
+   FileText,
+   Layers,
+   LucideIcon,
+   Settings,
+   UserRound,
+} from 'lucide-react';
 
 import {
    SidebarGroup,
@@ -44,6 +53,12 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
       getUrl: (orgId) => ROUTES.WORKSPACE.PROJECTS(orgId),
    },
    { key: 'views', name: 'Views', icon: Layers, getUrl: (orgId) => ROUTES.WORKSPACE.VIEWS(orgId) },
+   {
+      key: 'documents',
+      name: 'Documents',
+      icon: FileText,
+      getUrl: (orgId) => ROUTES.WORKSPACE.DOCUMENTS(orgId),
+   },
    {
       key: 'teams',
       name: 'Teams',

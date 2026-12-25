@@ -1,48 +1,180 @@
 import { apiClient } from './api-client';
-import type { TeamDocument, DocumentFolder } from '@/mock-data/documents';
+import { validateAttachment } from './uploads.service';
 
-export type { TeamDocument, DocumentFolder };
+export interface DriveCreator {
+   id: string;
+   name: string;
+   avatarUrl?: string;
+}
+
+export interface DriveFolder {
+   id: string;
+   parentId: string | null;
+   name: string;
+   icon: string;
+   createdAt: string;
+   updatedAt: string;
+   creator: DriveCreator | null;
+}
+
+export interface DriveItem {
+   id: string;
+   folderId: string | null;
+   kind: 'page' | 'file';
+   name: string;
+   icon: string;
+   pinned: boolean;
+   contentType: string | null;
+   fileSize: number | null;
+   createdAt: string;
+   updatedAt: string;
+   creator: DriveCreator | null;
+}
+
+export interface DriveCrumb {
+   id: string;
+   name: string;
+   icon: string;
+}
+
+export interface DriveListing {
+   workspaceId: string;
+   canPurge: boolean;
+   breadcrumbs: DriveCrumb[];
+   folders: DriveFolder[];
+   items: DriveItem[];
+}
+
+export interface DrivePage extends DriveItem {
+   workspaceId: string;
+   content: string;
+   contentVersion: number;
+   breadcrumbs: DriveCrumb[];
+}
+
+export type DriveEntry =
+   | { type: 'folder'; entry: DriveFolder }
+   | { type: 'document'; entry: DriveItem };
+
+export type DriveSearchResult = {
+   folders: (DriveFolder & { path: DriveCrumb[] })[];
+   items: (DriveItem & { path: DriveCrumb[] })[];
+};
+
+export type DriveTrash = {
+   canPurge: boolean;
+   entries: (DriveEntry & { path: DriveCrumb[]; deletedAt: string })[];
+};
+
+export interface DriveEntryChanges {
+   name?: string;
+   icon?: string;
+   pinned?: boolean;
+   /** New parent folder; null is the workspace root. */
+   destinationId?: string | null;
+}
+
+const json = (body: unknown, method: 'POST' | 'PATCH') => ({ method, body: JSON.stringify(body) });
+
+const entryPath = ({ type, entry }: DriveEntry) =>
+   type === 'folder' ? `/documents/folders/${entry.id}` : `/documents/${entry.id}`;
 
 export const documentsService = {
-   async getDocuments(teamId?: string): Promise<DocumentFolder[]> {
-      const query = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
-      return apiClient<DocumentFolder[]>(`/circle/api/documents/folders${query}`);
+   browse(workspaceId: string, folderId?: string) {
+      return apiClient<DriveListing>('/documents/browse', { params: { workspaceId, folderId } });
    },
 
-   async getDocumentById(id: string): Promise<TeamDocument> {
-      return apiClient<TeamDocument>(`/circle/api/documents/${id}`);
+   listFolders(workspaceId: string) {
+      return apiClient<DriveFolder[]>('/documents/folders', { params: { workspaceId } });
    },
 
-   async createDocument(
-      payload: Partial<TeamDocument> & { folderId?: string; content?: string }
-   ): Promise<TeamDocument> {
-      return apiClient<TeamDocument>('/circle/api/documents', {
-         method: 'POST',
-         body: JSON.stringify(payload),
-      });
+   getPage(id: string) {
+      return apiClient<DrivePage>(`/documents/${id}`);
    },
 
-   async createFolder(payload: {
+   createFolder(payload: {
+      workspaceId: string;
+      parentId: string | null;
       name: string;
       icon?: string;
-      teamId?: string;
-   }): Promise<DocumentFolder> {
-      return apiClient<DocumentFolder>('/circle/api/documents/folders', {
-         method: 'POST',
-         body: JSON.stringify(payload),
-      });
+   }) {
+      return apiClient<DriveFolder>('/documents/folders', json(payload, 'POST'));
    },
 
-   async updateDocument(id: string, payload: Partial<TeamDocument>): Promise<TeamDocument> {
-      return apiClient<TeamDocument>(`/circle/api/documents/${id}`, {
-         method: 'PATCH',
-         body: JSON.stringify(payload),
-      });
+   createPage(payload: {
+      workspaceId: string;
+      folderId: string | null;
+      name: string;
+      icon?: string;
+   }) {
+      return apiClient<DrivePage>('/documents', json(payload, 'POST'));
    },
 
-   async deleteDocument(id: string): Promise<{ success: boolean }> {
-      return apiClient<{ success: boolean }>(`/circle/api/documents/${id}`, {
+   updateEntry(target: DriveEntry, changes: DriveEntryChanges) {
+      const { destinationId, ...rest } = changes;
+      const parent = target.type === 'folder' ? 'parentId' : 'folderId';
+      return apiClient<DriveFolder | DrivePage>(
+         entryPath(target),
+         json(destinationId === undefined ? rest : { ...rest, [parent]: destinationId }, 'PATCH')
+      );
+   },
+
+   saveContent(id: string, content: string, baseContentVersion: number) {
+      return apiClient<DrivePage>(
+         `/documents/${id}`,
+         json({ content, baseContentVersion }, 'PATCH')
+      );
+   },
+
+   search(workspaceId: string, q: string) {
+      return apiClient<DriveSearchResult>('/documents/search', { params: { workspaceId, q } });
+   },
+
+   listTrash(workspaceId: string) {
+      return apiClient<DriveTrash>('/documents/trash', { params: { workspaceId } });
+   },
+
+   restoreEntry(target: DriveEntry) {
+      return apiClient<{ success: boolean }>(`${entryPath(target)}/restore`, { method: 'POST' });
+   },
+
+   purgeEntry(target: DriveEntry) {
+      return apiClient<{ success: boolean }>(`${entryPath(target)}/permanent`, {
          method: 'DELETE',
       });
+   },
+
+   getDownloadUrl(id: string) {
+      return apiClient<{ downloadUrl: string }>(`/documents/${id}/download`);
+   },
+
+   getPreviewUrl(id: string) {
+      return apiClient<{ previewUrl: string }>(`/documents/${id}/preview`);
+   },
+
+   /** Presign, send the bytes straight to storage, then ask the API to verify them. */
+   async uploadFile(workspaceId: string, folderId: string | null, file: File) {
+      validateAttachment(file);
+      const contentType = file.type || 'application/octet-stream';
+      const { id, uploadUrl } = await apiClient<{ id: string; uploadUrl: string }>(
+         '/documents/files/presign',
+         json(
+            { workspaceId, folderId, fileName: file.name, contentType, fileSize: file.size },
+            'POST'
+         )
+      );
+
+      const response = await fetch(uploadUrl, {
+         method: 'PUT',
+         headers: { 'Content-Type': contentType },
+         body: file,
+      });
+      if (!response.ok) throw new Error(`File upload failed (${response.status})`);
+
+      return apiClient<DriveItem>(`/documents/${id}/complete`, { method: 'POST' });
+   },
+
+   trashEntry(target: DriveEntry) {
+      return apiClient<{ success: boolean }>(entryPath(target), { method: 'DELETE' });
    },
 };
