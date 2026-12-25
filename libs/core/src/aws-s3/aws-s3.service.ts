@@ -24,6 +24,9 @@ export class AwsS3Service {
 
     this.s3Client = new S3Client({
       region: this.s3Config.awsS3Region,
+      // By default the SDK signs the checksum of an empty body into presigned
+      // upload URLs, and storage then rejects the real file.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       ...(this.s3Config.storageType === StorageType.Minio
         ? {
             endpoint: this.s3Url,
