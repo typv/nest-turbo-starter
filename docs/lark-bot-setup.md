@@ -64,3 +64,12 @@ The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports work
 Delivery uses a transactional outbox, leases, acknowledgements, and bounded retries. Lark does not provide an idempotency key for message creation, so a process/network failure after Lark accepts a message but before Circle records the acknowledgement can result in a duplicate; delivery is at-least-once in that failure window.
 
 Disable the workspace integration to stop new posts. Existing pending events remain available for review. Circle issue assignments and in-app notifications continue to work independently.
+
+## Read group history → create issues ("Tạo task từ Lark")
+
+The project header has a **Tạo task từ Lark** button: it reads the recent messages of the configured group chat and turns each ticked message into an issue in the current project (message text → issue title + description; no AI involved).
+
+- Extra Lark scope required on the same app: **`im:message:readonly`** (or `im:message`). Without it the endpoint answers `Lark message history unavailable (code 99991672)`.
+- The bot must be a member of the configured group (it already is, for assignment notifications).
+- Endpoint: `GET /circle/api/workspaces/:workspaceId/lark-integration/messages?startTime=&endTime=&pageSize=` (epoch seconds, `startTime` defaults to 72h before `endTime`). Returns `{ chatId, hasMore, messages: [{ id, msgType, senderId, senderType, createTime, text }] }`.
+- Text messages and rich-text (`post`) messages are flattened to plain text; other types come back as `[msg_type]` and are filtered out in the UI.

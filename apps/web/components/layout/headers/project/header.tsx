@@ -42,6 +42,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import QueryErrorState from '@/components/common/query-error-state';
+import { LarkTaskImportDialog } from '@/components/common/projects/lark-task-import-dialog';
 
 const BASE_PROJECT_TABS = [
    { label: 'Overview', segment: 'overview' },
@@ -298,6 +299,7 @@ export default function Header({ projectId }: { projectId: string }) {
                      <div className="h-4 w-px bg-border/60 mx-1" />
                   </>
                )}
+               <LarkTaskImportDialog projectId={project.id} workspaceId={orgId} />
                <PanelToggles />
             </div>
          </div>

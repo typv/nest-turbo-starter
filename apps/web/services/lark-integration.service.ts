@@ -20,6 +20,22 @@ export interface LarkIntegrationSettings {
    failedDeliveries: number;
 }
 
+export interface LarkChatMessage {
+   id: string;
+   msgType: string;
+   senderId: string;
+   senderType: string;
+   /** epoch milliseconds as returned by Lark */
+   createTime: number;
+   text: string;
+}
+
+export interface LarkChatMessagesResponse {
+   chatId: string;
+   hasMore: boolean;
+   messages: LarkChatMessage[];
+}
+
 export interface UpdateLarkIntegrationPayload {
    appId: string;
    appSecret?: string;
@@ -40,6 +56,15 @@ export const larkIntegrationService = {
       return apiClient<LarkIntegrationSettings>(
          `/circle/api/workspaces/${workspaceId}/lark-integration`,
          { method: 'PUT', body: JSON.stringify(payload) }
+      );
+   },
+
+   /** Recent messages of the configured Lark group — newest last. */
+   listMessages(workspaceId: string, options: { hours?: number } = {}) {
+      const endTime = Math.floor(Date.now() / 1000);
+      const startTime = endTime - (options.hours ?? 72) * 3600;
+      return apiClient<LarkChatMessagesResponse>(
+         `/circle/api/workspaces/${workspaceId}/lark-integration/messages?startTime=${startTime}&endTime=${endTime}`
       );
    },
 };
