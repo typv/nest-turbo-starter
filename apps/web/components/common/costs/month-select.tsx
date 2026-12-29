@@ -9,11 +9,12 @@ import {
 } from '@/components/ui/select';
 
 const YEARS_AROUND = 5;
+const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' });
 const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 
 interface MonthSelectProps {
    id: string;
-   /** Names the pair for screen readers, e.g. "Tháng bắt đầu". */
+   /** Names the pair for screen readers, e.g. "First month". */
    label: string;
    /** YYYY-MM */
    value: string;
@@ -39,13 +40,13 @@ export function MonthSelect({ id, label, value, onChange, disabled }: MonthSelec
             onValueChange={(next) => onChange(`${year}-${next}`)}
             disabled={disabled}
          >
-            <SelectTrigger id={id} aria-label={`${label}: tháng`}>
+            <SelectTrigger id={id} aria-label={`${label}: month`}>
                <SelectValue />
             </SelectTrigger>
             <SelectContent>
                {MONTH_NUMBERS.map((number) => (
                   <SelectItem key={number} value={number}>
-                     Tháng {Number(number)}
+                     {monthName.format(new Date(2000, Number(number) - 1))}
                   </SelectItem>
                ))}
             </SelectContent>
@@ -55,7 +56,7 @@ export function MonthSelect({ id, label, value, onChange, disabled }: MonthSelec
             onValueChange={(next) => onChange(`${next}-${month}`)}
             disabled={disabled}
          >
-            <SelectTrigger aria-label={`${label}: năm`}>
+            <SelectTrigger aria-label={`${label}: year`}>
                <SelectValue />
             </SelectTrigger>
             <SelectContent>

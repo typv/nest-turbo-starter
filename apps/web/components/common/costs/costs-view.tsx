@@ -52,7 +52,7 @@ function Notice({
 
 function CostsSkeleton() {
    return (
-      <div className="space-y-4 p-4 sm:p-6" role="status" aria-label="Đang tải chi phí">
+      <div className="space-y-4 p-4 sm:p-6" role="status" aria-label="Loading costs">
          <Skeleton className="h-8 w-full max-w-md" />
          <div className="grid gap-3 sm:grid-cols-3">
             <Skeleton className="h-24" />
@@ -101,10 +101,10 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    }, [data, groupBy, projectFilter, kind]);
 
    if (isHidden || (error instanceof ApiError && error.status === 403)) {
-      return <Notice icon={Lock} title="Bạn không có quyền xem chi phí" />;
+      return <Notice icon={Lock} title="You don't have access to costs" />;
    }
    if (error && !data) {
-      return <QueryErrorState subject="chi phí" error={error} onRetry={() => void refetch()} />;
+      return <QueryErrorState subject="costs" error={error} onRetry={() => void refetch()} />;
    }
    if (isPending || !shown) return <CostsSkeleton />;
 
@@ -123,14 +123,14 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    return (
       <>
          {data.items.length === 0 ? (
-            <Notice icon={Wallet} title="Chưa có chi phí nào">
+            <Notice icon={Wallet} title="No costs yet">
                <p className="max-w-sm text-sm text-muted-foreground">
-                  Thêm khoản hằng tháng như VPS, hoặc khoản 1 lần như mua thiết bị, để xem chi tiêu
-                  theo tháng.
+                  Add a monthly cost such as a VPS, or a one-time cost such as a device, to see your
+                  spending by month.
                </p>
                <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
                   <Plus className="size-4" />
-                  Thêm chi phí
+                  Add cost
                </Button>
             </Notice>
          ) : (
@@ -152,12 +152,12 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                      </>
                   ) : (
                      <p className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-                        Không có chi phí nào trong khoảng thời gian và bộ lọc này.
+                        No costs match this period and these filters.
                      </p>
                   )}
                   {shown.items.length > 0 && (
                      <section className="space-y-2">
-                        <h2 className="text-sm font-medium">Các khoản chi</h2>
+                        <h2 className="text-sm font-medium">All costs</h2>
                         <CostList
                            items={shown.items}
                            currentMonth={currentMonth}

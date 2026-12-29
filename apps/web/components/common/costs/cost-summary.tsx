@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { formatMonth, formatVnd, summarize } from '@/lib/cost-report';
 import type { CostItem } from '@/services/costs.service';
 
-const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 });
+const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
 
 function Stat({
    label,
@@ -31,16 +31,16 @@ export function CostSummary({ months, items }: { months: string[]; items: CostIt
 
    return (
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-         <Stat label={`Tháng này (${formatMonth(months.at(-1)!)})`} value={formatVnd(current)} />
-         <Stat label="So với tháng trước" value={`${sign}${formatVnd(Math.abs(change))}`}>
+         <Stat label={`This month (${formatMonth(months.at(-1)!)})`} value={formatVnd(current)} />
+         <Stat label="Compared with last month" value={`${sign}${formatVnd(Math.abs(change))}`}>
             <span className="inline-flex items-center gap-1">
                {change !== 0 && <Arrow className="size-3" aria-hidden />}
                {changeRatio === null ? '—' : `${sign}${percent.format(Math.abs(changeRatio))}`}
-               <span>· tháng trước {formatVnd(previous)}</span>
+               <span>· last month {formatVnd(previous)}</span>
             </span>
          </Stat>
-         <Stat label="Trung bình mỗi tháng" value={formatVnd(average)}>
-            Tính từ tháng đầu tiên có chi phí trong khoảng xem
+         <Stat label="Monthly average" value={formatVnd(average)}>
+            Counted from the first month with a cost in this period
          </Stat>
       </dl>
    );

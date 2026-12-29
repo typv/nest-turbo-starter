@@ -38,7 +38,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
       <div className="space-y-2">
          <div className="grid grid-cols-[1fr_6rem] gap-2">
             <div className="space-y-2">
-               <Label htmlFor="cost-amount">Số tiền</Label>
+               <Label htmlFor="cost-amount">Amount</Label>
                <Input
                   id="cost-amount"
                   inputMode="decimal"
@@ -52,7 +52,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
                />
             </div>
             <div className="space-y-2">
-               <Label htmlFor="cost-currency">Loại tiền</Label>
+               <Label htmlFor="cost-currency">Currency</Label>
                <Select
                   value={draft.currency}
                   onValueChange={(currency) =>
@@ -72,7 +72,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
          </div>
          {isUsd && (
             <div className="space-y-2">
-               <Label htmlFor="cost-exchange-rate">Tỷ giá (VND cho 1 USD)</Label>
+               <Label htmlFor="cost-exchange-rate">Exchange rate (VND per USD)</Label>
                <Input
                   id="cost-exchange-rate"
                   inputMode="decimal"
@@ -92,10 +92,10 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
             className={isInvalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
          >
             {isInvalid
-               ? 'Chỉ nhập chữ số, dùng dấu chấm cho phần lẻ (tối đa 2 số), không quá 1.000 tỷ đồng.'
+               ? 'Use digits only, with a point for up to 2 decimals. The limit is 1,000 billion VND.'
                : value
                  ? `= ${formatVnd(toVnd(value))}`
-                 : 'Nhập số liền, không cần dấu phân cách hàng nghìn.'}
+                 : 'Enter the number without thousands separators.'}
          </p>
       </div>
    );

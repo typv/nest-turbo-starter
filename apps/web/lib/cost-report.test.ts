@@ -42,7 +42,7 @@ describe('months', () => {
    });
 
    it('formats a month for people', () => {
-      assert.equal(formatMonth('2026-07'), '07/2026');
+      assert.equal(formatMonth('2026-07'), 'Jul 2026');
    });
 });
 
@@ -69,8 +69,8 @@ describe('filtering and grouping', () => {
          groupCosts(items, 'project').map(({ label, total }) => [label, total]),
          [
             ['Alpha', 800],
-            ['Chi phí chung', 150],
-            ['Beta (đã xoá)', 70],
+            ['Shared costs', 150],
+            ['Beta (deleted)', 70],
          ]
       );
       assert.equal(
@@ -93,15 +93,15 @@ describe('filtering and grouping', () => {
       ];
       assert.deepEqual(
          groupCosts(same, 'item').map((group) => group.label),
-         ['VPS · Alpha', 'VPS · Chi phí chung']
+         ['VPS · Alpha', 'VPS · Shared costs']
       );
    });
 
    it('lists each project once for the filter', () => {
       assert.deepEqual(projectOptions(items), [
-         { value: SHARED_COSTS, label: 'Chi phí chung' },
+         { value: SHARED_COSTS, label: 'Shared costs' },
          { value: 'p1', label: 'Alpha' },
-         { value: 'p2', label: 'Beta (đã xoá)' },
+         { value: 'p2', label: 'Beta (deleted)' },
       ]);
    });
 });
@@ -116,7 +116,7 @@ describe('chart series', () => {
       const series = chartSeries(all, all);
       assert.deepEqual(
          series.map((entry) => entry.label),
-         ['c0', 'c1', 'c2', 'c3', 'c4', 'Khác (3)']
+         ['c0', 'c1', 'c2', 'c3', 'c4', 'Other (3)']
       );
       const rows = chartRows(MONTHS, all, series);
       assert.equal(rows[0].values.other, 300 + 200 + 100);
@@ -180,10 +180,10 @@ describe('money', () => {
       assert.deepEqual([0, 950, 1500, 1_200_000, 25_000_000, 3_400_000_000].map(formatCompactVnd), [
          '0',
          '950',
-         '1,5 k',
-         '1,2 tr',
-         '25 tr',
-         '3,4 tỷ',
+         '1.5K',
+         '1.2M',
+         '25M',
+         '3.4B',
       ]);
    });
 

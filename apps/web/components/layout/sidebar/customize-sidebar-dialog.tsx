@@ -53,7 +53,7 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'projects', label: 'Projects', icon: Box },
    { key: 'views', label: 'Views', icon: Layers },
    { key: 'documents', label: 'Documents', icon: FileText },
-   { key: 'costs', label: 'Chi phí', icon: Wallet },
+   { key: 'costs', label: 'Costs', icon: Wallet },
    { key: 'teams', label: 'Teams', icon: ContactRound },
    { key: 'members', label: 'Members', icon: UserRound },
 ];
