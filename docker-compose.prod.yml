@@ -7,24 +7,31 @@ services:
     ports: !reset []
 
   auth-service:
+    restart: unless-stopped
     ports: !reset []
 
   user-service:
+    restart: unless-stopped
     ports: !reset []
 
   notification-service:
+    restart: unless-stopped
     ports: !reset []
 
   project-service:
+    restart: unless-stopped
     ports: !reset []
 
   lark-bot-service:
+    restart: unless-stopped
     ports: !reset []
 
   telegram-bot-service:
+    restart: unless-stopped
     ports: !reset []
 
   mcp-server:
+    restart: unless-stopped
     ports: !reset []
 
   etcd:
@@ -35,4 +42,5 @@ services:
       - "127.0.0.1:${APISIX_NODE_LISTEN:-9080}:${APISIX_NODE_LISTEN:-9080}"
 
   apisix-homepage:
+    restart: unless-stopped
     ports: !reset []
