@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform, Type } from 'class-transformer';
+import { Type } from 'class-transformer';
 import {
   ArrayUnique,
   IsArray,
@@ -11,7 +11,6 @@ import {
   IsOptional,
   IsString,
   Matches,
-  MaxLength,
 } from 'class-validator';
 
 export class CreateProjectDto {
@@ -227,25 +226,6 @@ export class UpdateProjectDto {
   @IsOptional()
   @Type(() => Object)
   resources?: any[];
-}
-
-const trimText = ({ value }: { value: unknown }) =>
-  typeof value === 'string' ? value.trim() : value;
-
-export class CreateProjectOpsNoteDto {
-  @ApiProperty({ example: 'VPS', maxLength: 100 })
-  @Transform(trimText)
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(100)
-  label: string;
-
-  @ApiProperty({ example: '200k/month', maxLength: 1000 })
-  @Transform(trimText)
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(1000)
-  value: string;
 }
 
 export class CreateProjectUpdateDto {

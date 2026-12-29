@@ -15,7 +15,6 @@ import {
   CreateMilestoneDto,
   CreateProjectDependencyDto,
   CreateProjectDto,
-  CreateProjectOpsNoteDto,
   CreateProjectUpdateDto,
   ReorderMilestonesDto,
   ReplaceProjectMembersDto,
@@ -82,26 +81,6 @@ export class ProjectsController {
   @Get(':id/members')
   getMembers(@Param('id') id: string, @User('id') memberId: string) {
     return this.projectsService.getMembers(id, memberId);
-  }
-
-  @ApiOperation({ summary: 'Add an ops note to a project' })
-  @Post(':id/ops-notes')
-  addOpsNote(
-    @Param('id') id: string,
-    @Body() dto: CreateProjectOpsNoteDto,
-    @User('id') memberId: string,
-  ) {
-    return this.projectsService.addOpsNote(id, dto, memberId);
-  }
-
-  @ApiOperation({ summary: 'Remove an ops note from a project' })
-  @Delete(':id/ops-notes/:noteId')
-  removeOpsNote(
-    @Param('id') id: string,
-    @Param('noteId') noteId: string,
-    @User('id') memberId: string,
-  ) {
-    return this.projectsService.removeOpsNote(id, noteId, memberId);
   }
 
   @ApiOperation({ summary: 'Create a project dependency' })

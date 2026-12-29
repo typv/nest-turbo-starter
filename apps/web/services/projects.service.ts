@@ -1,6 +1,6 @@
 import { apiClient } from './api-client';
 import type { Project } from '@/mock-data/projects';
-import type { ProjectDetail, ProjectOpsNote } from '@/mock-data/project-details';
+import type { ProjectDetail } from '@/mock-data/project-details';
 import type { Member } from './members.service';
 
 export type { Project, ProjectDetail };
@@ -83,22 +83,6 @@ export const projectsService = {
       return apiClient<Project>(`/circle/api/projects/${id}`, {
          method: 'PATCH',
          body: JSON.stringify(payload),
-      });
-   },
-
-   async addOpsNote(
-      projectId: string,
-      payload: Omit<ProjectOpsNote, 'id'>
-   ): Promise<{ opsNotes: ProjectOpsNote[] }> {
-      return apiClient(`/circle/api/projects/${projectId}/ops-notes`, {
-         method: 'POST',
-         body: JSON.stringify(payload),
-      });
-   },
-
-   async removeOpsNote(projectId: string, noteId: string): Promise<{ opsNotes: ProjectOpsNote[] }> {
-      return apiClient(`/circle/api/projects/${projectId}/ops-notes/${noteId}`, {
-         method: 'DELETE',
       });
    },
 
