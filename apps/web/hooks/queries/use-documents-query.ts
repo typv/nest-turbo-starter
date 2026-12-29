@@ -1,19 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import type { Drive } from '@/lib/drive';
 import { documentsService, DriveEntry, DriveEntryChanges } from '@/services/documents.service';
 import { documentKeys } from './keys';
 
-export function useDriveListing(workspaceId: string, folderId?: string) {
+export function useDriveListing(drive: Drive, folderId?: string) {
    return useQuery({
-      queryKey: documentKeys.list(workspaceId, folderId),
-      queryFn: () => documentsService.browse(workspaceId, folderId),
+      queryKey: documentKeys.list(drive, folderId),
+      queryFn: () => documentsService.browse(drive, folderId),
    });
 }
 
-export function useDriveFolders(workspaceId: string, enabled: boolean) {
+export function useDriveFolders(drive: Drive, enabled: boolean) {
    return useQuery({
-      queryKey: documentKeys.folders(workspaceId),
-      queryFn: () => documentsService.listFolders(workspaceId),
+      queryKey: documentKeys.folders(drive),
+      queryFn: () => documentsService.listFolders(drive),
       enabled,
    });
 }
@@ -110,17 +111,17 @@ export function usePurgeDriveEntry() {
    });
 }
 
-export function useDriveSearch(workspaceId: string, q: string) {
+export function useDriveSearch(drive: Drive, q: string) {
    return useQuery({
-      queryKey: documentKeys.search(workspaceId, q),
-      queryFn: () => documentsService.search(workspaceId, q),
+      queryKey: documentKeys.search(drive, q),
+      queryFn: () => documentsService.search(drive, q),
       enabled: q.length > 0,
    });
 }
 
-export function useDriveTrash(workspaceId: string) {
+export function useDriveTrash(drive: Drive) {
    return useQuery({
-      queryKey: documentKeys.trash(workspaceId),
-      queryFn: () => documentsService.listTrash(workspaceId),
+      queryKey: documentKeys.trash(drive),
+      queryFn: () => documentsService.listTrash(drive),
    });
 }

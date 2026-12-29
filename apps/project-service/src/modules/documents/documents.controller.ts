@@ -10,16 +10,18 @@ import { CreateDocumentDto, UpdateDocumentDto } from './dto/document.dto';
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
-  @ApiOperation({ summary: 'List one folder of the workspace tree' })
+  @ApiOperation({ summary: 'List one folder of the workspace or of a project' })
   @ApiQuery({ name: 'workspaceId', required: false })
+  @ApiQuery({ name: 'projectId', required: false })
   @ApiQuery({ name: 'folderId', required: false })
   @Get('browse')
   browse(
     @User('id') memberId: string,
     @Query('workspaceId') workspaceId?: string,
     @Query('folderId') folderId?: string,
+    @Query('projectId') projectId?: string,
   ) {
-    return this.documentsService.browse(memberId, workspaceId, folderId);
+    return this.documentsService.browse(memberId, workspaceId, folderId, projectId);
   }
 
   @ApiOperation({ summary: 'Get document by ID' })

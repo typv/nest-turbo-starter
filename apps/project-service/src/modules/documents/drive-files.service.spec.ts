@@ -37,7 +37,7 @@ function setup(document: Record<string, unknown>, size = 10) {
     getPresignedPreviewUrl: jest.fn().mockResolvedValue('https://preview'),
   };
   const access = {
-    assertMember: jest.fn().mockResolvedValue('ws'),
+    assertMember: jest.fn().mockResolvedValue({ workspaceId: 'ws', projectId: null }),
     creators: jest.fn().mockResolvedValue(new Map()),
   };
   const documents = { getLive: jest.fn().mockResolvedValue({ document }) };

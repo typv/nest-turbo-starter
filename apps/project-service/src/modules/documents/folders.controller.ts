@@ -9,11 +9,16 @@ import { FoldersService } from './folders.service';
 export class FoldersController {
   constructor(private readonly foldersService: FoldersService) {}
 
-  @ApiOperation({ summary: 'List every live folder of a workspace' })
+  @ApiOperation({ summary: 'List every live folder of a workspace or project' })
   @ApiQuery({ name: 'workspaceId', required: false })
+  @ApiQuery({ name: 'projectId', required: false })
   @Get()
-  list(@User('id') memberId: string, @Query('workspaceId') workspaceId?: string) {
-    return this.foldersService.list(memberId, workspaceId);
+  list(
+    @User('id') memberId: string,
+    @Query('workspaceId') workspaceId?: string,
+    @Query('projectId') projectId?: string,
+  ) {
+    return this.foldersService.list(memberId, workspaceId, projectId);
   }
 
   @ApiOperation({ summary: 'Create a folder' })

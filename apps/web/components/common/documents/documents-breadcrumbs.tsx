@@ -10,7 +10,7 @@ import {
    BreadcrumbPage,
    BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
-import { ROUTES } from '@/constants/routes';
+import { type Drive, driveRoutes } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import type { DriveCrumb } from '@/services/documents.service';
 import { DropHandlers, useDropTarget } from './use-document-drag-drop';
@@ -39,7 +39,7 @@ function DroppableCrumb({
 }
 
 interface DocumentsBreadcrumbsProps {
-   orgId: string;
+   drive: Drive;
    crumbs: DriveCrumb[];
    /** Label of the current page; without it the last folder is the current one. */
    current?: string;
@@ -47,19 +47,20 @@ interface DocumentsBreadcrumbsProps {
    drop?: DropHandlers;
 }
 
-export function DocumentsBreadcrumbs({ orgId, crumbs, current, drop }: DocumentsBreadcrumbsProps) {
+export function DocumentsBreadcrumbs({ drive, crumbs, current, drop }: DocumentsBreadcrumbsProps) {
+   const routes = driveRoutes(drive);
    const items = [
       {
          key: 'root',
          folderId: null as string | null,
          label: 'Documents',
-         href: ROUTES.WORKSPACE.DOCUMENTS(orgId),
+         href: routes.root,
       },
       ...crumbs.map((crumb) => ({
          key: crumb.id,
          folderId: crumb.id as string | null,
          label: crumb.name,
-         href: ROUTES.WORKSPACE.DOCUMENT_FOLDER(orgId, crumb.id),
+         href: routes.folder(crumb.id),
       })),
       ...(current ? [{ key: 'current', folderId: null, label: current, href: '' }] : []),
    ];

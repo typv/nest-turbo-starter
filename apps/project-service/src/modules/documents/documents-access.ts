@@ -1,10 +1,12 @@
 import { EntityManager } from '@mikro-orm/core';
 import type { SqlEntityManager } from '@mikro-orm/postgresql';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type FolderIndex, indexFolders, isHidden } from './document-tree';
 import {
   DocumentFolder,
   Member,
+  Project,
+  ProjectMember,
   Team,
   TeamMember,
   toSafeMember,
@@ -17,6 +19,20 @@ import { WorkspacesService } from '../workspaces/workspaces.service';
 
 export type Folders = FolderIndex<DocumentFolder>;
 
+/** One separate folder tree: shared by the workspace, or private to a project. */
+export interface Drive {
+  workspaceId: string;
+  projectId: string | null;
+}
+
+/**
+ * The columns that place a row in a drive. Rows of a project carry no workspace,
+ * so a query for the workspace can never return them.
+ */
+export function driveKey({ workspaceId, projectId }: Drive) {
+  return projectId ? { projectId } : { workspaceId };
+}
+
 /** A folder can receive items only when it is in this tree and not in the trash. */
 export function assertLiveFolder(folders: Folders, folderId: string) {
   const folder = folders.get(folderId);
@@ -26,7 +42,10 @@ export function assertLiveFolder(folders: Folders, folderId: string) {
   return folder;
 }
 
-/** Workspace scoping shared by every drive service. Outsiders always get a 404. */
+/**
+ * Scoping shared by every drive service. Workspace members share one drive. The
+ * drive of a project opens only for its lead, its members and workspace admins.
+ */
 @Injectable()
 export class DocumentsAccess {
   constructor(
@@ -34,8 +53,26 @@ export class DocumentsAccess {
     private readonly workspacesService: WorkspacesService,
   ) {}
 
+  /** A project decides its own workspace, so the workspace is ignored with one. */
+  async resolveDrive(
+    memberId: string,
+    workspaceRef?: string,
+    projectId?: string | null,
+  ): Promise<Drive> {
+    if (!projectId) {
+      const workspaceId = await this.resolveWorkspaceId(memberId, workspaceRef);
+      return { workspaceId, projectId: null };
+    }
+    const access = await this.projectAccess(memberId, projectId);
+    if (!access) throw new NotFoundException(`Project ${projectId} not found`);
+    if (!access.canOpen) {
+      throw new ForbiddenException('Only members of this project can open its documents');
+    }
+    return access.drive;
+  }
+
   /** Accepts a workspace id or slug. */
-  async resolveWorkspaceId(memberId: string, requested?: string) {
+  private async resolveWorkspaceId(memberId: string, requested?: string) {
     const accessible = await this.workspacesService.getAccessibleWorkspaceIds(memberId);
     if (!requested) return requireWorkspaceSelection(accessible);
     if (accessible.includes(requested)) return requested;
@@ -49,19 +86,46 @@ export class DocumentsAccess {
     return workspace.id;
   }
 
+  /** The drive of a stored row. Members without access cannot tell that it exists. */
   async assertMember(
     memberId: string,
-    workspaceId: string | null | undefined,
+    row: { workspaceId?: string | null; projectId?: string | null } | null | undefined,
     notFoundMessage: string,
-  ): Promise<string> {
+  ): Promise<Drive> {
+    if (row?.projectId) {
+      const access = await this.projectAccess(memberId, row.projectId);
+      if (!access?.canOpen) throw new NotFoundException(notFoundMessage);
+      return access.drive;
+    }
+    const workspaceId = row?.workspaceId;
     const accessible = await this.workspacesService.getAccessibleWorkspaceIds(memberId);
     if (!workspaceId || !accessible.includes(workspaceId)) {
       throw new NotFoundException(notFoundMessage);
     }
-    return workspaceId;
+    return { workspaceId, projectId: null };
   }
 
-  async canPurge(memberId: string, workspaceId: string) {
+  /** Null when the member cannot see the project at all. */
+  private async projectAccess(memberId: string, projectId: string) {
+    // Deleted projects are left out by the entity's default filter.
+    const project = await this.em.findOne(Project, { id: projectId });
+    const team = project && (await this.em.findOne(Team, { id: project.teamId }));
+    if (!team?.workspaceId) return null;
+    const accessible = await this.workspacesService.getAccessibleWorkspaceIds(memberId);
+    if (!accessible.includes(team.workspaceId)) return null;
+
+    const canOpen =
+      project!.leadId === memberId ||
+      Boolean(await this.em.findOne(ProjectMember, { projectId, memberId })) ||
+      (await this.isWorkspaceAdmin(memberId, team.workspaceId));
+    return { drive: { workspaceId: team.workspaceId, projectId }, canOpen };
+  }
+
+  canPurge(memberId: string, { workspaceId }: Drive) {
+    return this.isWorkspaceAdmin(memberId, workspaceId);
+  }
+
+  private async isWorkspaceAdmin(memberId: string, workspaceId: string) {
     const [workspace, membership] = await Promise.all([
       this.em.findOne(Workspace, { id: workspaceId }),
       this.em.findOne(WorkspaceMember, { workspaceId, memberId }),
@@ -73,31 +137,31 @@ export class DocumentsAccess {
     return this.em.findOne(DocumentFolder, { id });
   }
 
-  async loadFolders(workspaceId: string, em: EntityManager = this.em): Promise<Folders> {
+  async loadFolders(drive: Drive, em: EntityManager = this.em): Promise<Folders> {
     return indexFolders(
-      await em.find(DocumentFolder, { workspaceId }, { refresh: true }),
+      await em.find(DocumentFolder, driveKey(drive), { refresh: true }),
     );
   }
 
   /**
-   * Serializes changes to one workspace tree, so two concurrent moves cannot
+   * Serializes changes to one drive, so two concurrent moves cannot
    * build a cycle and nothing is created inside a folder being removed.
    */
   withTreeLock<T>(
-    workspaceId: string,
+    drive: Drive,
     work: (tx: EntityManager, folders: Folders) => Promise<T>,
   ): Promise<T> {
     return this.em.transactional(async (tx) => {
       await (tx as SqlEntityManager).execute(
         'select pg_advisory_xact_lock(hashtext(?))',
-        [`drive:${workspaceId}`],
+        [`drive:${drive.projectId ?? drive.workspaceId}`],
       );
-      return work(tx, await this.loadFolders(workspaceId, tx));
+      return work(tx, await this.loadFolders(drive, tx));
     });
   }
 
   /** Profiles of the creators who belong to this workspace; others stay hidden. */
-  async creators(workspaceId: string, creatorIds: (string | undefined)[]) {
+  async creators({ workspaceId }: Drive, creatorIds: (string | undefined)[]) {
     const ids = [...new Set(creatorIds.filter((id): id is string => Boolean(id)))];
     if (ids.length === 0) return new Map<string, ReturnType<typeof toSafeMember>>();
 

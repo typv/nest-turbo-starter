@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { useParams } from 'next/navigation';
 import { format, parseISO } from 'date-fns';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import QueryErrorState from '@/components/common/query-error-state';
@@ -22,17 +21,20 @@ import {
    usePurgeDriveEntry,
    useRestoreDriveEntry,
 } from '@/hooks/queries/use-documents-query';
+import type { Drive } from '@/lib/drive';
+import { ApiError } from '@/services/api-client';
 import type { DriveEntry } from '@/services/documents.service';
 import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
+import { PrivateDocumentsNotice } from './private-documents-notice';
 
-export default function TrashList() {
-   const { orgId } = useParams<{ orgId: string }>();
-   const { data, isLoading, isError, error, refetch } = useDriveTrash(orgId);
+export default function TrashList({ drive }: { drive: Drive }) {
+   const { data, isLoading, isError, error, refetch } = useDriveTrash(drive);
    const restore = useRestoreDriveEntry();
    const purge = usePurgeDriveEntry();
    const [pending, setPending] = React.useState<DriveEntry | null>(null);
    const busy = restore.isPending || purge.isPending;
 
+   if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
    if (isError) {
       return <QueryErrorState subject="trash" error={error} onRetry={() => refetch()} />;
    }
@@ -40,7 +42,7 @@ export default function TrashList() {
    return (
       <div className="w-full min-h-full">
          <div className="px-6 py-2 border-b border-border/50">
-            <DocumentsBreadcrumbs orgId={orgId} crumbs={[]} current="Trash" />
+            <DocumentsBreadcrumbs drive={drive} crumbs={[]} current="Trash" />
          </div>
 
          {isLoading || !data ? (

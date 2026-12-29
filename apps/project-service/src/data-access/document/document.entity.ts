@@ -4,6 +4,7 @@ import { DocumentFolderRepository, TeamDocumentRepository } from './document.rep
 
 @Entity({ tableName: 'document_folders', repository: () => DocumentFolderRepository })
 @Index({ properties: ['workspaceId', 'parentId'] })
+@Index({ properties: ['projectId'] })
 export class DocumentFolder {
   [EntityRepositoryType]?: DocumentFolderRepository;
 
@@ -16,9 +17,12 @@ export class DocumentFolder {
   @Property({ type: 'string', default: '📁' })
   icon: string;
 
-  /** Null only for legacy rows whose team no longer exists; those stay hidden. */
+  /** Set for the shared workspace drive only; null in the private drive of a project. */
   @Property({ type: 'string', nullable: true })
   workspaceId?: string;
+
+  @Property({ type: 'string', nullable: true })
+  projectId?: string;
 
   /** Null at the root of the workspace tree. */
   @Property({ type: 'string', nullable: true })
@@ -49,15 +53,19 @@ export class DocumentFolder {
 
 @Entity({ tableName: 'team_documents', repository: () => TeamDocumentRepository })
 @Index({ properties: ['workspaceId', 'folderId'] })
+@Index({ properties: ['projectId', 'folderId'] })
 export class TeamDocument {
   [EntityRepositoryType]?: TeamDocumentRepository;
 
   @PrimaryKey({ type: 'string' })
   id: string; // 'doc-1', 'doc-2', etc.
 
-  /** Null only for legacy rows whose team no longer exists; those stay hidden. */
+  /** Set for the shared workspace drive only; null in the private drive of a project. */
   @Property({ type: 'string', nullable: true })
   workspaceId?: string;
+
+  @Property({ type: 'string', nullable: true })
+  projectId?: string;
 
   /** Null at the root of the workspace tree. */
   @Property({ type: 'string', nullable: true })

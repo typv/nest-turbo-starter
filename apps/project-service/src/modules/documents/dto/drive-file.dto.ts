@@ -18,6 +18,11 @@ export class CreateDriveUploadDto {
   @IsNotEmpty()
   workspaceId: string;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Private documents of a project' })
+  @IsOptional()
+  @IsString()
+  projectId?: string | null;
+
   @ApiPropertyOptional({ nullable: true, description: 'Omit or null for the root' })
   @IsOptional()
   @IsString()

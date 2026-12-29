@@ -48,6 +48,7 @@ const BASE_PROJECT_TABS = [
    { label: 'Overview', segment: 'overview' },
    { label: 'Activity', segment: 'activity' },
    { label: 'Issues', segment: 'issues' },
+   { label: 'Documents', segment: 'documents' },
    { label: 'Costs', segment: 'costs' },
    { label: 'Settings', segment: 'settings' },
 ];
@@ -96,12 +97,14 @@ function ProjectTabs({ projectId }: { projectId: string }) {
 
    return (
       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-         {/* Base tabs: Overview, Activity, Issues */}
+         {/* Base tabs of every project */}
          {BASE_PROJECT_TABS.map((tab) => {
             if (tab.segment === 'costs' && costsHidden) return null;
             const href = `/${orgId}/project/${projectId}/${tab.segment}`;
             const isTabActive =
-               tab.segment === 'issues' ? isIssuesPath && !activeViewId : pathname === href;
+               tab.segment === 'issues'
+                  ? isIssuesPath && !activeViewId
+                  : pathname === href || pathname.startsWith(`${href}/`);
 
             return (
                <Link

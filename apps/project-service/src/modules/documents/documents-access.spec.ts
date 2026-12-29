@@ -7,6 +7,8 @@ jest.mock('@mikro-orm/core', () => ({ EntityManager: class MockEntityManager {} 
 jest.mock('../../data-access', () => ({
   DocumentFolder: class MockDocumentFolder {},
   Member: class MockMember {},
+  Project: class MockProject {},
+  ProjectMember: class MockProjectMember {},
   Team: class MockTeam {},
   TeamMember: class MockTeamMember {},
   Workspace: class MockWorkspace {},
@@ -32,12 +34,10 @@ describe('DocumentsAccess creator scope', () => {
     } as unknown as EntityManager;
     const access = new DocumentsAccess(em, {} as never);
 
-    const creators = await access.creators('workspace-a', [
-      'member-a',
-      'team-only',
-      'owner',
-      'outsider',
-    ]);
+    const creators = await access.creators(
+      { workspaceId: 'workspace-a', projectId: null },
+      ['member-a', 'team-only', 'owner', 'outsider'],
+    );
 
     expect([...creators.keys()].sort()).toEqual(['member-a', 'owner', 'team-only']);
   });

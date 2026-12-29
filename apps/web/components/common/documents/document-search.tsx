@@ -5,12 +5,12 @@ import Link from 'next/link';
 import QueryErrorState from '@/components/common/query-error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ROUTES } from '@/constants/routes';
 import { useDriveSearch } from '@/hooks/queries/use-documents-query';
+import { type Drive, driveRoutes } from '@/lib/drive';
 import type { DriveCrumb, DriveItem } from '@/services/documents.service';
 
 interface SearchResultsProps {
-   orgId: string;
+   drive: Drive;
    query: string;
    onOpenFile: (file: DriveItem) => void;
    onNavigate: () => void;
@@ -19,8 +19,9 @@ interface SearchResultsProps {
 const location = (path: DriveCrumb[]) =>
    ['Documents', ...path.map((crumb) => crumb.name)].join(' / ');
 
-export function SearchResults({ orgId, query, onOpenFile, onNavigate }: SearchResultsProps) {
-   const { data, isLoading, isError, error, refetch } = useDriveSearch(orgId, query);
+export function SearchResults({ drive, query, onOpenFile, onNavigate }: SearchResultsProps) {
+   const { data, isLoading, isError, error, refetch } = useDriveSearch(drive, query);
+   const routes = driveRoutes(drive);
 
    if (isError) {
       return <QueryErrorState subject="search results" error={error} onRetry={() => refetch()} />;
@@ -52,11 +53,7 @@ export function SearchResults({ orgId, query, onOpenFile, onNavigate }: SearchRe
       <ul aria-label="Search results">
          {data.folders.map((folder) => (
             <li key={folder.id}>
-               <Link
-                  href={ROUTES.WORKSPACE.DOCUMENT_FOLDER(orgId, folder.id)}
-                  className={rowClass}
-                  onClick={onNavigate}
-               >
+               <Link href={routes.folder(folder.id)} className={rowClass} onClick={onNavigate}>
                   {label(folder.icon, folder.name, folder.path)}
                </Link>
             </li>
@@ -64,7 +61,7 @@ export function SearchResults({ orgId, query, onOpenFile, onNavigate }: SearchRe
          {data.items.map((item) => (
             <li key={item.id}>
                {item.kind === 'page' ? (
-                  <Link href={ROUTES.WORKSPACE.DOCUMENT(orgId, item.id)} className={rowClass}>
+                  <Link href={routes.document(item.id)} className={rowClass}>
                      {label(item.icon, item.name, item.path)}
                   </Link>
                ) : (

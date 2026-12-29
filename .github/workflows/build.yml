@@ -151,6 +151,9 @@ jobs:
       - name: Run cost API regression
         run: pnpm --filter project-service test:cost-persistence
 
+      - name: Run documents API regression
+        run: pnpm --filter project-service test:drive-persistence
+
       - name: Install Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
 
