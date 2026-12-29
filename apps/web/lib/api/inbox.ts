@@ -1,5 +1,7 @@
 import { apiClient } from './client';
+import { toWorkflowStatus } from '@/lib/issue-statuses';
 import type { InboxItem } from '@/mock-data/inbox';
+import type { IssueStatusRecord } from '@/services/issue-statuses.service';
 
 export type { InboxItem };
 export type Notification = InboxItem;
@@ -33,7 +35,12 @@ export type NotificationPreferencesPatch = {
 
 export async function getInboxNotifications(includeSnoozed = false): Promise<InboxItem[]> {
    const query = includeSnoozed ? '?includeSnoozed=true' : '';
-   return apiClient<InboxItem[]>(`/circle/api/inbox${query}`);
+   const notifications = await apiClient<InboxItem[]>(`/circle/api/inbox${query}`);
+   // The API sends the status without its icon, which every notification row renders.
+   return notifications.map((notification) => ({
+      ...notification,
+      status: toWorkflowStatus(notification.status as unknown as IssueStatusRecord),
+   }));
 }
 
 export const fetchInbox = getInboxNotifications;
