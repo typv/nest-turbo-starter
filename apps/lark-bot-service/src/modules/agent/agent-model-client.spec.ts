@@ -10,6 +10,7 @@ const configWith = (values: Record<string, unknown>) =>
 describe('AgentModelClient', () => {
   const requests: { url: string; authorization: string; body: any }[] = [];
   let answer: { status: number; body: unknown };
+  let failuresFirst = 0;
   let server: Server;
   let client: AgentModelClient;
 
@@ -22,6 +23,11 @@ describe('AgentModelClient', () => {
         authorization: req.headers.authorization,
         body: JSON.parse(Buffer.concat(chunks).toString()),
       });
+      if (failuresFirst > 0) {
+        failuresFirst -= 1;
+        res.writeHead(500, { 'retry-after-ms': '1' }).end();
+        return;
+      }
       res.writeHead(answer.status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify(answer.body));
     });
@@ -89,6 +95,17 @@ describe('AgentModelClient', () => {
     await expect(client.complete({ messages: [], tools, signal })).rejects.toThrow(
       'no message',
     );
+  });
+
+  it('tries again when the provider fails for a moment', async () => {
+    const message = { role: 'assistant', content: 'Xong' };
+    answer = { status: 200, body: { choices: [{ message }] } };
+    failuresFirst = 3;
+
+    const reply = await client.complete({ messages: [], tools, signal });
+
+    expect(reply.message).toEqual(message);
+    expect(requests).toHaveLength(4);
   });
 
   it('is off without a key', async () => {

@@ -39,7 +39,7 @@ export class AgentModelClient {
       // Otherwise read from OPENAI_* variables and sent to whichever provider is configured.
       organization: null,
       project: null,
-      maxRetries: 1,
+      maxRetries: 3,
       logLevel: 'off',
     });
   }
