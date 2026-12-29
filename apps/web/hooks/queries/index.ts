@@ -7,6 +7,7 @@ export * from './use-project-templates-query';
 export * from './use-issue-templates-query';
 export * from './use-views-query';
 export * from './use-documents-query';
+export * from './use-costs-query';
 export * from './use-members-query';
 export * from './use-cycles-query';
 export * from './use-labels-query';

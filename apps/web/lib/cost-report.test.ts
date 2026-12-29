@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import type { CostItem } from '../services/costs.service';
+import {
+   chartSeries,
+   chartRows,
+   filterCosts,
+   formatCompactVnd,
+   formatMonth,
+   groupCosts,
+   nextPriceMonth,
+   parseAmount,
+   priceInEffect,
+   projectOptions,
+   recentMonths,
+   SHARED_COSTS,
+   summarize,
+} from './cost-report';
+
+const MONTHS = ['2026-01', '2026-02', '2026-03'];
+
+function cost(id: string, values: (number | null)[], changes: Partial<CostItem> = {}): CostItem {
+   return {
+      id,
+      name: id,
+      kind: 'monthly',
+      project: { id: 'p1', name: 'Alpha', deleted: false },
+      startMonth: '2026-01',
+      endMonth: null,
+      prices: [{ month: '2026-01', amount: 1, currency: 'VND', exchangeRate: 1 }],
+      monthly: values.flatMap((vnd, index) =>
+         vnd === null ? [] : [{ month: MONTHS[index], vnd, priceMonth: '2026-01' }]
+      ),
+      ...changes,
+   };
+}
+
+describe('months', () => {
+   it('ends at the current month and crosses years', () => {
+      assert.deepEqual(recentMonths(3, new Date(2026, 1, 28)), ['2025-12', '2026-01', '2026-02']);
+      assert.deepEqual(recentMonths(2, new Date(2026, 2, 31)), ['2026-02', '2026-03']);
+   });
+
+   it('formats a month for people', () => {
+      assert.equal(formatMonth('2026-07'), '07/2026');
+   });
+});
+
+describe('filtering and grouping', () => {
+   const items = [
+      cost('vps', [100, 100, 100]),
+      cost('domain', [null, 500, null], { kind: 'one_time' }),
+      cost('office', [50, 50, 50], { project: null }),
+      cost('old', [70, null, null], { project: { id: 'p2', name: 'Beta', deleted: true } }),
+      cost('future', [null, null, null]),
+   ];
+
+   it('filters by project, shared costs and kind', () => {
+      const ids = (projectId: string | null, kind: CostItem['kind'] | null) =>
+         filterCosts(items, { projectId, kind }).map((item) => item.id);
+      assert.deepEqual(ids('p2', null), ['old']);
+      assert.deepEqual(ids(SHARED_COSTS, null), ['office']);
+      assert.deepEqual(ids('p1', 'one_time'), ['domain']);
+      assert.equal(ids(null, null).length, 5);
+   });
+
+   it('groups by project, largest first, without empty groups', () => {
+      assert.deepEqual(
+         groupCosts(items, 'project').map(({ label, total }) => [label, total]),
+         [
+            ['Alpha', 800],
+            ['Chi phí chung', 150],
+            ['Beta (đã xoá)', 70],
+         ]
+      );
+      assert.equal(
+         groupCosts(items, 'item').some((group) => group.key === 'future'),
+         false
+      );
+   });
+
+   it('adds up to the same total however it is grouped', () => {
+      const totals = (['project', 'item', 'kind'] as const).map((by) =>
+         groupCosts(items, by).reduce((sum, group) => sum + group.total, 0)
+      );
+      assert.deepEqual(totals, [1020, 1020, 1020]);
+   });
+
+   it('tells costs with the same name apart by project', () => {
+      const same = [
+         cost('a', [2, null, null], { name: 'VPS' }),
+         cost('b', [1, null, null], { name: 'VPS', project: null }),
+      ];
+      assert.deepEqual(
+         groupCosts(same, 'item').map((group) => group.label),
+         ['VPS · Alpha', 'VPS · Chi phí chung']
+      );
+   });
+
+   it('lists each project once for the filter', () => {
+      assert.deepEqual(projectOptions(items), [
+         { value: SHARED_COSTS, label: 'Chi phí chung' },
+         { value: 'p1', label: 'Alpha' },
+         { value: 'p2', label: 'Beta (đã xoá)' },
+      ]);
+   });
+});
+
+describe('chart series', () => {
+   const items = Array.from({ length: 8 }, (_, index) =>
+      cost(`c${index}`, [800 - index * 100, null, null])
+   );
+   const all = groupCosts(items, 'item');
+
+   it('keeps five groups and folds the rest into one', () => {
+      const series = chartSeries(all, all);
+      assert.deepEqual(
+         series.map((entry) => entry.label),
+         ['c0', 'c1', 'c2', 'c3', 'c4', 'Khác (3)']
+      );
+      const rows = chartRows(MONTHS, all, series);
+      assert.equal(rows[0].values.other, 300 + 200 + 100);
+      assert.equal(rows[0].total, 3600);
+      assert.equal(rows[1].total, 0);
+   });
+
+   it('never recolours a group because others were filtered out', () => {
+      const slotOf = (visible: string[]) =>
+         new Map(
+            chartSeries(
+               all,
+               all.filter((group) => visible.includes(group.key))
+            ).map((entry) => [entry.groupKeys[0], entry.id])
+         );
+      assert.equal(slotOf(['c2', 'c4']).get('c2'), 'slot-3');
+      assert.equal(slotOf(['c2', 'c4']).get('c4'), 'slot-5');
+      const withSmall = slotOf(['c2', 'c7']);
+      assert.equal(withSmall.get('c2'), 'slot-3');
+      assert.equal(withSmall.get('c7'), 'slot-1');
+   });
+});
+
+describe('summary', () => {
+   it('compares the last two months and averages from the first month with a cost', () => {
+      assert.deepEqual(summarize(MONTHS, [cost('a', [null, 100, 150])]), {
+         current: 150,
+         previous: 100,
+         change: 50,
+         changeRatio: 0.5,
+         average: 125,
+      });
+   });
+
+   it('has no ratio after an empty month and no average without costs', () => {
+      assert.equal(summarize(MONTHS, [cost('a', [null, null, 5])]).changeRatio, null);
+      assert.equal(summarize(MONTHS, []).average, 0);
+   });
+});
+
+describe('prices', () => {
+   const price = (month: string, amount: number) => ({
+      month,
+      amount,
+      currency: 'VND' as const,
+      exchangeRate: 1,
+   });
+   const item = cost('a', [], { prices: [price('2026-01', 1), price('2026-06', 2)] });
+
+   it('finds the price of a month and the next change', () => {
+      assert.equal(priceInEffect(item, '2026-05').amount, 1);
+      assert.equal(priceInEffect(item, '2026-06').amount, 2);
+      assert.equal(priceInEffect(item, '2025-01').amount, 1);
+      assert.equal(nextPriceMonth(item, '2026-03'), '2026-06');
+      assert.equal(nextPriceMonth(item, '2026-06'), null);
+   });
+});
+
+describe('money', () => {
+   it('shortens axis values', () => {
+      assert.deepEqual([0, 950, 1500, 1_200_000, 25_000_000, 3_400_000_000].map(formatCompactVnd), [
+         '0',
+         '950',
+         '1,5 k',
+         '1,2 tr',
+         '25 tr',
+         '3,4 tỷ',
+      ]);
+   });
+
+   it('accepts only complete amounts', () => {
+      const vnd = { amount: '200000', currency: 'VND' as const, exchangeRate: '' };
+      assert.deepEqual(parseAmount(vnd), { amount: 200000, currency: 'VND', exchangeRate: 1 });
+      for (const amount of ['', ' ', '-1', '1.234', 'abc', '1e20', '2000000000000']) {
+         assert.equal(parseAmount({ ...vnd, amount }), null, amount);
+      }
+      const usd = { amount: '10.5', currency: 'USD' as const, exchangeRate: '26000' };
+      assert.deepEqual(parseAmount(usd), { amount: 10.5, currency: 'USD', exchangeRate: 26000 });
+      assert.equal(parseAmount({ ...usd, exchangeRate: '' }), null);
+      assert.equal(parseAmount({ ...usd, exchangeRate: '0' }), null);
+   });
+});

@@ -1,0 +1,131 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
+import {
+  IsIn,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsPositive,
+  IsString,
+  Matches,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
+import type { CostCurrency, CostKind } from '../../../data-access';
+import type { PriceScope } from '../cost-timeline';
+
+export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const IsMonth = () => Matches(MONTH_PATTERN, { message: '$property must be YYYY-MM' });
+
+const Trim = () =>
+  Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+
+/**
+ * The global pipe converts types implicitly, which turns '' and null into 0.
+ * Validating the value that was sent keeps an empty amount from being saved.
+ */
+const AsSent = () => Transform(({ obj, key }) => obj[key]);
+
+/** Optional on PATCH, but never null. */
+const Present = () => ValidateIf((_, value) => value !== undefined);
+
+export class CostAmountDto {
+  @ApiProperty({ example: 200000 })
+  @AsSent()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  amount: number;
+
+  @ApiProperty({ enum: ['VND', 'USD'] })
+  @IsIn(['VND', 'USD'])
+  currency: CostCurrency;
+
+  @ApiPropertyOptional({ description: 'VND for one USD; required for USD' })
+  @ValidateIf((dto: CostAmountDto) => dto.currency === 'USD')
+  @AsSent()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @IsPositive()
+  exchangeRate?: number;
+}
+
+export class CreateCostDto extends CostAmountDto {
+  @ApiProperty({ example: 'acme' })
+  @IsString()
+  @IsNotEmpty()
+  workspaceId: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Omit or null for a shared cost' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  projectId?: string | null;
+
+  @ApiProperty({ example: 'VPS' })
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  name: string;
+
+  @ApiProperty({ enum: ['monthly', 'one_time'] })
+  @IsIn(['monthly', 'one_time'])
+  kind: CostKind;
+
+  @ApiProperty({ example: '2026-12', description: 'First month, or the only month' })
+  @IsMonth()
+  month: string;
+
+  @ApiPropertyOptional({ nullable: true, example: '2027-06' })
+  @IsOptional()
+  @IsMonth()
+  endMonth?: string | null;
+}
+
+export class UpdateCostDto {
+  @ApiPropertyOptional()
+  @Present()
+  @Trim()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  name?: string;
+
+  @ApiPropertyOptional({ nullable: true, description: 'null makes it a shared cost' })
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  projectId?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'null keeps the cost running' })
+  @IsOptional()
+  @IsMonth()
+  endMonth?: string | null;
+}
+
+export class SetCostPriceDto extends CostAmountDto {
+  @ApiProperty({ enum: ['month', 'onward'] })
+  @IsIn(['month', 'onward'])
+  scope: PriceScope;
+}
+
+export class CostReportQueryDto {
+  @ApiProperty({ example: 'acme' })
+  @IsString()
+  @IsNotEmpty()
+  workspaceId: string;
+
+  @ApiProperty({ example: '2026-07' })
+  @IsMonth()
+  from: string;
+
+  @ApiProperty({ example: '2026-12' })
+  @IsMonth()
+  to: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  projectId?: string;
+}

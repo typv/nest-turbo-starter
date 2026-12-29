@@ -1,5 +1,6 @@
 import { ApiKey } from './api-key/api-key.entity';
 import { FileAttachment } from './attachment/file-attachment.entity';
+import { Cost, CostPrice } from './cost/cost.entity';
 import { CycleCalendarSubscription } from './cycle/cycle-calendar-subscription.entity';
 import { CycleHistory } from './cycle/cycle-history.entity';
 import { CycleSettings } from './cycle/cycle-settings.entity';
@@ -64,6 +65,7 @@ export * from './view';
 export * from './review';
 export * from './integration';
 export * from './api-key';
+export * from './cost';
 
 export const ALL_ENTITIES = [
   Workspace,
@@ -113,6 +115,8 @@ export const ALL_ENTITIES = [
   InitiativeUpdate,
   DocumentFolder,
   TeamDocument,
+  Cost,
+  CostPrice,
   Notification,
   NotificationPreference,
   MemberPreference,

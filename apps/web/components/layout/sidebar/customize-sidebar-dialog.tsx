@@ -7,6 +7,7 @@ import {
    DropdownMenuItem,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
 import { cn } from '@/lib/utils';
 import {
    resolveOrder,
@@ -29,6 +30,7 @@ import {
    Layers,
    LucideIcon,
    UserRound,
+   Wallet,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
 
@@ -51,6 +53,7 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'projects', label: 'Projects', icon: Box },
    { key: 'views', label: 'Views', icon: Layers },
    { key: 'documents', label: 'Documents', icon: FileText },
+   { key: 'costs', label: 'Chi phí', icon: Wallet },
    { key: 'teams', label: 'Teams', icon: ContactRound },
    { key: 'members', label: 'Members', icon: UserRound },
 ];
@@ -136,7 +139,7 @@ function ItemSection({ section, items }: { section: SidebarSection; items: ItemC
                   onDrop={(event) => {
                      event.preventDefault();
                      if (dragIndex !== null && dragIndex !== index) {
-                        moveItem(section, dragIndex, index);
+                        moveItem(section, ordered[dragIndex].key, item.key);
                      }
                      resetDrag();
                   }}
@@ -193,6 +196,7 @@ export function CustomizeSidebarDialog({
    onOpenChange: (open: boolean) => void;
 }) {
    const { badgeStyle, setBadgeStyle } = useSidebarPrefsStore();
+   const costsHidden = useIsCostsHidden();
 
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -231,7 +235,10 @@ export function CustomizeSidebarDialog({
 
                <div className="flex flex-col gap-2">
                   <span className="text-sm font-medium">Workspace</span>
-                  <ItemSection section="workspace" items={WORKSPACE_ITEMS} />
+                  <ItemSection
+                     section="workspace"
+                     items={WORKSPACE_ITEMS.filter((item) => item.key !== 'costs' || !costsHidden)}
+                  />
                </div>
             </div>
          </DialogContent>

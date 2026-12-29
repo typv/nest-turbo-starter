@@ -16,6 +16,7 @@ import { ApiKeysModule } from './api-keys/api-keys.module';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AuthModule } from './auth/auth.module';
+import { CostsModule } from './costs/costs.module';
 import { CyclesModule } from './cycles/cycles.module';
 import { DocumentsModule } from './documents/documents.module';
 import { InboxModule } from './inbox/inbox.module';
@@ -94,6 +95,7 @@ import { appConfiguration, dbConfiguration } from '../config';
     IssueTemplatesModule,
     InitiativesModule,
     DocumentsModule,
+    CostsModule,
     InboxModule,
     MemberPreferencesModule,
     ViewsModule,

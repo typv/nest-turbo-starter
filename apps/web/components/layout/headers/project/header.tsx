@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import { cn } from '@/lib/utils';
+import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
 import { useProject, useDeleteProject } from '@/hooks/queries/use-projects-query';
 import { useViews, useDeleteView, CustomView } from '@/hooks/queries/use-views-query';
 import { useRightPanelStore } from '@/store/right-panel-store';
@@ -47,6 +48,7 @@ const BASE_PROJECT_TABS = [
    { label: 'Overview', segment: 'overview' },
    { label: 'Activity', segment: 'activity' },
    { label: 'Issues', segment: 'issues' },
+   { label: 'Chi phí', segment: 'costs' },
    { label: 'Settings', segment: 'settings' },
 ];
 
@@ -60,6 +62,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
 
    const { data: views = [], error, refetch } = useViews({ projectId });
    const deleteViewMutation = useDeleteView();
+   const costsHidden = useIsCostsHidden();
 
    if (error) {
       return (
@@ -95,6 +98,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
       <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
          {/* Base tabs: Overview, Activity, Issues */}
          {BASE_PROJECT_TABS.map((tab) => {
+            if (tab.segment === 'costs' && costsHidden) return null;
             const href = `/${orgId}/project/${projectId}/${tab.segment}`;
             const isTabActive =
                tab.segment === 'issues' ? isIssuesPath && !activeViewId : pathname === href;

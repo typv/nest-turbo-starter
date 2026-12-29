@@ -38,6 +38,7 @@ export const ROUTES = {
          `/${orgId}/documents?folder=${encodeURIComponent(folderId)}`,
       DOCUMENT: (orgId: string, documentId: string) => `/${orgId}/documents/${documentId}`,
       DOCUMENT_TRASH: (orgId: string) => `/${orgId}/documents/trash`,
+      COSTS: (orgId: string) => `/${orgId}/costs`,
       SETTINGS: (orgId: string) => `/${orgId}/settings`,
       SETTINGS_PROFILE: (orgId: string) => `/${orgId}/settings/profile`,
       SETTINGS_PREFERENCES: (orgId: string) => `/${orgId}/settings/preferences`,

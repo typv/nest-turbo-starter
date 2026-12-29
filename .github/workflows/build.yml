@@ -148,6 +148,9 @@ jobs:
       - name: Run project template rollback regression
         run: pnpm --filter project-service test:project-template-persistence
 
+      - name: Run cost API regression
+        run: pnpm --filter project-service test:cost-persistence
+
       - name: Install Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium
 
