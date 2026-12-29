@@ -124,7 +124,7 @@ export function CostFormDialog({
    return (
       <Dialog open onOpenChange={(open) => !open && onClose()}>
          <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="min-w-0 space-y-4">
                <DialogHeader>
                   <DialogTitle>
                      {item ? (isStopping ? t('endCost') : t('editCost')) : t('addCost')}
