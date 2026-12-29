@@ -153,6 +153,7 @@ describe('Integration events are published with activities', () => {
       events.map((event) => event.eventType),
       ['issue.commented', 'issue.status_changed'],
     );
+    assert.ok('summary' in events[0].payload);
     assert.equal(events[0].payload.summary, 'commented: Looks <good>');
     assert.equal(events[1].correlationId, correlationId);
     assert.ok(deliveries.some((delivery) => delivery.correlationId === correlationId));

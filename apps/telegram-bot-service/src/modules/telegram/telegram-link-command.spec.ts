@@ -1,4 +1,4 @@
-import { parseLinkCommand } from './telegram-link-command';
+import { connectedReply, parseLinkCommand } from './telegram-link-command';
 
 describe('parseLinkCommand', () => {
   it('parses plain and bot-addressed commands', () => {
@@ -24,5 +24,14 @@ describe('parseLinkCommand', () => {
 
   it('reports a missing code', () => {
     expect(parseLinkCommand('/link')).toEqual({ kind: 'missing_code' });
+  });
+
+  it('answers /link in the language of what was linked', () => {
+    expect(connectedReply('workspace', 'A & B')).toBe(
+      'Đã kết nối với <b>A &amp; B</b>. Tiến độ target sẽ được gửi ở đây.',
+    );
+    expect(connectedReply('project', 'Launch')).toContain('Connected to <b>Launch</b>');
+    // A project-service that predates the scope type only links projects.
+    expect(connectedReply(undefined, 'Launch')).toContain('Project activity');
   });
 });

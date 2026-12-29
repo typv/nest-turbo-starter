@@ -14,9 +14,11 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { describeTelegramError } from '@/lib/integration-event-labels';
+import { cn } from '@/lib/utils';
 import {
-   projectTelegramIntegrationKey,
-   projectTelegramIntegrationService,
+   telegramIntegrationKey,
+   telegramIntegrationService,
+   type TelegramScope,
    TelegramSubscription,
    UpdateTelegramSubscriptionPayload,
 } from '@/services/project-telegram-integration.service';
@@ -35,16 +37,19 @@ const STATUS_LABELS: Record<TelegramSubscription['status'], MessageKey<'projects
 };
 
 interface ProjectTelegramSubscriptionRowProps {
-   projectId: string;
+   scope: TelegramScope;
    subscription: TelegramSubscription;
-   eventTypes: string[];
+   /** Left out when every group receives the same events. */
+   eventTypes?: string[];
+   disconnectDescription: string;
    canManage: boolean;
 }
 
 export function ProjectTelegramSubscriptionRow({
-   projectId,
+   scope,
    subscription,
    eventTypes,
+   disconnectDescription,
    canManage,
 }: ProjectTelegramSubscriptionRowProps) {
    const tCatalog = useTranslations('catalog');
@@ -55,16 +60,16 @@ export function ProjectTelegramSubscriptionRow({
    const [expanded, setExpanded] = useState(false);
    const [confirmRemove, setConfirmRemove] = useState(false);
    const invalidate = () =>
-      queryClient.invalidateQueries({ queryKey: projectTelegramIntegrationKey(projectId) });
+      queryClient.invalidateQueries({ queryKey: telegramIntegrationKey(scope) });
 
    const update = useMutation({
       mutationFn: (payload: UpdateTelegramSubscriptionPayload) =>
-         projectTelegramIntegrationService.update(projectId, subscription.id, payload),
+         telegramIntegrationService.update(scope, subscription.id, payload),
       onSuccess: invalidate,
       onError: (error: Error) => toast.error(error.message || t('couldNotUpdateTheGroup')),
    });
    const remove = useMutation({
-      mutationFn: () => projectTelegramIntegrationService.remove(projectId, subscription.id),
+      mutationFn: () => telegramIntegrationService.remove(scope, subscription.id),
       onSuccess: async () => {
          setConfirmRemove(false);
          await invalidate();
@@ -82,17 +87,25 @@ export function ProjectTelegramSubscriptionRow({
    return (
       <li className="flex flex-col gap-3 px-4 py-3">
          <div className="flex flex-wrap items-center gap-3">
-            <Button
-               type="button"
-               variant="ghost"
-               size="icon"
-               className="size-6"
-               onClick={() => setExpanded((value) => !value)}
-               aria-expanded={expanded}
-               aria-label={expanded ? t('hideEventsFor', { title }) : t('showEventsFor', { title })}
-            >
-               {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-            </Button>
+            {eventTypes && (
+               <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-6"
+                  onClick={() => setExpanded((value) => !value)}
+                  aria-expanded={expanded}
+                  aria-label={
+                     expanded ? t('hideEventsFor', { title }) : t('showEventsFor', { title })
+                  }
+               >
+                  {expanded ? (
+                     <ChevronDown className="size-4" />
+                  ) : (
+                     <ChevronRight className="size-4" />
+                  )}
+               </Button>
+            )}
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
             <Badge variant={subscription.status === 'needs_config' ? 'destructive' : 'secondary'}>
                {t(STATUS_LABELS[subscription.status])}
@@ -131,8 +144,10 @@ export function ProjectTelegramSubscriptionRow({
                </Button>
             )}
          </div>
-         {problem && <p className="text-xs text-destructive pl-9">{problem}</p>}
-         {expanded && (
+         {problem && (
+            <p className={cn('text-xs text-destructive', eventTypes && 'pl-9')}>{problem}</p>
+         )}
+         {expanded && eventTypes && (
             <div className="pl-9">
                <ProjectTelegramEventFilter
                   idPrefix={subscription.id}
@@ -148,9 +163,7 @@ export function ProjectTelegramSubscriptionRow({
             <AlertDialogContent>
                <AlertDialogHeader>
                   <AlertDialogTitle>{t('disconnectTitle', { title })}</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     {t('theGroupStopsReceivingProject')}
-                  </AlertDialogDescription>
+                  <AlertDialogDescription>{disconnectDescription}</AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
                   <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>

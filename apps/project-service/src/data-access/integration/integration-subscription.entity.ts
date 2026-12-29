@@ -10,8 +10,8 @@ import { v7 } from 'uuid';
 /** Chat channels that can receive integration events. Add a value per new adapter. */
 export type IntegrationChannel = 'telegram';
 
-/** What a subscription is attached to. Only projects today; teams/workspaces can follow. */
-export type IntegrationScopeType = 'project';
+/** What a subscription is attached to: a project's activity or a workspace's targets. */
+export type IntegrationScopeType = 'project' | 'workspace';
 
 export type IntegrationSubscriptionStatus = 'active' | 'needs_config' | 'disabled';
 

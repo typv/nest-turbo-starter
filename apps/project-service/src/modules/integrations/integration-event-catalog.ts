@@ -1,3 +1,5 @@
+import type { IntegrationScopeType } from '../../data-access';
+
 /**
  * Event types that integrations (Telegram today) can subscribe to. Subscriptions store a
  * subset of these as their filter; anything not listed here is never published.
@@ -34,6 +36,26 @@ export const DEFAULT_INTEGRATION_EVENT_FILTER: readonly IntegrationEventType[] =
   'issue.assigned',
   'issue.commented',
 ];
+
+/**
+ * Events of workspace-level subscriptions. Kept apart from INTEGRATION_EVENT_TYPES, which
+ * lists what a project's groups can choose from.
+ */
+export const TARGET_EVENT_TYPES = [
+  'target.progress',
+  'target.reached',
+  'target.reminder',
+] as const;
+
+export type TargetEventType = (typeof TARGET_EVENT_TYPES)[number];
+
+/** Event filter of a destination when it is linked. */
+export const DEFAULT_EVENT_FILTERS: Readonly<
+  Record<IntegrationScopeType, readonly string[]>
+> = {
+  project: DEFAULT_INTEGRATION_EVENT_FILTER,
+  workspace: TARGET_EVENT_TYPES,
+};
 
 const PROJECT_ACTIVITY_EVENT_TYPES: Readonly<Record<string, IntegrationEventType>> = {
   updated: 'project.updated',

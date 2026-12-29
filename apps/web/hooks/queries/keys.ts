@@ -97,6 +97,14 @@ export const costKeys = {
       [...costKeys.all, 'report', query] as const,
 };
 
+export const targetKeys = {
+   all: ['targets'] as const,
+   list: (workspaceId: string, archived: boolean) =>
+      [...targetKeys.all, 'list', { workspaceId, archived }] as const,
+   entries: (targetId: string) => [...targetKeys.all, 'entries', targetId] as const,
+   reminders: (workspaceId: string) => ['target-reminders', workspaceId] as const,
+};
+
 export const memberKeys = {
    all: ['members'] as const,
    lists: () => [...memberKeys.all, 'list'] as const,

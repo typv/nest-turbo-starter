@@ -8,7 +8,7 @@ export interface ActivityPayload {
   path: string;
 }
 
-const TELEGRAM_MAX_LENGTH = 4096;
+export const TELEGRAM_MAX_LENGTH = 4096;
 const SAFE_LENGTH = 3800;
 const MAX_LISTED_ISSUES = 10;
 
@@ -38,12 +38,12 @@ export function parseActivityPayload(json: string): ActivityPayload | null {
   }
 }
 
-function link(webBaseUrl: string, path: string, label: string) {
+export function link(webBaseUrl: string, path: string, label: string) {
   const href = `${webBaseUrl}${path.startsWith('/') ? path : `/${path}`}`;
   return `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 }
 
-function truncate(text: string, max: number) {
+export function truncate(text: string, max: number) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 

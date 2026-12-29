@@ -2,7 +2,16 @@
 import { Public } from '@app/common';
 import { EntityManager, MikroORM, RequestContext } from '@mikro-orm/core';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
-import { Body, Controller, Get, Inject, Module, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Module,
+  NotFoundException,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD, NestFactory, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -17,6 +26,7 @@ import {
   Issue,
   IssueStatus,
   Member,
+  Notification,
   Project,
   Team,
   TeamMember,
@@ -29,15 +39,24 @@ import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import { CyclesController } from '../cycles/cycles.controller';
 import { CyclesService } from '../cycles/cycles.service';
 import { SesMailerService } from '../email/ses-mailer.service';
+import { InboxController } from '../inbox/inbox.controller';
+import { InboxService } from '../inbox/inbox.service';
 import { DEFAULT_INTEGRATION_EVENT_FILTER } from '../integrations/integration-event-catalog';
 import { IntegrationLinkCodeService } from '../integrations/integration-link-code.service';
 import { ProjectTelegramIntegrationController } from '../integrations/project-telegram-integration.controller';
 import { ProjectTelegramIntegrationService } from '../integrations/project-telegram-integration.service';
+import { WorkspaceTelegramIntegrationController } from '../integrations/workspace-telegram-integration.controller';
+import { WorkspaceTelegramIntegrationService } from '../integrations/workspace-telegram-integration.service';
 import { IssueStatusesController } from '../issue-statuses/issue-statuses.controller';
 import { IssueStatusesService } from '../issue-statuses/issue-statuses.service';
 import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
 import { PresenceService } from '../presence/presence.service';
+import { TargetEntriesService } from '../targets/target-entries.service';
+import { TargetReminderSettingsService } from '../targets/target-reminder-settings.service';
+import { TargetsAccess } from '../targets/targets-access';
+import { TargetsController } from '../targets/targets.controller';
+import { TargetsService } from '../targets/targets.service';
 import { WorkspacesController } from '../workspaces/workspaces.controller';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
@@ -48,6 +67,20 @@ const TEST_USER = {
   name: 'Workspace Owner',
   role: 'Member' as const,
 };
+const OTHER_USERS = [
+  {
+    id: 'member-workspace-only',
+    email: 'workspace-only@example.test',
+    name: 'Workspace Only',
+    role: 'Member' as const,
+  },
+  {
+    id: 'member-guest',
+    email: 'guest@example.test',
+    name: 'Workspace Guest',
+    role: 'Guest' as const,
+  },
+];
 const DEFAULT_PORT = 3305;
 
 let testOrm: MikroORM<PostgreSqlDriver> | undefined;
@@ -64,14 +97,12 @@ class IssueBulkE2ESessionController {
 
   @Public()
   @Get('session')
-  async session() {
-    const token = await this.jwtService.signAsync({
-      sub: TEST_USER.id,
-      email: TEST_USER.email,
-      name: TEST_USER.name,
-      role: TEST_USER.role,
-    });
-    return { token, user: TEST_USER };
+  async session(@Query('member') memberId = TEST_USER.id) {
+    const user = [TEST_USER, ...OTHER_USERS].find(({ id }) => id === memberId);
+    if (!user) throw new NotFoundException(`Unknown test member ${memberId}`);
+    const { id, email, name, role } = user;
+    const token = await this.jwtService.signAsync({ sub: id, email, name, role });
+    return { token, user };
   }
 }
 
@@ -100,6 +131,19 @@ Inject(ProjectTelegramIntegrationService)(
   undefined,
   0,
 );
+Inject(WorkspaceTelegramIntegrationService)(
+  WorkspaceTelegramIntegrationController,
+  undefined,
+  0,
+);
+Inject(TargetsService)(TargetsController, undefined, 0);
+Inject(TargetEntriesService)(TargetsController, undefined, 1);
+Inject(TargetReminderSettingsService)(TargetsController, undefined, 2);
+Inject(InboxService)(InboxController, undefined, 0);
+
+const TELEGRAM_CONFIG = {
+  get: (key: string) => (key === 'app.telegramBotUsername' ? 'CircleE2EBot' : undefined),
+} as ConfigService;
 
 @Module({
   imports: [
@@ -115,6 +159,9 @@ Inject(ProjectTelegramIntegrationService)(
     MembersController,
     ProjectTelegramIntegrationController,
     TelegramBotE2EController,
+    WorkspaceTelegramIntegrationController,
+    TargetsController,
+    InboxController,
   ],
   providers: [
     {
@@ -177,11 +224,42 @@ Inject(ProjectTelegramIntegrationService)(
         workspaces: WorkspacesService,
         linkCodes: IntegrationLinkCodeService,
       ) =>
-        new ProjectTelegramIntegrationService(em, workspaces, linkCodes, {
-          get: (key: string) =>
-            key === 'app.telegramBotUsername' ? 'CircleE2EBot' : undefined,
-        } as ConfigService),
+        new ProjectTelegramIntegrationService(em, workspaces, linkCodes, TELEGRAM_CONFIG),
       inject: [EntityManager, WorkspacesService, IntegrationLinkCodeService],
+    },
+    {
+      provide: WorkspaceTelegramIntegrationService,
+      useFactory: (
+        em: EntityManager,
+        workspaces: WorkspacesService,
+        linkCodes: IntegrationLinkCodeService,
+      ) =>
+        new WorkspaceTelegramIntegrationService(
+          em,
+          workspaces,
+          linkCodes,
+          TELEGRAM_CONFIG,
+        ),
+      inject: [EntityManager, WorkspacesService, IntegrationLinkCodeService],
+    },
+    {
+      provide: TargetsAccess,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new TargetsAccess(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    },
+    ...[TargetsService, TargetEntriesService, TargetReminderSettingsService].map(
+      (Service) => ({
+        provide: Service,
+        useFactory: (em: EntityManager, access: TargetsAccess) => new Service(em, access),
+        inject: [EntityManager, TargetsAccess],
+      }),
+    ),
+    {
+      provide: InboxService,
+      useFactory: (em: EntityManager, issues: IssuesService) =>
+        new InboxService(em, issues),
+      inject: [EntityManager, IssuesService],
     },
     {
       provide: JwtStrategy,
@@ -242,12 +320,7 @@ async function seedTestDatabase() {
       name: TEST_USER.name,
       role: TEST_USER.role,
     }),
-    new Member({
-      id: 'member-workspace-only',
-      email: 'workspace-only@example.test',
-      name: 'Workspace Only',
-      role: 'Member',
-    }),
+    ...OTHER_USERS.map((user) => new Member(user)),
     new Workspace({
       id: 'workspace-test',
       name: 'Issue Browser E2E',
@@ -266,6 +339,12 @@ async function seedTestDatabase() {
       workspaceId: 'workspace-test',
       memberId: 'member-workspace-only',
       role: 'Member',
+    }),
+    new WorkspaceMember({
+      id: 'workspace-member-guest',
+      workspaceId: 'workspace-test',
+      memberId: 'member-guest',
+      role: 'Guest',
     }),
     new Team({
       id: 'team-test',
@@ -326,6 +405,14 @@ async function seedTestDatabase() {
           estimate,
         }),
     ),
+    new Notification({
+      id: 'notification-test',
+      issueIdentifier: 'ENG-1',
+      userId: TEST_USER.id,
+      actorId: 'member-workspace-only',
+      type: 'comment',
+      content: 'Commented on this issue',
+    }),
   ]);
   await em.flush();
 }

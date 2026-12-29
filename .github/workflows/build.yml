@@ -57,6 +57,7 @@ jobs:
           --filter=notification-service...
           --filter=project-service...
           --filter=mcp-server...
+          --filter=telegram-bot-service...
 
       - name: Test
         run: >-
@@ -66,6 +67,7 @@ jobs:
           --filter=notification-service
           --filter=project-service
           --filter=mcp-server
+          --filter=telegram-bot-service
 
   web-quality:
     name: Web lint and build
@@ -154,6 +156,12 @@ jobs:
 
       - name: Run cost API regression
         run: pnpm --filter project-service test:cost-persistence
+
+      - name: Run targets API regression
+        run: pnpm --filter project-service test:target-persistence
+
+      - name: Run Telegram integration regression
+        run: pnpm --filter project-service test:integration-events
 
       - name: Run documents API regression
         run: pnpm --filter project-service test:drive-persistence

@@ -95,7 +95,8 @@ describe('Integration delivery gRPC wire contract', () => {
   it('round-trips link, claim, fail and acknowledge with camelCase fields', async () => {
     const { code } = await new IntegrationLinkCodeService(testOrm!.em.fork()).create({
       workspaceId: 'workspace-a',
-      projectId: 'project-a',
+      scopeType: 'project',
+      scopeId: 'project-a',
       channel: 'telegram',
       createdBy: 'member-owner',
     });
@@ -109,6 +110,7 @@ describe('Integration delivery gRPC wire contract', () => {
     );
     assert.equal(linked.success, true);
     assert.equal(linked.scopeName, 'Project A');
+    assert.equal(linked.scopeType, 'project');
 
     const empty = await firstValueFrom(
       project.claimIntegrationDeliveries({

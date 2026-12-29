@@ -10,8 +10,9 @@ import {
    DialogTitle,
 } from '@/components/ui/dialog';
 import {
-   projectTelegramIntegrationKey,
-   projectTelegramIntegrationService,
+   telegramIntegrationKey,
+   telegramIntegrationService,
+   type TelegramScope,
    TelegramSubscription,
 } from '@/services/project-telegram-integration.service';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -21,7 +22,9 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 
 interface ProjectTelegramLinkDialogProps {
-   projectId: string;
+   scope: TelegramScope;
+   /** What will be posted to the group. */
+   description: string;
    open: boolean;
    onOpenChange: (open: boolean) => void;
 }
@@ -43,10 +46,11 @@ function snapshotOf(subscriptions: TelegramSubscription[]) {
 
 /**
  * Creates a one-time code and walks the admin through `/link CODE` in Telegram.
- * Polls the project's groups and closes itself once the new group shows up.
+ * Polls the linked groups and closes itself once the new group shows up.
  */
 export function ProjectTelegramLinkDialog({
-   projectId,
+   scope,
+   description,
    open,
    onOpenChange,
 }: ProjectTelegramLinkDialogProps) {
@@ -55,12 +59,12 @@ export function ProjectTelegramLinkDialog({
    const [copied, setCopied] = useState(false);
    const known = useRef<Map<string, string> | null>(null);
    const createCode = useMutation({
-      mutationFn: () => projectTelegramIntegrationService.createLinkCode(projectId),
+      mutationFn: () => telegramIntegrationService.createLinkCode(scope),
    });
    const secondsLeft = useSecondsLeft(createCode.data?.expiresAt);
    const integration = useQuery({
-      queryKey: projectTelegramIntegrationKey(projectId),
-      queryFn: () => projectTelegramIntegrationService.get(projectId),
+      queryKey: telegramIntegrationKey(scope),
+      queryFn: () => telegramIntegrationService.get(scope),
       refetchInterval: open && createCode.isSuccess && secondsLeft > 0 ? 3000 : false,
    });
 
@@ -110,7 +114,7 @@ export function ProjectTelegramLinkDialog({
          <DialogContent className="sm:max-w-md">
             <DialogHeader>
                <DialogTitle>{t('connectATelegramGroup')}</DialogTitle>
-               <DialogDescription>{t('projectActivityWillBePosted')}</DialogDescription>
+               <DialogDescription>{description}</DialogDescription>
             </DialogHeader>
 
             {createCode.isPending && (
