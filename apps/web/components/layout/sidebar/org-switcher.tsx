@@ -5,6 +5,7 @@ import {
    AlertCircle,
    Check,
    ChevronDown,
+   Languages,
    LogOut,
    Plus,
    Settings,
@@ -21,6 +22,8 @@ import {
    DropdownMenuItem,
    DropdownMenuLabel,
    DropdownMenuPortal,
+   DropdownMenuRadioGroup,
+   DropdownMenuRadioItem,
    DropdownMenuSeparator,
    DropdownMenuSub,
    DropdownMenuSubContent,
@@ -37,10 +40,15 @@ import { useWorkspaces } from '@/hooks/queries';
 import { CreateOrJoinWorkspaceDialog } from '@/components/common/workspaces/create-or-join-workspace-dialog';
 import { ROUTES } from '@/constants/routes';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
-import { useTranslations } from 'use-intl';
+import { LOCALE_NAMES, LOCALES, type Locale } from '@/i18n/locale';
+import { useChangeLocale } from '@/i18n/use-change-locale';
+import { useLocale, useTranslations } from 'use-intl';
 
 export function OrgSwitcher() {
    const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+   const locale = useLocale();
+   const { changeLocale, isPending } = useChangeLocale();
 
    const router = useRouter();
    const params = useParams<{ orgId?: string }>();
@@ -150,6 +158,30 @@ export function OrgSwitcher() {
                               {t('inviteAndManageMembers')}
                            </Link>
                         </DropdownMenuItem>
+                        <DropdownMenuSub>
+                           <DropdownMenuSubTrigger disabled={isPending}>
+                              <Languages className="size-4 mr-4 text-muted-foreground" />
+                              {tCommon('language')}
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuPortal>
+                              <DropdownMenuSubContent>
+                                 <DropdownMenuRadioGroup
+                                    value={locale}
+                                    onValueChange={(value) => changeLocale(value as Locale)}
+                                 >
+                                    {LOCALES.map((value) => (
+                                       <DropdownMenuRadioItem
+                                          key={value}
+                                          value={value}
+                                          lang={value}
+                                       >
+                                          {LOCALE_NAMES[value]}
+                                       </DropdownMenuRadioItem>
+                                    ))}
+                                 </DropdownMenuRadioGroup>
+                              </DropdownMenuSubContent>
+                           </DropdownMenuPortal>
+                        </DropdownMenuSub>
                      </DropdownMenuGroup>
                      <DropdownMenuSeparator />
                      <DropdownMenuSub>

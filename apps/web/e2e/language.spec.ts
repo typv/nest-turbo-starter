@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const origin = 'http://127.0.0.1:3001';
+const apiBaseUrl = process.env.CIRCLE_E2E_API_URL || 'http://127.0.0.1:3305';
 const heading = (page: Page, name: string) => page.getByRole('heading', { name });
 
 async function chooseLanguage(page: Page, label: string, language: string) {
@@ -34,6 +35,27 @@ test('switches the interface at once, keeps typed text and remembers the choice'
    await chooseLanguage(page, 'Ngôn ngữ', 'English');
    await expect(heading(page, 'Log in to your workspace')).toBeVisible();
    expect(hydrationErrors).toEqual([]);
+});
+
+test('switches the language from the workspace menu', async ({ page, request }) => {
+   const session = await (await request.get(`${apiBaseUrl}/circle/api/__e2e/session`)).json();
+   await page.context().addCookies([
+      { name: 'accessToken', value: encodeURIComponent(session.token), url: origin },
+      {
+         name: 'currentUser',
+         value: encodeURIComponent(JSON.stringify(session.user)),
+         url: origin,
+      },
+   ]);
+   await page.goto('/issue-browser-e2e/my-issues');
+
+   await page.getByRole('button', { name: 'Issue Browser E2E' }).click();
+   await page.getByRole('menuitem', { name: 'Language' }).click();
+   await expect(page.getByRole('menuitemradio', { name: 'English' })).toBeChecked();
+   await page.getByRole('menuitemradio', { name: 'Tiếng Việt' }).click();
+
+   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
+   await expect(page.getByRole('link', { name: 'Issue của tôi' })).toBeVisible();
 });
 
 test('shows English for an unknown stored language', async ({ page }) => {
