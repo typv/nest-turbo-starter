@@ -37,6 +37,7 @@ import {
   Workspace,
   WorkspaceMember,
 } from '../../data-access';
+import { canManageWorkspaceRole } from '../access-control';
 import { assertMutuallyExclusiveLabelSelection } from '../labels/label-rules';
 import { requireWorkspaceSelection } from '../workspaces/workspace-selection';
 import { WorkspacesService } from '../workspaces/workspaces.service';
@@ -182,6 +183,14 @@ export class InitiativesService {
     if (!workspaceIds.includes(initiative.workspaceId)) {
       throw new NotFoundException(`Initiative ${initiative.id} not found`);
     }
+  }
+
+  private async isWorkspaceAdmin(memberId: string, workspaceId: string) {
+    const [workspace, membership] = await Promise.all([
+      this.em.findOne(Workspace, { id: workspaceId }),
+      this.em.findOne(WorkspaceMember, { workspaceId, memberId }),
+    ]);
+    return workspace?.ownerId === memberId || canManageWorkspaceRole(membership?.role);
   }
 
   private async resolveWorkspaceId(memberId: string, requestedWorkspaceId?: string) {
@@ -785,7 +794,7 @@ export class InitiativesService {
     return this.findOne(id, memberId);
   }
 
-  private async assertOwnUpdate(
+  private async assertCanChangeUpdate(
     initiativeId: string,
     updateId: string,
     memberId: string,
@@ -795,9 +804,12 @@ export class InitiativesService {
       updateId,
       memberId,
     );
-    if (update.authorId !== memberId) {
+    if (
+      update.authorId !== memberId &&
+      !(await this.isWorkspaceAdmin(memberId, initiative.workspaceId))
+    ) {
       throw new ForbiddenException(
-        'Only the update author can change this initiative update',
+        'Only the author and workspace admins can change this initiative update',
       );
     }
     return { initiative, update };
@@ -841,7 +853,7 @@ export class InitiativesService {
     dto: UpdateInitiativeUpdateDto,
     memberId: string,
   ) {
-    const { initiative, update } = await this.assertOwnUpdate(
+    const { initiative, update } = await this.assertCanChangeUpdate(
       initiativeId,
       updateId,
       memberId,
@@ -868,7 +880,7 @@ export class InitiativesService {
   }
 
   async deleteUpdate(initiativeId: string, updateId: string, memberId: string) {
-    const { initiative, update } = await this.assertOwnUpdate(
+    const { initiative, update } = await this.assertCanChangeUpdate(
       initiativeId,
       updateId,
       memberId,

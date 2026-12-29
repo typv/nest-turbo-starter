@@ -1,6 +1,6 @@
 import type { EntityManager } from '@mikro-orm/core';
 import { InitiativesService } from './initiatives.service';
-import { Initiative, InitiativeUpdate } from '../../data-access';
+import { Initiative, InitiativeUpdate, WorkspaceMember } from '../../data-access';
 
 jest.mock('@mikro-orm/core', () => ({
   EntityManager: class MockEntityManager {},
@@ -55,11 +55,13 @@ describe('InitiativesService update mutations', () => {
   function buildService(
     latestUpdate: InitiativeUpdate,
     previousUpdates: InitiativeUpdate[] = [],
+    actorRole = 'Member',
   ) {
     const em = {
       findOne: jest.fn(
         async (entity: unknown, where: Record<string, unknown>, options?: unknown) => {
           if (entity === Initiative) return initiative;
+          if (entity === WorkspaceMember) return { role: actorRole };
           if (entity === InitiativeUpdate && 'id' in where) return latestUpdate;
           if (entity === InitiativeUpdate && options) return latestUpdate;
           return null;
@@ -129,12 +131,35 @@ describe('InitiativesService update mutations', () => {
         { health: 'off-track' },
         otherMemberId,
       ),
-    ).rejects.toThrow('Only the update author can change this initiative update');
+    ).rejects.toThrow(
+      'Only the author and workspace admins can change this initiative update',
+    );
 
     expect(update.health).toBe('on-track');
     expect(em.persist).not.toHaveBeenCalled();
     expect(em.remove).not.toHaveBeenCalled();
     expect(em.flush).not.toHaveBeenCalled();
+  });
+
+  it('lets a workspace admin edit an update posted by someone else', async () => {
+    const update = new InitiativeUpdate({
+      id: 'update-admin',
+      initiativeId: initiative.id,
+      authorId: memberId,
+      health: 'on-track',
+      blocks: [],
+    });
+    const { service } = buildService(update, [], 'Admin');
+
+    await service.updateUpdate(
+      initiative.id,
+      update.id,
+      { health: 'off-track' },
+      otherMemberId,
+    );
+
+    expect(update.health).toBe('off-track');
+    expect(update.authorId).toBe(memberId);
   });
 
   it('deletes the latest authored update and restores the previous health', async () => {
