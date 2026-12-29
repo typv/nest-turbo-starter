@@ -676,8 +676,8 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      </DialogTitle>
                   </div>
                   <DialogDescription className="pt-1 text-xs">
-                     This action cannot be undone. All issues, projects, and documents associated
-                     with this team will be deleted.
+                     This action cannot be undone. All issues and projects associated with this team
+                     will be deleted.
                   </DialogDescription>
                </DialogHeader>
                <div className="space-y-3 py-3">

@@ -271,18 +271,39 @@ export class SeedService {
     const docsCount = await this.em.count(DocumentFolder, {});
     if (docsCount === 0) {
       this.logger.log('Seeding documents...');
+      const teams = await this.em.find(Team, {
+        id: { $in: RAW_DOCUMENT_FOLDERS.map((folder) => folder.teamId) },
+      });
+      const roots = new Set<string>();
       for (const folderData of RAW_DOCUMENT_FOLDERS) {
+        const team = teams.find((candidate) => candidate.id === folderData.teamId);
+        if (!team?.workspaceId) continue;
+        const rootId = `teamroot-${team.id}`;
+        if (!roots.has(rootId)) {
+          roots.add(rootId);
+          this.em.persist(
+            new DocumentFolder({
+              id: rootId,
+              name: team.name,
+              teamId: team.id,
+              workspaceId: team.workspaceId,
+            }),
+          );
+        }
         const folder = new DocumentFolder({
           id: folderData.id,
           name: folderData.name,
           icon: folderData.icon,
           teamId: folderData.teamId,
+          workspaceId: team.workspaceId,
+          parentId: rootId,
         });
         this.em.persist(folder);
 
         for (const docData of folderData.documents) {
           const doc = new TeamDocument({
             id: docData.id,
+            workspaceId: team.workspaceId,
             folderId: folderData.id,
             name: docData.name,
             icon: docData.icon,

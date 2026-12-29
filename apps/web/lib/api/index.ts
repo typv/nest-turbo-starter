@@ -5,7 +5,6 @@ export * from './teams';
 export * from './cycles';
 export * from './inbox';
 export * from './initiatives';
-export * from './documents';
 export * from './views';
 export * from './reviews';
 export * from './members';

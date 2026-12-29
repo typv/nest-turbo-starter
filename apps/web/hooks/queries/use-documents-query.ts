@@ -1,84 +1,126 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { documentsService, TeamDocument } from '@/services/documents.service';
-import { documentKeys } from './keys';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { documentsService, DriveEntry, DriveEntryChanges } from '@/services/documents.service';
+import { documentKeys } from './keys';
 
-export function useDocuments(teamId?: string) {
+export function useDriveListing(workspaceId: string, folderId?: string) {
    return useQuery({
-      queryKey: documentKeys.list(teamId),
-      queryFn: () => documentsService.getDocuments(teamId),
+      queryKey: documentKeys.list(workspaceId, folderId),
+      queryFn: () => documentsService.browse(workspaceId, folderId),
    });
 }
 
-export function useDocument(id: string, enabled = true) {
+export function useDriveFolders(workspaceId: string, enabled: boolean) {
+   return useQuery({
+      queryKey: documentKeys.folders(workspaceId),
+      queryFn: () => documentsService.listFolders(workspaceId),
+      enabled,
+   });
+}
+
+/**
+ * Always fetched fresh and never refetched behind the editor's back: the
+ * editor owns the content and its version while it is open.
+ */
+export function useDrivePage(id: string) {
    return useQuery({
       queryKey: documentKeys.detail(id),
-      queryFn: () => documentsService.getDocumentById(id),
-      enabled: Boolean(id) && enabled,
+      queryFn: () => documentsService.getPage(id),
+      gcTime: 0,
+      staleTime: Infinity,
+      refetchOnWindowFocus: false,
+      refetchOnReconnect: false,
    });
 }
 
-export function useCreateDocument() {
+function useDriveMutation<TInput, TResult>(
+   mutationFn: (input: TInput) => Promise<TResult>,
+   messages: { success?: string; failure: string }
+) {
    const queryClient = useQueryClient();
 
    return useMutation({
-      mutationFn: (payload: Partial<TeamDocument> & { folderId?: string; content?: string }) =>
-         documentsService.createDocument(payload),
-      onSuccess: (newDoc) => {
+      mutationFn,
+      onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
-         toast.success(`Document "${newDoc.name || 'Untitled'}" created`);
+         if (messages.success) toast.success(messages.success);
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create document');
-      },
-   });
-}
-
-export function useCreateDocumentFolder() {
-   const queryClient = useQueryClient();
-
-   return useMutation({
-      mutationFn: (payload: { name: string; icon?: string; teamId?: string }) =>
-         documentsService.createFolder(payload),
-      onSuccess: (newFolder) => {
-         queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
-         toast.success(`Folder "${newFolder.name}" created`);
-      },
-      onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create folder');
+         toast.error(error.message || messages.failure);
       },
    });
 }
 
-export function useUpdateDocument() {
+export function useCreateDriveFolder() {
+   return useDriveMutation(documentsService.createFolder, {
+      success: 'Folder created',
+      failure: 'Failed to create folder',
+   });
+}
+
+export function useCreateDrivePage() {
+   return useDriveMutation(documentsService.createPage, { failure: 'Failed to create document' });
+}
+
+export function useUpdateDriveEntry() {
+   return useDriveMutation(
+      ({ target, changes }: { target: DriveEntry; changes: DriveEntryChanges }) =>
+         documentsService.updateEntry(target, changes),
+      { failure: 'Failed to update' }
+   );
+}
+
+export function useRestoreDriveEntry() {
+   return useDriveMutation((target: DriveEntry) => documentsService.restoreEntry(target), {
+      success: 'Restored',
+      failure: 'Failed to restore',
+   });
+}
+
+/** The confirmation toast offers to undo right away. */
+export function useTrashDriveEntry() {
    const queryClient = useQueryClient();
 
    return useMutation({
-      mutationFn: ({ id, payload }: { id: string; payload: Partial<TeamDocument> }) =>
-         documentsService.updateDocument(id, payload),
-      onSuccess: (updated) => {
+      mutationFn: (target: DriveEntry) => documentsService.trashEntry(target),
+      onSuccess: (_, target) => {
          queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
-         queryClient.invalidateQueries({ queryKey: documentKeys.detail(updated.id) });
-         toast.success('Document updated');
+         toast.success(`“${target.entry.name}” moved to trash`, {
+            action: {
+               label: 'Undo',
+               onClick: () => {
+                  documentsService
+                     .restoreEntry(target)
+                     .then(() => queryClient.invalidateQueries({ queryKey: documentKeys.lists() }))
+                     .catch((error: Error) => toast.error(error.message || 'Failed to restore'));
+               },
+            },
+         });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update document');
+         toast.error(error.message || 'Failed to move to trash');
       },
    });
 }
 
-export function useDeleteDocument() {
-   const queryClient = useQueryClient();
+export function usePurgeDriveEntry() {
+   return useDriveMutation((target: DriveEntry) => documentsService.purgeEntry(target), {
+      success: 'Deleted permanently',
+      failure: 'Failed to delete',
+   });
+}
 
-   return useMutation({
-      mutationFn: (id: string) => documentsService.deleteDocument(id),
-      onSuccess: (_, id) => {
-         queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
-         queryClient.removeQueries({ queryKey: documentKeys.detail(id) });
-         toast.success('Document deleted');
-      },
-      onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete document');
-      },
+export function useDriveSearch(workspaceId: string, q: string) {
+   return useQuery({
+      queryKey: documentKeys.search(workspaceId, q),
+      queryFn: () => documentsService.search(workspaceId, q),
+      enabled: q.length > 0,
+   });
+}
+
+export function useDriveTrash(workspaceId: string) {
+   return useQuery({
+      queryKey: documentKeys.trash(workspaceId),
+      queryFn: () => documentsService.listTrash(workspaceId),
    });
 }

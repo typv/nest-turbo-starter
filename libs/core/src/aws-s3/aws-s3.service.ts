@@ -1,5 +1,6 @@
 import { s3Configuration, StorageType } from '@app/common';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -24,6 +25,9 @@ export class AwsS3Service {
 
     this.s3Client = new S3Client({
       region: this.s3Config.awsS3Region,
+      // By default the SDK signs the checksum of an empty body into presigned
+      // upload URLs, and storage then rejects the real file.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
       ...(this.s3Config.storageType === StorageType.Minio
         ? {
             endpoint: this.s3Url,
@@ -126,6 +130,35 @@ export class AwsS3Service {
             ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
           }
         : {}),
+    });
+
+    return getSignedUrl(this.s3Client, command, { expiresIn: 900 });
+  }
+
+  /** What storage actually holds, as opposed to what the uploader declared. */
+  async getObjectMetadata(fileKey: string) {
+    this.assertConfigured();
+    const head = await this.s3Client.send(
+      new HeadObjectCommand({ Bucket: this.bucket, Key: fileKey }),
+    );
+    return { size: head.ContentLength ?? 0, contentType: head.ContentType };
+  }
+
+  async deleteObject(fileKey: string) {
+    this.assertConfigured();
+    await this.s3Client.send(
+      new DeleteObjectCommand({ Bucket: this.bucket, Key: fileKey }),
+    );
+  }
+
+  /** Renders in the browser. Callers must only pass content types safe to display. */
+  async getPresignedPreviewUrl(fileKey: string, contentType: string): Promise<string> {
+    this.assertConfigured();
+    const command = new GetObjectCommand({
+      Bucket: this.bucket,
+      Key: fileKey,
+      ResponseContentType: contentType,
+      ResponseContentDisposition: 'inline',
     });
 
     return getSignedUrl(this.s3Client, command, { expiresIn: 900 });

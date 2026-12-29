@@ -1,31 +1,20 @@
 'use client';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
 import { useTeam } from '@/hooks/queries/use-teams-query';
-import { useDocuments } from '@/hooks/queries/use-documents-query';
-import { CreateDocumentDialog } from './create-document-dialog';
 import QueryErrorState from '@/components/common/query-error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RiDonutChartFill } from '@remixicon/react';
-import { Box, CopyMinus, Layers, Settings, SquareStack } from 'lucide-react';
+import { Box, CopyMinus, Layers, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
 
 /**
- * Team Home — "Overview" tab: team identity, pinned resources and
- * quick links, Linear-style.
+ * Team Home — "Overview" tab: team identity and quick links, Linear-style.
  */
 export default function TeamOverview() {
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const { data: team, isLoading, isError, error, refetch } = useTeam(teamId);
-   const { data: folders = [] } = useDocuments(teamId);
-   const [createDocumentOpen, setCreateDocumentOpen] = useState(false);
-
-   const pinnedDocuments = folders
-      .flatMap((folder) => folder.documents)
-      .filter((doc) => doc.pinned);
 
    if (isError) {
       return <QueryErrorState subject="team" error={error} onRetry={() => refetch()} />;
@@ -62,57 +51,6 @@ export default function TeamOverview() {
             <p className="mt-4 text-muted-foreground">
                {team.description?.trim() || 'No description set for this team.'}
             </p>
-
-            <div className="mt-12">
-               <div className="flex items-center justify-between">
-                  <h2 className="text-xl font-semibold">Team resources</h2>
-                  <div className="flex items-center gap-1">
-                     <CreateDocumentDialog
-                        open={createDocumentOpen}
-                        onOpenChange={setCreateDocumentOpen}
-                        trigger={
-                           <Button
-                              variant="ghost"
-                              size="icon"
-                              className="size-7 rounded-full border"
-                              aria-label="Add team resource"
-                              title="Add team resource"
-                           >
-                              <span className="text-base leading-none">＋</span>
-                           </Button>
-                        }
-                     />
-                     <Button
-                        asChild
-                        variant="ghost"
-                        size="icon"
-                        className="size-7 rounded-full border"
-                        aria-label="Open all team resources"
-                        title="Open all team resources"
-                     >
-                        <Link href={`/${orgId}/team/${team.id}/documents`}>
-                           <SquareStack className="size-4" />
-                        </Link>
-                     </Button>
-                  </div>
-               </div>
-
-               <div className="mt-4 flex flex-col gap-1">
-                  {pinnedDocuments.length === 0 && (
-                     <p className="text-sm text-muted-foreground">No resources yet.</p>
-                  )}
-                  {pinnedDocuments.map((doc) => (
-                     <Link
-                        key={doc.id}
-                        href={`/${orgId}/team/${team.id}/documents`}
-                        className="flex items-center gap-2 py-1.5 px-2 -mx-2 rounded-md hover:bg-sidebar/50 text-sm"
-                     >
-                        <span className="text-base leading-none">{doc.icon}</span>
-                        <span className="font-medium">{doc.name}</span>
-                     </Link>
-                  ))}
-               </div>
-            </div>
          </div>
 
          {/* Side column */}

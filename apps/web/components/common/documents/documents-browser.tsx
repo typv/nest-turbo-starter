@@ -1,0 +1,279 @@
+'use client';
+
+import * as React from 'react';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
+import Link from 'next/link';
+import { FilePlus, FolderPlus, Trash2 } from 'lucide-react';
+import QueryErrorState from '@/components/common/query-error-state';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { ROUTES } from '@/constants/routes';
+import {
+   useCreateDriveFolder,
+   useCreateDrivePage,
+   useDriveListing,
+   useTrashDriveEntry,
+   useUpdateDriveEntry,
+} from '@/hooks/queries/use-documents-query';
+import { sortDocuments } from '@/lib/documents-tree';
+import { cn } from '@/lib/utils';
+import type { DriveEntry, DriveItem } from '@/services/documents.service';
+import { useDocumentsDisplayStore } from '@/store/documents-display-store';
+import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
+import { DocumentsDisplayOptions } from './documents-display-options';
+import type { EntryActions } from './documents-item-menu';
+import { DocumentsRow, ROW_GRID } from './documents-row';
+import { canPreview, downloadFile, FilePreviewDialog } from './file-preview-dialog';
+import { SearchResults } from './document-search';
+import { MoveDialog } from './move-dialog';
+import { NameDialog } from './name-dialog';
+import { UploadButton } from './upload-button';
+import { UploadQueuePanel } from './upload-queue-panel';
+import { useUploadQueue } from './use-upload-queue';
+import { DropHandlers, useDropTarget } from './use-document-drag-drop';
+
+type OpenDialog =
+   | { kind: 'new-folder' }
+   | { kind: 'new-page' }
+   | { kind: 'rename'; target: DriveEntry }
+   | { kind: 'move'; target: DriveEntry }
+   | { kind: 'preview'; file: DriveItem };
+
+/** Dropping anywhere else in the listing targets the folder being shown. */
+function CurrentFolderDropZone({
+   folderId,
+   drop,
+   children,
+}: {
+   folderId: string | null;
+   drop: DropHandlers;
+   children: React.ReactNode;
+}) {
+   const target = useDropTarget(folderId, drop);
+   return (
+      <div
+         ref={(node) => {
+            target.drop(node);
+         }}
+         className={cn(
+            'min-h-[60vh]',
+            target.isOver && 'bg-primary/5 ring-1 ring-inset ring-primary'
+         )}
+      >
+         {children}
+      </div>
+   );
+}
+
+export default function DocumentsBrowser() {
+   return (
+      <DndProvider backend={HTML5Backend}>
+         <DocumentsListing />
+      </DndProvider>
+   );
+}
+
+function DocumentsListing() {
+   const { orgId } = useParams<{ orgId: string }>();
+   const router = useRouter();
+   const folderId = useSearchParams().get('folder') ?? undefined;
+   const { data, isLoading, isError, error, refetch } = useDriveListing(orgId, folderId);
+   const { ordering, pinToTop } = useDocumentsDisplayStore();
+   const createFolder = useCreateDriveFolder();
+   const createPage = useCreateDrivePage();
+   const update = useUpdateDriveEntry();
+   const trash = useTrashDriveEntry();
+   const [dialog, setDialog] = React.useState<OpenDialog | null>(null);
+   const closeDialog = () => setDialog(null);
+   const [searchText, setSearchText] = React.useState('');
+   const [query, setQuery] = React.useState('');
+   React.useEffect(() => {
+      const timer = setTimeout(() => setQuery(searchText.trim()), 250);
+      return () => clearTimeout(timer);
+   }, [searchText]);
+   const openFile = (file: DriveItem) =>
+      canPreview(file) ? setDialog({ kind: 'preview', file }) : void downloadFile(file.id);
+   const uploads = useUploadQueue(orgId);
+   const { mutate: updateEntry } = update;
+   const { add: addUploads } = uploads;
+   const drop = React.useMemo<DropHandlers>(
+      () => ({
+         move: (target, destinationId) => updateEntry({ target, changes: { destinationId } }),
+         upload: addUploads,
+      }),
+      [updateEntry, addUploads]
+   );
+
+   const actions: EntryActions = {
+      rename: (target) => setDialog({ kind: 'rename', target }),
+      move: (target) => setDialog({ kind: 'move', target }),
+      togglePin: (target) => {
+         if (target.type !== 'document') return;
+         update.mutate({ target, changes: { pinned: !target.entry.pinned } });
+      },
+      trash: (target) => trash.mutate(target),
+   };
+
+   if (isError) {
+      return <QueryErrorState subject="documents" error={error} onRetry={() => refetch()} />;
+   }
+
+   const folders = sortDocuments(data?.folders ?? [], ordering, false);
+   const items = sortDocuments(data?.items ?? [], ordering, pinToTop);
+   const isEmpty = !isLoading && folders.length === 0 && items.length === 0;
+
+   return (
+      <div className="w-full min-h-full">
+         <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 border-b border-border/50">
+            <DocumentsBreadcrumbs orgId={orgId} crumbs={data?.breadcrumbs ?? []} drop={drop} />
+            <div className="flex flex-wrap items-center gap-1">
+               <Input
+                  type="search"
+                  aria-label="Search documents by name"
+                  placeholder="Search by name"
+                  value={searchText}
+                  onChange={(event) => setSearchText(event.target.value)}
+                  className="h-7 w-44 text-xs"
+               />
+               <Button size="xs" variant="ghost" onClick={() => setDialog({ kind: 'new-folder' })}>
+                  <FolderPlus className="size-4" />
+                  New folder
+               </Button>
+               <UploadButton onFiles={(files) => uploads.add(files, folderId ?? null)} />
+               <Button
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => setDialog({ kind: 'new-page' })}
+               >
+                  <FilePlus className="size-4" />
+                  New document
+               </Button>
+               <DocumentsDisplayOptions />
+               <Button asChild size="xs" variant="ghost">
+                  <Link href={ROUTES.WORKSPACE.DOCUMENT_TRASH(orgId)}>
+                     <Trash2 className="size-4" />
+                     <span className="sr-only">Trash</span>
+                  </Link>
+               </Button>
+            </div>
+         </div>
+
+         {query ? (
+            <SearchResults
+               orgId={orgId}
+               query={query}
+               onOpenFile={openFile}
+               onNavigate={() => {
+                  setSearchText('');
+                  setQuery('');
+               }}
+            />
+         ) : (
+            <>
+               <div
+                  className={`${ROW_GRID} h-9 border-b border-border/50 text-xs text-muted-foreground`}
+               >
+                  <span className="font-medium">Name</span>
+                  <span className="hidden md:block">Created</span>
+                  <span className="hidden md:block">Last edited</span>
+                  <span className="hidden md:block" />
+                  <span />
+               </div>
+
+               <CurrentFolderDropZone folderId={folderId ?? null} drop={drop}>
+                  {isLoading ? (
+                     <div className="px-6 py-4 space-y-3">
+                        {[1, 2, 3].map((row) => (
+                           <Skeleton key={row} className="h-6 w-full" />
+                        ))}
+                     </div>
+                  ) : isEmpty ? (
+                     <p className="px-6 py-10 text-center text-sm text-muted-foreground">
+                        This folder is empty. Drop files here to upload them.
+                     </p>
+                  ) : (
+                     <ul>
+                        {folders.map((folder) => (
+                           <DocumentsRow
+                              key={folder.id}
+                              target={{ type: 'folder', entry: folder }}
+                              href={ROUTES.WORKSPACE.DOCUMENT_FOLDER(orgId, folder.id)}
+                              actions={actions}
+                              drop={drop}
+                           />
+                        ))}
+                        {items.map((item) => (
+                           <DocumentsRow
+                              key={item.id}
+                              target={{ type: 'document', entry: item }}
+                              href={
+                                 item.kind === 'page'
+                                    ? ROUTES.WORKSPACE.DOCUMENT(orgId, item.id)
+                                    : undefined
+                              }
+                              onOpen={() => openFile(item)}
+                              actions={actions}
+                              drop={drop}
+                           />
+                        ))}
+                     </ul>
+                  )}
+               </CurrentFolderDropZone>
+            </>
+         )}
+
+         <UploadQueuePanel tasks={uploads.tasks} onRetry={uploads.retry} onClear={uploads.clear} />
+
+         {dialog?.kind === 'preview' && (
+            <FilePreviewDialog file={dialog.file} onClose={closeDialog} />
+         )}
+         {dialog?.kind === 'new-folder' && (
+            <NameDialog
+               title="New folder"
+               submitLabel="Create folder"
+               initialIcon="📁"
+               onClose={closeDialog}
+               onSubmit={(values) =>
+                  createFolder.mutateAsync({
+                     ...values,
+                     workspaceId: orgId,
+                     parentId: folderId ?? null,
+                  })
+               }
+            />
+         )}
+         {dialog?.kind === 'new-page' && (
+            <NameDialog
+               title="New document"
+               submitLabel="Create document"
+               initialIcon="📄"
+               onClose={closeDialog}
+               onSubmit={async (values) => {
+                  const page = await createPage.mutateAsync({
+                     ...values,
+                     workspaceId: orgId,
+                     folderId: folderId ?? null,
+                  });
+                  router.push(ROUTES.WORKSPACE.DOCUMENT(orgId, page.id));
+               }}
+            />
+         )}
+         {dialog?.kind === 'rename' && (
+            <NameDialog
+               title="Rename"
+               submitLabel="Save"
+               initialName={dialog.target.entry.name}
+               initialIcon={dialog.target.entry.icon}
+               onClose={closeDialog}
+               onSubmit={(changes) => update.mutateAsync({ target: dialog.target, changes })}
+            />
+         )}
+         {dialog?.kind === 'move' && (
+            <MoveDialog workspaceId={orgId} target={dialog.target} onClose={closeDialog} />
+         )}
+      </div>
+   );
+}
