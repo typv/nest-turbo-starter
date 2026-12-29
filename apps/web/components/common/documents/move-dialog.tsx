@@ -13,26 +13,21 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDriveFolders, useUpdateDriveEntry } from '@/hooks/queries/use-documents-query';
 import { folderOptions } from '@/lib/documents-tree';
+import type { Drive } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import type { DriveEntry } from '@/services/documents.service';
 
 interface MoveDialogProps {
-   workspaceId: string;
+   drive: Drive;
    target: DriveEntry;
    onClose: () => void;
 }
 
-export function MoveDialog({ workspaceId, target, onClose }: MoveDialogProps) {
+export function MoveDialog({ drive, target, onClose }: MoveDialogProps) {
    const current =
       target.type === 'folder' ? target.entry.parentId : (target.entry.folderId ?? null);
    const [destination, setDestination] = React.useState<string | null>(current);
-   const {
-      data: folders = [],
-      isLoading,
-      isError,
-      error,
-      refetch,
-   } = useDriveFolders(workspaceId, true);
+   const { data: folders = [], isLoading, isError, error, refetch } = useDriveFolders(drive, true);
    const update = useUpdateDriveEntry();
 
    const options = folderOptions(folders, target.type === 'folder' ? target.entry.id : undefined);

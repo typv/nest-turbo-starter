@@ -31,7 +31,15 @@ import { SearchController } from './search.controller';
 import { SearchService } from './search.service';
 import { TrashController } from './trash.controller';
 import { TrashService } from './trash.service';
-import { Member, TeamDocument, Workspace, WorkspaceMember } from '../../data-access';
+import {
+  Member,
+  Project,
+  ProjectMember,
+  Team,
+  TeamDocument,
+  Workspace,
+  WorkspaceMember,
+} from '../../data-access';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import {
@@ -41,6 +49,7 @@ import {
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
 const SECRET = 'circle-local-drive-test-secret';
+const MEMBERS = ['owner', 'guest', 'outsider', 'admin', 'lead', 'teammate', 'colleague'];
 let orm: MikroORM<PostgreSqlDriver>;
 
 // tsx does not emit Nest's design metadata; declare what the pipe and DI need.
@@ -201,7 +210,7 @@ describe('Workspace drive API', () => {
   before(async () => {
     orm = await createIntegrationTestOrm();
     const em = orm.em.fork();
-    for (const id of ['owner', 'guest', 'outsider']) {
+    for (const id of MEMBERS) {
       em.persist(new Member({ id, email: `${id}@example.test`, name: id }));
     }
     em.persist([
@@ -237,6 +246,26 @@ describe('Workspace drive API', () => {
         memberId: 'outsider',
         role: 'Owner',
       }),
+      ...['admin', 'lead', 'teammate', 'colleague'].map(
+        (id) =>
+          new WorkspaceMember({
+            id: `m-${id}`,
+            workspaceId: 'ws-acme',
+            memberId: id,
+            role: id === 'admin' ? 'Admin' : 'Member',
+          }),
+      ),
+      new Team({
+        id: 'team-acme',
+        name: 'Core',
+        icon: '📦',
+        color: '#000',
+        workspaceId: 'ws-acme',
+      }),
+      new Project({ id: 'apollo', name: 'Apollo', teamId: 'team-acme', leadId: 'lead' }),
+      new Project({ id: 'zeus', name: 'Zeus', teamId: 'team-acme', leadId: 'colleague' }),
+      new Project({ id: 'gone', name: 'Gone', teamId: 'team-acme', leadId: 'lead' }),
+      new ProjectMember({ projectId: 'apollo', memberId: 'teammate' }),
     ]);
     await em.flush();
 
@@ -248,7 +277,7 @@ describe('Workspace drive API', () => {
     useDocumentsBodyLimit(app);
     await app.init();
     const jwt = app.get(JwtService);
-    for (const id of ['owner', 'guest', 'outsider']) {
+    for (const id of MEMBERS) {
       tokens[id] = jwt.sign({ sub: id, email: `${id}@example.test` });
     }
   });
@@ -572,5 +601,217 @@ describe('Workspace drive API', () => {
 
     const response = await as('owner').get('/documents/orphan');
     assert.equal(response.status, 404);
+  });
+
+  describe('private documents of a project', () => {
+    const inApollo = { workspaceId: 'acme', projectId: 'apollo' };
+    const apollo = 'workspaceId=acme&projectId=apollo';
+
+    const addSecrets = async (label: string) => {
+      const lead = as('lead');
+      const folder = await lead
+        .post('/documents/folders')
+        .send({ ...inApollo, name: `${label} folder` });
+      assert.equal(folder.status, 201, JSON.stringify(folder.body));
+      const page = await lead
+        .post('/documents')
+        .send({ ...inApollo, name: `${label} page`, folderId: folder.body.id });
+      assert.equal(page.status, 201, JSON.stringify(page.body));
+      const upload = await lead.post('/documents/files/presign').send({
+        ...inApollo,
+        fileName: `${label}.pdf`,
+        contentType: 'application/pdf',
+        fileSize: 4,
+      });
+      assert.equal(upload.status, 201, JSON.stringify(upload.body));
+      const key = upload.body.uploadUrl.replace('https://storage.test/', '');
+      stored.set(key, 4);
+      return {
+        folderId: folder.body.id as string,
+        pageId: page.body.id as string,
+        fileId: upload.body.id as string,
+        key,
+      };
+    };
+
+    for (const member of ['lead', 'teammate', 'admin', 'owner']) {
+      it(`opens for the ${member}`, async () => {
+        const label = `open-${member}`;
+        const { folderId, pageId, fileId } = await addSecrets(label);
+        const completed = await as('teammate').post(`/documents/${fileId}/complete`);
+        assert.equal(completed.status, 201, JSON.stringify(completed.body));
+
+        const responses = await Promise.all([
+          as(member).get(`/documents/browse?${apollo}`),
+          as(member).get(`/documents/browse?${apollo}&folderId=${folderId}`),
+          as(member).get(`/documents/folders?${apollo}`),
+          as(member).get(`/documents/trash?${apollo}`),
+          as(member).get(`/documents/search?${apollo}&q=${label}`),
+          as(member).get(`/documents/${pageId}`),
+          as(member).get(`/documents/${fileId}/download`),
+          as(member).get(`/documents/${fileId}/preview`),
+        ]);
+        assert.deepEqual(
+          responses.map((response) => response.status),
+          Array(8).fill(200),
+          member,
+        );
+        assert.equal(
+          responses[4].body.folders.length + responses[4].body.items.length,
+          3,
+        );
+        assert.equal(responses[0].body.projectId, 'apollo');
+        assert.equal(responses[5].body.projectId, 'apollo');
+        assert.equal(responses[5].body.workspaceId, 'ws-acme');
+      });
+    }
+
+    for (const [member, listStatus] of [
+      ['colleague', 403],
+      ['guest', 403],
+      ['outsider', 404],
+    ] as const) {
+      it(`stays closed to the ${member} on every route`, async () => {
+        const { folderId, pageId, fileId } = await addSecrets(`closed-${member}`);
+        const api = as(member);
+        const upload = {
+          ...inApollo,
+          fileName: 'x.pdf',
+          contentType: 'application/pdf',
+          fileSize: 1,
+        };
+        const lists = [
+          await api.get(`/documents/browse?${apollo}`),
+          await api.get(`/documents/folders?${apollo}`),
+          await api.get(`/documents/trash?${apollo}`),
+          await api.get(`/documents/search?${apollo}&q=closed`),
+          await api.post('/documents').send({ ...inApollo, name: 'x' }),
+          await api.post('/documents/folders').send({ ...inApollo, name: 'x' }),
+          await api.post('/documents/files/presign').send(upload),
+        ];
+        assert.deepEqual(
+          lists.map((response) => response.status),
+          Array(lists.length).fill(listStatus),
+          member,
+        );
+        const byId = [
+          await api.get(`/documents/${pageId}`),
+          await api.patch(`/documents/${pageId}`).send({ name: 'x' }),
+          await api.delete(`/documents/${pageId}`),
+          await api.post(`/documents/${pageId}/restore`),
+          await api.delete(`/documents/${pageId}/permanent`),
+          await api.post(`/documents/${fileId}/complete`),
+          await api.get(`/documents/${fileId}/download`),
+          await api.get(`/documents/${fileId}/preview`),
+          await api.patch(`/documents/folders/${folderId}`).send({ name: 'x' }),
+          await api.delete(`/documents/folders/${folderId}`),
+          await api.post(`/documents/folders/${folderId}/restore`),
+          await api.delete(`/documents/folders/${folderId}/permanent`),
+        ];
+        assert.deepEqual(
+          byId.map((response) => response.status),
+          Array(byId.length).fill(404),
+          member,
+        );
+      });
+    }
+
+    for (const scope of ['workspaceId=acme', 'workspaceId=acme&projectId=zeus']) {
+      it(`never shows up in ${scope}`, async () => {
+        const { folderId, pageId } = await addSecrets('hidden');
+        const ids = async (path: string, member = 'owner') => {
+          const { status, body } = await as(member).get(path);
+          assert.equal(status, 200, JSON.stringify(body));
+          const rows = Array.isArray(body)
+            ? body
+            : [
+                ...(body.folders ?? []),
+                ...(body.items ?? []),
+                ...(body.entries ?? []).map(
+                  (row: { entry: { id: string } }) => row.entry,
+                ),
+              ];
+          return rows.map((row: { id: string }) => row.id) as string[];
+        };
+        await as('lead').delete(`/documents/${pageId}`);
+
+        const found = [
+          ...(await ids(`/documents/browse?${scope}`)),
+          ...(await ids(`/documents/folders?${scope}`)),
+          ...(await ids(`/documents/search?${scope}&q=hidden`)),
+          ...(await ids(`/documents/trash?${scope}`)),
+        ];
+        assert.ok(!found.includes(folderId) && !found.includes(pageId), scope);
+        const open = await as('owner').get(
+          `/documents/browse?${scope}&folderId=${folderId}`,
+        );
+        assert.equal(open.status, 404);
+        assert.ok((await ids(`/documents/trash?${apollo}`)).includes(pageId));
+      });
+    }
+
+    it('cannot be moved between drives in either direction', async () => {
+      const { folderId, pageId } = await addSecrets('moving');
+      const shared = await createFolder('shared target');
+      const sharedPage = await createPage('shared page');
+
+      const moves = [
+        await as('owner').patch(`/documents/${pageId}`).send({ folderId: shared.id }),
+        await as('owner')
+          .patch(`/documents/folders/${folderId}`)
+          .send({ parentId: shared.id }),
+        await as('owner')
+          .patch(`/documents/${sharedPage.id}`)
+          .send({ folderId: folderId }),
+      ];
+      assert.deepEqual(
+        moves.map((response) => response.status),
+        [404, 404, 404],
+      );
+      const root = await as('lead')
+        .patch(`/documents/${pageId}`)
+        .send({ folderId: null });
+      assert.equal(root.status, 200);
+      assert.equal((await as('colleague').get(`/documents/${pageId}`)).status, 404);
+    });
+
+    it('is purged by workspace admins only', async () => {
+      const { folderId, pageId, fileId, key } = await addSecrets('purged');
+      await as('lead').post(`/documents/${fileId}/complete`);
+      await as('lead').patch(`/documents/${fileId}`).send({ folderId });
+      await as('lead').delete(`/documents/folders/${folderId}`);
+      const path = `/documents/folders/${folderId}/permanent`;
+
+      assert.equal((await as('lead').delete(path)).status, 403);
+      assert.equal((await as('admin').delete(path)).status, 200);
+      assert.equal(stored.has(key), false);
+      const left = await orm.em
+        .fork()
+        .count(TeamDocument, { id: { $in: [pageId, fileId] } });
+      assert.equal(left, 0);
+    });
+
+    it('closes when a member leaves the project or the project is deleted', async () => {
+      const em = orm.em.fork();
+      const membership = new ProjectMember({ projectId: 'gone', memberId: 'teammate' });
+      em.persist(membership);
+      await em.flush();
+      const page = await as('teammate')
+        .post('/documents')
+        .send({ workspaceId: 'acme', projectId: 'gone', name: 'leaving' });
+      assert.equal(page.status, 201, JSON.stringify(page.body));
+      const path = `/documents/${page.body.id}`;
+
+      await em.nativeDelete(ProjectMember, { id: membership.id });
+      assert.equal((await as('teammate').get(path)).status, 404);
+      assert.equal((await as('lead').get(path)).status, 200);
+
+      await em.nativeUpdate(Project, { id: 'gone' }, { deletedAt: new Date() });
+      assert.equal((await as('lead').get(path)).status, 404);
+      assert.equal(
+        (await as('owner').get('/documents/browse?projectId=gone')).status,
+        404,
+      );
+    });
   });
 });

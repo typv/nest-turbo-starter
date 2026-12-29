@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import { v7 } from 'uuid';
 import { breadcrumbs, isHidden } from './document-tree';
-import { assertLiveFolder, DocumentsAccess, type Folders } from './documents-access';
+import {
+  assertLiveFolder,
+  DocumentsAccess,
+  driveKey,
+  type Folders,
+} from './documents-access';
 import { toFolderView, toItemView } from './documents-presenter';
 import { CreateDocumentDto, UpdateDocumentDto } from './dto/document.dto';
 import { TeamDocument } from '../../data-access';
@@ -24,9 +29,14 @@ export class DocumentsService {
     private readonly access: DocumentsAccess,
   ) {}
 
-  async browse(memberId: string, workspaceRef?: string, folderId?: string) {
-    const workspaceId = await this.access.resolveWorkspaceId(memberId, workspaceRef);
-    const folders = await this.access.loadFolders(workspaceId);
+  async browse(
+    memberId: string,
+    workspaceRef?: string,
+    folderId?: string,
+    projectId?: string,
+  ) {
+    const drive = await this.access.resolveDrive(memberId, workspaceRef, projectId);
+    const folders = await this.access.loadFolders(drive);
     if (folderId) assertLiveFolder(folders, folderId);
     const parentId = folderId || null;
 
@@ -35,17 +45,17 @@ export class DocumentsService {
     );
     const documents = await this.em.find(
       TeamDocument,
-      { workspaceId, folderId: parentId, deletedAt: null, ...COMPLETED_ONLY },
+      { ...driveKey(drive), folderId: parentId, deletedAt: null, ...COMPLETED_ONLY },
       { orderBy: { name: 'asc' }, exclude: ['content'] },
     );
-    const creators = await this.access.creators(workspaceId, [
+    const creators = await this.access.creators(drive, [
       ...childFolders.map((folder) => folder.creatorId),
       ...documents.map((document) => document.creatorId),
     ]);
 
     return {
-      workspaceId,
-      canPurge: await this.access.canPurge(memberId, workspaceId),
+      ...drive,
+      canPurge: await this.access.canPurge(memberId, drive),
       breadcrumbs: breadcrumbs(parentId, folders),
       folders: childFolders
         .sort((a, b) => a.name.localeCompare(b.name))
@@ -55,11 +65,11 @@ export class DocumentsService {
   }
 
   async findOne(id: string, memberId: string) {
-    const { document, folders, workspaceId } = await this.getLive(id, memberId);
-    const creators = await this.access.creators(workspaceId, [document.creatorId]);
+    const { document, folders, drive } = await this.getLive(id, memberId);
+    const creators = await this.access.creators(drive, [document.creatorId]);
     return {
       ...toItemView(document, creators),
-      workspaceId,
+      ...drive,
       content: document.content ?? '',
       contentVersion: document.contentVersion,
       breadcrumbs: breadcrumbs(document.folderId, folders),
@@ -67,14 +77,18 @@ export class DocumentsService {
   }
 
   async createDocument(dto: CreateDocumentDto, creatorId: string) {
-    const workspaceId = await this.access.resolveWorkspaceId(creatorId, dto.workspaceId);
+    const drive = await this.access.resolveDrive(
+      creatorId,
+      dto.workspaceId,
+      dto.projectId,
+    );
     const id = v7();
-    await this.access.withTreeLock(workspaceId, async (tx, folders) => {
+    await this.access.withTreeLock(drive, async (tx, folders) => {
       if (dto.folderId) assertLiveFolder(folders, dto.folderId);
       tx.persist(
         new TeamDocument({
           id,
-          workspaceId,
+          ...driveKey(drive),
           folderId: dto.folderId || null,
           name: dto.name,
           icon: dto.icon || '📄',
@@ -121,19 +135,15 @@ export class DocumentsService {
     return { success: true };
   }
 
-  /** A completed, not trashed item of a workspace the member belongs to. */
+  /** A completed, not trashed item of a drive the member can open. */
   async getLive(id: string, memberId: string) {
     const notFound = `Document ${id} not found`;
     const document = await this.em.findOne(TeamDocument, { id }, { refresh: true });
     if (!document) throw new NotFoundException(notFound);
-    const workspaceId = await this.access.assertMember(
-      memberId,
-      document.workspaceId,
-      notFound,
-    );
-    const folders = await this.access.loadFolders(workspaceId);
+    const drive = await this.access.assertMember(memberId, document, notFound);
+    const folders = await this.access.loadFolders(drive);
     this.assertVisible(document, folders, notFound);
-    return { document, folders, workspaceId };
+    return { document, folders, drive };
   }
 
   private assertVisible(document: TeamDocument, folders: Folders, notFound: string) {
@@ -156,8 +166,8 @@ export class DocumentsService {
       folders: Folders,
     ) => Promise<void>,
   ) {
-    const { workspaceId } = await this.getLive(id, memberId);
-    await this.access.withTreeLock(workspaceId, async (tx, folders) => {
+    const { drive } = await this.getLive(id, memberId);
+    await this.access.withTreeLock(drive, async (tx, folders) => {
       const notFound = `Document ${id} not found`;
       const document = await tx.findOne(TeamDocument, { id }, { refresh: true });
       if (!document) throw new NotFoundException(notFound);

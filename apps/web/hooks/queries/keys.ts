@@ -1,3 +1,5 @@
+import type { Drive } from '@/lib/drive';
+
 export const authKeys = {
    all: ['auth'] as const,
    session: () => [...authKeys.all, 'session'] as const,
@@ -80,12 +82,11 @@ export const viewKeys = {
 export const documentKeys = {
    all: ['documents'] as const,
    lists: () => [...documentKeys.all, 'list'] as const,
-   list: (workspaceId: string, folderId?: string) =>
-      [...documentKeys.lists(), { workspaceId, folderId: folderId ?? null }] as const,
-   folders: (workspaceId: string) => [...documentKeys.lists(), 'folders', workspaceId] as const,
-   search: (workspaceId: string, q: string) =>
-      [...documentKeys.lists(), 'search', workspaceId, q] as const,
-   trash: (workspaceId: string) => [...documentKeys.lists(), 'trash', workspaceId] as const,
+   list: (drive: Drive, folderId?: string) =>
+      [...documentKeys.lists(), 'browse', drive, folderId ?? null] as const,
+   folders: (drive: Drive) => [...documentKeys.lists(), 'folders', drive] as const,
+   search: (drive: Drive, q: string) => [...documentKeys.lists(), 'search', drive, q] as const,
+   trash: (drive: Drive) => [...documentKeys.lists(), 'trash', drive] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
 };

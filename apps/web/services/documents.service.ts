@@ -1,3 +1,4 @@
+import type { Drive } from '@/lib/drive';
 import { apiClient } from './api-client';
 import { validateAttachment } from './uploads.service';
 
@@ -39,6 +40,7 @@ export interface DriveCrumb {
 
 export interface DriveListing {
    workspaceId: string;
+   projectId: string | null;
    canPurge: boolean;
    breadcrumbs: DriveCrumb[];
    folders: DriveFolder[];
@@ -47,6 +49,8 @@ export interface DriveListing {
 
 export interface DrivePage extends DriveItem {
    workspaceId: string;
+   /** Null for a document of the workspace drive. */
+   projectId: string | null;
    content: string;
    contentVersion: number;
    breadcrumbs: DriveCrumb[];
@@ -70,7 +74,7 @@ export interface DriveEntryChanges {
    name?: string;
    icon?: string;
    pinned?: boolean;
-   /** New parent folder; null is the workspace root. */
+   /** New parent folder; null is the root of the same drive. */
    destinationId?: string | null;
 }
 
@@ -80,33 +84,31 @@ const entryPath = ({ type, entry }: DriveEntry) =>
    type === 'folder' ? `/documents/folders/${entry.id}` : `/documents/${entry.id}`;
 
 export const documentsService = {
-   browse(workspaceId: string, folderId?: string) {
-      return apiClient<DriveListing>('/documents/browse', { params: { workspaceId, folderId } });
+   async browse(drive: Drive, folderId?: string) {
+      const listing = await apiClient<DriveListing>('/documents/browse', {
+         params: { ...drive, folderId },
+      });
+      // An older API ignores the project and answers with the shared drive.
+      // Private files must never be added there by mistake.
+      if (drive.projectId && listing.projectId !== drive.projectId) {
+         throw new Error('Project documents are not available yet. Try again in a few minutes.');
+      }
+      return listing;
    },
 
-   listFolders(workspaceId: string) {
-      return apiClient<DriveFolder[]>('/documents/folders', { params: { workspaceId } });
+   listFolders(drive: Drive) {
+      return apiClient<DriveFolder[]>('/documents/folders', { params: { ...drive } });
    },
 
    getPage(id: string) {
       return apiClient<DrivePage>(`/documents/${id}`);
    },
 
-   createFolder(payload: {
-      workspaceId: string;
-      parentId: string | null;
-      name: string;
-      icon?: string;
-   }) {
+   createFolder(payload: Drive & { parentId: string | null; name: string; icon?: string }) {
       return apiClient<DriveFolder>('/documents/folders', json(payload, 'POST'));
    },
 
-   createPage(payload: {
-      workspaceId: string;
-      folderId: string | null;
-      name: string;
-      icon?: string;
-   }) {
+   createPage(payload: Drive & { folderId: string | null; name: string; icon?: string }) {
       return apiClient<DrivePage>('/documents', json(payload, 'POST'));
    },
 
@@ -126,12 +128,12 @@ export const documentsService = {
       );
    },
 
-   search(workspaceId: string, q: string) {
-      return apiClient<DriveSearchResult>('/documents/search', { params: { workspaceId, q } });
+   search(drive: Drive, q: string) {
+      return apiClient<DriveSearchResult>('/documents/search', { params: { ...drive, q } });
    },
 
-   listTrash(workspaceId: string) {
-      return apiClient<DriveTrash>('/documents/trash', { params: { workspaceId } });
+   listTrash(drive: Drive) {
+      return apiClient<DriveTrash>('/documents/trash', { params: { ...drive } });
    },
 
    restoreEntry(target: DriveEntry) {
@@ -153,15 +155,12 @@ export const documentsService = {
    },
 
    /** Presign, send the bytes straight to storage, then ask the API to verify them. */
-   async uploadFile(workspaceId: string, folderId: string | null, file: File) {
+   async uploadFile(drive: Drive, folderId: string | null, file: File) {
       validateAttachment(file);
       const contentType = file.type || 'application/octet-stream';
       const { id, uploadUrl } = await apiClient<{ id: string; uploadUrl: string }>(
          '/documents/files/presign',
-         json(
-            { workspaceId, folderId, fileName: file.name, contentType, fileSize: file.size },
-            'POST'
-         )
+         json({ ...drive, folderId, fileName: file.name, contentType, fileSize: file.size }, 'POST')
       );
 
       const response = await fetch(uploadUrl, {

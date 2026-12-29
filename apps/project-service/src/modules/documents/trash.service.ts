@@ -7,7 +7,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { breadcrumbs, descendantIds, isHidden } from './document-tree';
-import { DocumentsAccess } from './documents-access';
+import { DocumentsAccess, type Drive, driveKey } from './documents-access';
 import { toFolderView, toItemView } from './documents-presenter';
 import { COMPLETED_ONLY } from './documents.service';
 import { DocumentFolder, TeamDocument } from '../../data-access';
@@ -23,16 +23,16 @@ export class TrashService {
   ) {}
 
   /** Only what was deleted itself; contents of a trashed folder travel with it. */
-  async list(memberId: string, workspaceRef?: string) {
-    const workspaceId = await this.access.resolveWorkspaceId(memberId, workspaceRef);
-    const folders = await this.access.loadFolders(workspaceId);
+  async list(memberId: string, workspaceRef?: string, projectId?: string) {
+    const drive = await this.access.resolveDrive(memberId, workspaceRef, projectId);
+    const folders = await this.access.loadFolders(drive);
     const trashedFolders = [...folders.values()].filter((folder) => folder.deletedAt);
     const documents = await this.em.find(
       TeamDocument,
-      { workspaceId, deletedAt: { $ne: null }, ...COMPLETED_ONLY },
+      { ...driveKey(drive), deletedAt: { $ne: null }, ...COMPLETED_ONLY },
       { exclude: ['content'], refresh: true },
     );
-    const creators = await this.access.creators(workspaceId, [
+    const creators = await this.access.creators(drive, [
       ...trashedFolders.map((folder) => folder.creatorId),
       ...documents.map((document) => document.creatorId),
     ]);
@@ -52,13 +52,13 @@ export class TrashService {
       })),
     ].sort((a, b) => b.deletedAt.localeCompare(a.deletedAt));
 
-    return { canPurge: await this.access.canPurge(memberId, workspaceId), entries };
+    return { canPurge: await this.access.canPurge(memberId, drive), entries };
   }
 
   /** Goes back where it was, or to the root when that place is gone. */
   async restoreFolder(id: string, memberId: string) {
-    const workspaceId = await this.assertFolderMember(id, memberId);
-    await this.access.withTreeLock(workspaceId, async (_tx, folders) => {
+    const drive = await this.assertFolderMember(id, memberId);
+    await this.access.withTreeLock(drive, async (_tx, folders) => {
       const folder = folders.get(id);
       if (!folder?.deletedAt) throw new NotFoundException(`Folder ${id} not found`);
       folder.deletedAt = null;
@@ -71,8 +71,8 @@ export class TrashService {
   }
 
   async restoreDocument(id: string, memberId: string) {
-    const workspaceId = await this.assertDocumentMember(id, memberId);
-    await this.access.withTreeLock(workspaceId, async (tx, folders) => {
+    const drive = await this.assertDocumentMember(id, memberId);
+    await this.access.withTreeLock(drive, async (tx, folders) => {
       const document = await tx.findOne(TeamDocument, { id }, { refresh: true });
       if (!document?.deletedAt) throw new NotFoundException(`Document ${id} not found`);
       document.deletedAt = null;
@@ -85,19 +85,22 @@ export class TrashService {
   }
 
   async purgeFolder(id: string, memberId: string) {
-    const workspaceId = await this.assertFolderMember(id, memberId);
-    await this.assertCanPurge(memberId, workspaceId);
+    const drive = await this.assertFolderMember(id, memberId);
+    await this.assertCanPurge(memberId, drive);
 
-    const fileKeys = await this.access.withTreeLock(workspaceId, async (tx, folders) => {
+    const fileKeys = await this.access.withTreeLock(drive, async (tx, folders) => {
       if (!folders.get(id)?.deletedAt) {
         throw new NotFoundException(`Folder ${id} not found in the trash`);
       }
       const folderIds = [id, ...descendantIds(id, folders)];
-      const where = { workspaceId, folderId: { $in: folderIds } };
+      const where = { ...driveKey(drive), folderId: { $in: folderIds } };
       const documents = await tx.find(TeamDocument, where, { exclude: ['content'] });
       const keys = documents.flatMap((document) => document.fileKey ?? []);
       await tx.nativeDelete(TeamDocument, where);
-      await tx.nativeDelete(DocumentFolder, { workspaceId, id: { $in: folderIds } });
+      await tx.nativeDelete(DocumentFolder, {
+        ...driveKey(drive),
+        id: { $in: folderIds },
+      });
       return keys;
     });
     await this.deleteObjects(fileKeys);
@@ -105,10 +108,10 @@ export class TrashService {
   }
 
   async purgeDocument(id: string, memberId: string) {
-    const workspaceId = await this.assertDocumentMember(id, memberId);
-    await this.assertCanPurge(memberId, workspaceId);
+    const drive = await this.assertDocumentMember(id, memberId);
+    await this.assertCanPurge(memberId, drive);
 
-    const fileKeys = await this.access.withTreeLock(workspaceId, async (tx) => {
+    const fileKeys = await this.access.withTreeLock(drive, async (tx) => {
       const document = await tx.findOne(TeamDocument, { id }, { refresh: true });
       if (!document?.deletedAt) {
         throw new NotFoundException(`Document ${id} not found in the trash`);
@@ -122,24 +125,16 @@ export class TrashService {
 
   private async assertFolderMember(id: string, memberId: string) {
     const folder = await this.access.findFolder(id);
-    return this.access.assertMember(
-      memberId,
-      folder?.workspaceId,
-      `Folder ${id} not found`,
-    );
+    return this.access.assertMember(memberId, folder, `Folder ${id} not found`);
   }
 
   private async assertDocumentMember(id: string, memberId: string) {
     const document = await this.em.findOne(TeamDocument, { id }, { refresh: true });
-    return this.access.assertMember(
-      memberId,
-      document?.workspaceId,
-      `Document ${id} not found`,
-    );
+    return this.access.assertMember(memberId, document, `Document ${id} not found`);
   }
 
-  private async assertCanPurge(memberId: string, workspaceId: string) {
-    if (!(await this.access.canPurge(memberId, workspaceId))) {
+  private async assertCanPurge(memberId: string, drive: Drive) {
+    if (!(await this.access.canPurge(memberId, drive))) {
       throw new ForbiddenException('Only workspace admins can delete permanently');
     }
   }

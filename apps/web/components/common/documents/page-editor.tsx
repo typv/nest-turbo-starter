@@ -86,7 +86,11 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
    return (
       <div className="w-full min-h-full">
          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 border-b border-border/50">
-            <DocumentsBreadcrumbs orgId={orgId} crumbs={page.breadcrumbs} current={savedTitle} />
+            <DocumentsBreadcrumbs
+               drive={{ workspaceId: orgId, projectId: page.projectId ?? undefined }}
+               crumbs={page.breadcrumbs}
+               current={savedTitle}
+            />
             <span role="status" className="text-xs text-muted-foreground">
                {STATE_LABEL[saveState]}
             </span>

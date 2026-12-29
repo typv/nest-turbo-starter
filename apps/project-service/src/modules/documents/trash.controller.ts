@@ -8,11 +8,16 @@ import { TrashService } from './trash.service';
 export class TrashController {
   constructor(private readonly trashService: TrashService) {}
 
-  @ApiOperation({ summary: 'List the trash of a workspace' })
+  @ApiOperation({ summary: 'List the trash of a workspace or project' })
   @ApiQuery({ name: 'workspaceId', required: false })
+  @ApiQuery({ name: 'projectId', required: false })
   @Get('trash')
-  list(@User('id') memberId: string, @Query('workspaceId') workspaceId?: string) {
-    return this.trashService.list(memberId, workspaceId);
+  list(
+    @User('id') memberId: string,
+    @Query('workspaceId') workspaceId?: string,
+    @Query('projectId') projectId?: string,
+  ) {
+    return this.trashService.list(memberId, workspaceId, projectId);
   }
 
   @ApiOperation({ summary: 'Restore a folder' })

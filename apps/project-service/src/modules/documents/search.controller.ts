@@ -10,12 +10,14 @@ export class SearchController {
 
   @ApiOperation({ summary: 'Search folders and documents by name' })
   @ApiQuery({ name: 'workspaceId', required: false })
+  @ApiQuery({ name: 'projectId', required: false })
   @Get()
   search(
     @User('id') memberId: string,
     @Query('workspaceId') workspaceId?: string,
     @Query('q') query?: string,
+    @Query('projectId') projectId?: string,
   ) {
-    return this.searchService.search(memberId, workspaceId, query);
+    return this.searchService.search(memberId, workspaceId, query, projectId);
   }
 }

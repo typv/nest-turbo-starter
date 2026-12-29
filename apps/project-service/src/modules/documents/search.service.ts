@@ -1,7 +1,7 @@
 import { EntityManager } from '@mikro-orm/core';
 import { Injectable } from '@nestjs/common';
 import { breadcrumbs, isHidden } from './document-tree';
-import { DocumentsAccess } from './documents-access';
+import { DocumentsAccess, driveKey } from './documents-access';
 import { toFolderView, toItemView } from './documents-presenter';
 import { COMPLETED_ONLY } from './documents.service';
 import { foldText } from './fold-text';
@@ -20,19 +20,24 @@ export class SearchService {
    * Matches names in memory because accent folding happens here; hidden and
    * trashed entries are dropped before the result limit applies.
    */
-  async search(memberId: string, workspaceRef?: string, query?: string) {
-    const workspaceId = await this.access.resolveWorkspaceId(memberId, workspaceRef);
+  async search(
+    memberId: string,
+    workspaceRef?: string,
+    query?: string,
+    projectId?: string,
+  ) {
+    const drive = await this.access.resolveDrive(memberId, workspaceRef, projectId);
     const needle = foldText((query ?? '').trim());
     if (!needle) return { folders: [], items: [] };
     const matches = (name: string) => foldText(name).includes(needle);
 
-    const folders = await this.access.loadFolders(workspaceId);
+    const folders = await this.access.loadFolders(drive);
     const matchedFolders = [...folders.values()]
       .filter((folder) => !isHidden(folder.id, folders) && matches(folder.name))
       .slice(0, RESULT_LIMIT);
     const documents = await this.em.find(
       TeamDocument,
-      { workspaceId, deletedAt: null, ...COMPLETED_ONLY },
+      { ...driveKey(drive), deletedAt: null, ...COMPLETED_ONLY },
       { orderBy: { updatedAt: 'desc' }, exclude: ['content'] },
     );
     const matchedDocuments = documents
@@ -40,7 +45,7 @@ export class SearchService {
         (document) => !isHidden(document.folderId, folders) && matches(document.name),
       )
       .slice(0, RESULT_LIMIT - matchedFolders.length);
-    const creators = await this.access.creators(workspaceId, [
+    const creators = await this.access.creators(drive, [
       ...matchedFolders.map((folder) => folder.creatorId),
       ...matchedDocuments.map((document) => document.creatorId),
     ]);

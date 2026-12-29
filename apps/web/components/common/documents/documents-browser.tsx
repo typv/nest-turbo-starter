@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useParams, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import Link from 'next/link';
@@ -10,7 +10,6 @@ import QueryErrorState from '@/components/common/query-error-state';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ROUTES } from '@/constants/routes';
 import {
    useCreateDriveFolder,
    useCreateDrivePage,
@@ -19,7 +18,9 @@ import {
    useUpdateDriveEntry,
 } from '@/hooks/queries/use-documents-query';
 import { sortDocuments } from '@/lib/documents-tree';
+import { type Drive, driveRoutes } from '@/lib/drive';
 import { cn } from '@/lib/utils';
+import { ApiError } from '@/services/api-client';
 import type { DriveEntry, DriveItem } from '@/services/documents.service';
 import { useDocumentsDisplayStore } from '@/store/documents-display-store';
 import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
@@ -30,6 +31,7 @@ import { canPreview, downloadFile, FilePreviewDialog } from './file-preview-dial
 import { SearchResults } from './document-search';
 import { MoveDialog } from './move-dialog';
 import { NameDialog } from './name-dialog';
+import { PrivateDocumentsNotice } from './private-documents-notice';
 import { UploadButton } from './upload-button';
 import { UploadQueuePanel } from './upload-queue-panel';
 import { useUploadQueue } from './use-upload-queue';
@@ -68,19 +70,20 @@ function CurrentFolderDropZone({
    );
 }
 
-export default function DocumentsBrowser() {
+/** Mount with a key per drive: open dialogs and uploads belong to one drive. */
+export default function DocumentsBrowser({ drive }: { drive: Drive }) {
    return (
       <DndProvider backend={HTML5Backend}>
-         <DocumentsListing />
+         <DocumentsListing drive={drive} />
       </DndProvider>
    );
 }
 
-function DocumentsListing() {
-   const { orgId } = useParams<{ orgId: string }>();
+function DocumentsListing({ drive }: { drive: Drive }) {
+   const routes = driveRoutes(drive);
    const router = useRouter();
    const folderId = useSearchParams().get('folder') ?? undefined;
-   const { data, isLoading, isError, error, refetch } = useDriveListing(orgId, folderId);
+   const { data, isLoading, isError, error, refetch } = useDriveListing(drive, folderId);
    const { ordering, pinToTop } = useDocumentsDisplayStore();
    const createFolder = useCreateDriveFolder();
    const createPage = useCreateDrivePage();
@@ -96,7 +99,7 @@ function DocumentsListing() {
    }, [searchText]);
    const openFile = (file: DriveItem) =>
       canPreview(file) ? setDialog({ kind: 'preview', file }) : void downloadFile(file.id);
-   const uploads = useUploadQueue(orgId);
+   const uploads = useUploadQueue(drive);
    const { mutate: updateEntry } = update;
    const { add: addUploads } = uploads;
    const drop = React.useMemo<DropHandlers>(
@@ -117,6 +120,7 @@ function DocumentsListing() {
       trash: (target) => trash.mutate(target),
    };
 
+   if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
    if (isError) {
       return <QueryErrorState subject="documents" error={error} onRetry={() => refetch()} />;
    }
@@ -128,7 +132,7 @@ function DocumentsListing() {
    return (
       <div className="w-full min-h-full">
          <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-2 border-b border-border/50">
-            <DocumentsBreadcrumbs orgId={orgId} crumbs={data?.breadcrumbs ?? []} drop={drop} />
+            <DocumentsBreadcrumbs drive={drive} crumbs={data?.breadcrumbs ?? []} drop={drop} />
             <div className="flex flex-wrap items-center gap-1">
                <Input
                   type="search"
@@ -153,7 +157,7 @@ function DocumentsListing() {
                </Button>
                <DocumentsDisplayOptions />
                <Button asChild size="xs" variant="ghost">
-                  <Link href={ROUTES.WORKSPACE.DOCUMENT_TRASH(orgId)}>
+                  <Link href={routes.trash}>
                      <Trash2 className="size-4" />
                      <span className="sr-only">Trash</span>
                   </Link>
@@ -163,7 +167,7 @@ function DocumentsListing() {
 
          {query ? (
             <SearchResults
-               orgId={orgId}
+               drive={drive}
                query={query}
                onOpenFile={openFile}
                onNavigate={() => {
@@ -200,7 +204,7 @@ function DocumentsListing() {
                            <DocumentsRow
                               key={folder.id}
                               target={{ type: 'folder', entry: folder }}
-                              href={ROUTES.WORKSPACE.DOCUMENT_FOLDER(orgId, folder.id)}
+                              href={routes.folder(folder.id)}
                               actions={actions}
                               drop={drop}
                            />
@@ -209,11 +213,7 @@ function DocumentsListing() {
                            <DocumentsRow
                               key={item.id}
                               target={{ type: 'document', entry: item }}
-                              href={
-                                 item.kind === 'page'
-                                    ? ROUTES.WORKSPACE.DOCUMENT(orgId, item.id)
-                                    : undefined
-                              }
+                              href={item.kind === 'page' ? routes.document(item.id) : undefined}
                               onOpen={() => openFile(item)}
                               actions={actions}
                               drop={drop}
@@ -239,7 +239,7 @@ function DocumentsListing() {
                onSubmit={(values) =>
                   createFolder.mutateAsync({
                      ...values,
-                     workspaceId: orgId,
+                     ...drive,
                      parentId: folderId ?? null,
                   })
                }
@@ -254,10 +254,10 @@ function DocumentsListing() {
                onSubmit={async (values) => {
                   const page = await createPage.mutateAsync({
                      ...values,
-                     workspaceId: orgId,
+                     ...drive,
                      folderId: folderId ?? null,
                   });
-                  router.push(ROUTES.WORKSPACE.DOCUMENT(orgId, page.id));
+                  router.push(routes.document(page.id));
                }}
             />
          )}
@@ -272,7 +272,7 @@ function DocumentsListing() {
             />
          )}
          {dialog?.kind === 'move' && (
-            <MoveDialog workspaceId={orgId} target={dialog.target} onClose={closeDialog} />
+            <MoveDialog drive={drive} target={dialog.target} onClose={closeDialog} />
          )}
       </div>
    );

@@ -7,7 +7,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { v7 } from 'uuid';
-import { assertLiveFolder, DocumentsAccess } from './documents-access';
+import { assertLiveFolder, DocumentsAccess, driveKey } from './documents-access';
 import { toItemView } from './documents-presenter';
 import { DocumentsService } from './documents.service';
 import { CreateDriveUploadDto, MAX_DRIVE_FILE_SIZE } from './dto/drive-file.dto';
@@ -49,22 +49,26 @@ export class DriveFilesService {
     if (!this.storage.isConfigured()) {
       throw new ServiceUnavailableException('File storage is not configured');
     }
-    const workspaceId = await this.access.resolveWorkspaceId(memberId, dto.workspaceId);
+    const drive = await this.access.resolveDrive(
+      memberId,
+      dto.workspaceId,
+      dto.projectId,
+    );
     const name = cleanFileName(dto.fileName);
     // The key never contains the user's file name.
     const { uploadUrl, fileKey } = await this.storage.getPresignedUploadUrl(
       v7(),
       dto.contentType,
-      `workspaces/${workspaceId}/drive`,
+      `workspaces/${drive.workspaceId}/drive`,
     );
     const id = v7();
 
-    await this.access.withTreeLock(workspaceId, async (tx, folders) => {
+    await this.access.withTreeLock(drive, async (tx, folders) => {
       if (dto.folderId) assertLiveFolder(folders, dto.folderId);
       tx.persist(
         new TeamDocument({
           id,
-          workspaceId,
+          ...driveKey(drive),
           folderId: dto.folderId || null,
           kind: 'file',
           name,
@@ -88,11 +92,7 @@ export class DriveFilesService {
     if (!document || document.kind !== 'file' || document.deletedAt) {
       throw new NotFoundException(notFound);
     }
-    const workspaceId = await this.access.assertMember(
-      memberId,
-      document.workspaceId,
-      notFound,
-    );
+    const drive = await this.access.assertMember(memberId, document, notFound);
 
     if (document.uploadStatus !== 'completed') {
       const { size } = await this.readUploaded(document.fileKey!);
@@ -106,7 +106,7 @@ export class DriveFilesService {
       await this.em.flush();
     }
 
-    const creators = await this.access.creators(workspaceId, [document.creatorId]);
+    const creators = await this.access.creators(drive, [document.creatorId]);
     return toItemView(document, creators);
   }
 
