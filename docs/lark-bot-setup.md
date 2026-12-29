@@ -49,7 +49,7 @@ pnpm --filter project-service start:dev
 pnpm --filter lark-bot-service start:dev
 ```
 
-For Compose, use the repository’s normal build/start workflow. Set the encryption key only when enabling Lark notifications. Apply the project-service migration through the normal migration workflow after taking the database backup required by your deployment process.
+For Compose, use the repository’s normal build/start workflow. Set the encryption key only when enabling Lark notifications. In production, `deploy.sh` builds and starts `lark-bot-service`; set the key in the server's `.env` first. Apply the project-service migration through the normal migration workflow after taking the database backup required by your deployment process.
 
 The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports worker state and the last successful poll/error code; it never includes app credentials or message payloads.
 

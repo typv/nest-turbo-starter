@@ -189,6 +189,8 @@ services:
         SERVICE: lark-bot-service
     ports:
       - '${LARK_BOT_SERVICE_APP_PORT:-3305}:${LARK_BOT_SERVICE_APP_PORT:-3305}'
+    env_file:
+      - .env
     environment:
       GRPC_PROJECT_SERVICE_HOST: project-service
       GRPC_PROJECT_SERVICE_PORT: ${GRPC_PROJECT_SERVICE_PORT:-3314}
