@@ -97,21 +97,21 @@ export function CostFormDialog({
             <form onSubmit={handleSubmit} className="space-y-4">
                <DialogHeader>
                   <DialogTitle>
-                     {item ? (isStopping ? 'Ngừng chi phí' : 'Sửa chi phí') : 'Thêm chi phí'}
+                     {item ? (isStopping ? 'End cost' : 'Edit cost') : 'Add cost'}
                   </DialogTitle>
                   <DialogDescription>
                      {item
-                        ? 'Các tháng đã tính trước tháng cuối cùng được giữ nguyên.'
-                        : 'Khoản hằng tháng tự tính mỗi tháng cho đến khi bạn ngừng.'}
+                        ? 'Months up to the last month keep their amounts.'
+                        : 'A monthly cost is counted every month until you end it.'}
                   </DialogDescription>
                </DialogHeader>
                <div className="space-y-2">
-                  <Label htmlFor="cost-name">Tên khoản chi</Label>
+                  <Label htmlFor="cost-name">Name</Label>
                   <Input
                      id="cost-name"
                      value={name}
                      onChange={(event) => setName(event.target.value)}
-                     placeholder="VPS, tên miền, AWS"
+                     placeholder="VPS, domain, AWS"
                      maxLength={255}
                      disabled={isPending}
                   />
@@ -120,12 +120,12 @@ export function CostFormDialog({
                   <Label htmlFor="cost-project">Project</Label>
                   <Select value={owner} onValueChange={setOwner} disabled={isPending}>
                      <SelectTrigger id="cost-project">
-                        <SelectValue placeholder="Chọn project" />
+                        <SelectValue placeholder="Select a project" />
                      </SelectTrigger>
                      <SelectContent>
                         {canManageShared && (
                            <SelectItem value={SHARED_COSTS}>
-                              Chi phí chung (chỉ Owner/Admin thấy)
+                              Shared cost (visible to owners and admins only)
                            </SelectItem>
                         )}
                         {projects.map((project) => (
@@ -139,7 +139,7 @@ export function CostFormDialog({
                {!item && (
                   <>
                      <div className="space-y-2">
-                        <Label htmlFor="cost-kind">Loại</Label>
+                        <Label htmlFor="cost-kind">Type</Label>
                         <Select
                            value={kind}
                            onValueChange={(value) => setKind(value as CostKind)}
@@ -160,11 +160,11 @@ export function CostFormDialog({
                      <AmountFields draft={draft} onChange={setDraft} disabled={isPending} />
                      <div className="space-y-2">
                         <Label htmlFor="cost-month">
-                           {isMonthly ? 'Tháng bắt đầu' : 'Tháng phát sinh'}
+                           {isMonthly ? 'First month' : 'Month paid'}
                         </Label>
                         <MonthSelect
                            id="cost-month"
-                           label={isMonthly ? 'Tháng bắt đầu' : 'Tháng phát sinh'}
+                           label={isMonthly ? 'First month' : 'Month paid'}
                            value={month}
                            onChange={setMonth}
                            disabled={isPending}
@@ -181,13 +181,13 @@ export function CostFormDialog({
                            onCheckedChange={(checked) => setHasEnd(checked === true)}
                            disabled={isPending}
                         />
-                        <Label htmlFor="cost-has-end">Có tháng cuối cùng</Label>
+                        <Label htmlFor="cost-has-end">Has a last month</Label>
                      </div>
                      {hasEnd && (
                         <>
                            <MonthSelect
                               id="cost-end-month"
-                              label="Tháng cuối cùng"
+                              label="Last month"
                               value={endMonth}
                               onChange={setEndMonth}
                               disabled={isPending}
@@ -200,8 +200,8 @@ export function CostFormDialog({
                               }
                            >
                               {endsTooEarly
-                                 ? `Không được trước tháng bắt đầu ${formatMonth(month)}.`
-                                 : `Vẫn tính hết ${formatMonth(endMonth)}, sau đó ngừng.`}
+                                 ? `Cannot be before the first month, ${formatMonth(month)}.`
+                                 : `Counted through ${formatMonth(endMonth)}, then it stops.`}
                            </p>
                         </>
                      )}
@@ -209,11 +209,11 @@ export function CostFormDialog({
                )}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
-                     Huỷ
+                     Cancel
                   </Button>
                   <Button type="submit" disabled={!canSubmit}>
                      {isPending && <Loader2 className="size-3.5 animate-spin" />}
-                     Lưu
+                     Save
                   </Button>
                </DialogFooter>
             </form>

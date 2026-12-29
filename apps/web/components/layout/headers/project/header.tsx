@@ -48,7 +48,7 @@ const BASE_PROJECT_TABS = [
    { label: 'Overview', segment: 'overview' },
    { label: 'Activity', segment: 'activity' },
    { label: 'Issues', segment: 'issues' },
-   { label: 'Chi phí', segment: 'costs' },
+   { label: 'Costs', segment: 'costs' },
    { label: 'Settings', segment: 'settings' },
 ];
 

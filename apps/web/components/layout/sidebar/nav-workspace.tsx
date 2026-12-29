@@ -63,7 +63,7 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
    },
    {
       key: 'costs',
-      name: 'Chi phí',
+      name: 'Costs',
       icon: Wallet,
       getUrl: (orgId) => ROUTES.WORKSPACE.COSTS(orgId),
    },

@@ -80,7 +80,7 @@ function ChartTooltip({
 export function CostChart({ rows, series }: { rows: CostChartRow[]; series: CostSeries[] }) {
    return (
       <figure className="rounded-lg border p-4">
-         <figcaption className="text-sm font-medium">Chi phí theo tháng (VND)</figcaption>
+         <figcaption className="text-sm font-medium">Monthly costs (VND)</figcaption>
          <div className="mt-4 text-foreground">
             <ResponsiveContainer width="100%" height={280}>
                <BarChart

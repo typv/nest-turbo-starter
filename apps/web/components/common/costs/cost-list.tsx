@@ -34,27 +34,27 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
          <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-7 shrink-0">
                <MoreHorizontal className="size-4" />
-               <span className="sr-only">Thao tác với {item.name}</span>
+               <span className="sr-only">Actions for {item.name}</span>
             </Button>
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => actions.edit(item)}>
                <Pencil className="size-4" />
-               Sửa
+               Edit
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => actions.changePrice(item)}>
                <CircleDollarSign className="size-4" />
-               {isMonthly ? 'Đổi giá' : 'Đổi số tiền hoặc tháng'}
+               {isMonthly ? 'Change price' : 'Change amount or month'}
             </DropdownMenuItem>
             {isMonthly && !item.endMonth && (
                <DropdownMenuItem onSelect={() => actions.stop(item)}>
                   <CircleStop className="size-4" />
-                  Ngừng
+                  End
                </DropdownMenuItem>
             )}
             <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(item)}>
                <Trash2 className="size-4" />
-               Xoá
+               Delete
             </DropdownMenuItem>
          </DropdownMenuContent>
       </DropdownMenu>
@@ -63,13 +63,13 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
 
 /** Where a monthly cost stands, so an outdated price is easy to notice. */
 function timing(item: CostItem, currentMonth: string) {
-   if (item.kind === 'one_time') return `Tháng ${formatMonth(item.startMonth)}`;
-   if (item.startMonth > currentMonth) return `Bắt đầu từ ${formatMonth(item.startMonth)}`;
-   const since = `Giá từ ${formatMonth(priceInEffect(item, currentMonth).month)}`;
+   if (item.kind === 'one_time') return formatMonth(item.startMonth);
+   if (item.startMonth > currentMonth) return `Starts ${formatMonth(item.startMonth)}`;
+   const since = `Price since ${formatMonth(priceInEffect(item, currentMonth).month)}`;
    if (!item.endMonth) return since;
    return item.endMonth < currentMonth
-      ? `Đã ngừng sau ${formatMonth(item.endMonth)}`
-      : `${since} · Đến hết ${formatMonth(item.endMonth)}`;
+      ? `Ended after ${formatMonth(item.endMonth)}`
+      : `${since} · Until ${formatMonth(item.endMonth)}`;
 }
 
 interface CostListProps {

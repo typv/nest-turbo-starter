@@ -42,11 +42,11 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
    };
    return (
       <div className="space-y-2">
-         <h3 className="text-sm font-medium">Các mốc giá</h3>
+         <h3 className="text-sm font-medium">Price history</h3>
          <ul className="max-h-40 divide-y overflow-y-auto rounded-md border text-sm">
             {item.prices.map((price, index) => (
                <li key={price.month} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="text-muted-foreground">Từ {formatMonth(price.month)}</span>
+                  <span className="text-muted-foreground">From {formatMonth(price.month)}</span>
                   <span className="ml-auto text-right tabular-nums">
                      {formatVnd(toVnd(price))}
                      {price.currency === 'USD' && (
@@ -58,7 +58,7 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
                      variant="ghost"
                      size="icon"
                      className="size-7 text-muted-foreground hover:text-destructive"
-                     aria-label={`Xoá mốc giá từ ${formatMonth(price.month)}`}
+                     aria-label={`Remove price from ${formatMonth(price.month)}`}
                      disabled={disabled || removePrice.isPending || !canRemove(index)}
                      onClick={() => removePrice.mutate({ id: item.id, month: price.month })}
                   >
@@ -97,16 +97,16 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
    const isAfterEnd = isMonthly && item.endMonth !== null && month > item.endMonth;
    const isSingleBeforeStart = isMonthly && scope === 'month' && month < item.startMonth;
    const problem = isAfterEnd
-      ? `Khoản này đã ngừng sau ${formatMonth(item.endMonth!)}.`
+      ? `This cost ended after ${formatMonth(item.endMonth!)}.`
       : isSingleBeforeStart
-        ? `Khoản này bắt đầu từ ${formatMonth(item.startMonth)}. Chọn “Từ tháng này trở đi” để tính sớm hơn.`
+        ? `This cost starts in ${formatMonth(item.startMonth)}. Choose “From this month on” to start it earlier.`
         : null;
    const hint =
       scope === 'month'
-         ? `Từ tháng sau quay lại giá đang áp dụng.`
+         ? 'The current price applies again from the next month.'
          : next
-           ? `Áp dụng đến trước ${formatMonth(next)}, vì tháng đó đã có mốc giá khác.`
-           : 'Các tháng trước đó giữ nguyên.';
+           ? `Applies until ${formatMonth(next)}, which already has its own price.`
+           : 'Earlier months stay the same.';
 
    const handleSubmit = (event: FormEvent) => {
       event.preventDefault();
@@ -119,14 +119,14 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
          <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
             <form onSubmit={handleSubmit} className="space-y-4">
                <DialogHeader>
-                  <DialogTitle>{isMonthly ? 'Đổi giá' : 'Đổi số tiền hoặc tháng'}</DialogTitle>
+                  <DialogTitle>{isMonthly ? 'Change price' : 'Change amount or month'}</DialogTitle>
                   <DialogDescription className="break-words">{item.name}</DialogDescription>
                </DialogHeader>
                <div className="space-y-2">
-                  <Label htmlFor="price-month">{isMonthly ? 'Tháng' : 'Tháng phát sinh'}</Label>
+                  <Label htmlFor="price-month">{isMonthly ? 'Month' : 'Month paid'}</Label>
                   <MonthSelect
                      id="price-month"
-                     label={isMonthly ? 'Tháng' : 'Tháng phát sinh'}
+                     label={isMonthly ? 'Month' : 'Month paid'}
                      value={month}
                      onChange={setMonth}
                      disabled={setPrice.isPending}
@@ -135,7 +135,7 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                <AmountFields draft={draft} onChange={setDraft} disabled={setPrice.isPending} />
                {isMonthly && (
                   <div className="space-y-2">
-                     <Label htmlFor="price-scope">Áp dụng</Label>
+                     <Label htmlFor="price-scope">Applies to</Label>
                      <Select
                         value={scope}
                         onValueChange={(value) => setScope(value as CostPriceScope)}
@@ -145,8 +145,8 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="onward">Từ tháng này trở đi</SelectItem>
-                           <SelectItem value="month">Chỉ tháng này</SelectItem>
+                           <SelectItem value="onward">From this month on</SelectItem>
+                           <SelectItem value="month">This month only</SelectItem>
                         </SelectContent>
                      </Select>
                      <p
@@ -163,14 +163,14 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                {isMonthly && <PriceHistory item={item} disabled={setPrice.isPending} />}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
-                     Huỷ
+                     Cancel
                   </Button>
                   <Button
                      type="submit"
                      disabled={!amount || Boolean(problem) || setPrice.isPending}
                   >
                      {setPrice.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                     Lưu
+                     Save
                   </Button>
                </DialogFooter>
             </form>

@@ -18,11 +18,11 @@ const NUMBER_CELL = 'text-right tabular-nums whitespace-nowrap';
 export function CostMonthTable({ months, groups }: { months: string[]; groups: CostGroup[] }) {
    return (
       <div className="overflow-hidden rounded-lg border">
-         <Table aria-label="Chi phí theo tháng">
+         <Table aria-label="Monthly costs">
             <TableHeader>
                <TableRow>
                   <TableHead scope="col" className={NAME_CELL}>
-                     Nhóm
+                     Name
                   </TableHead>
                   {months.map((month) => (
                      <TableHead key={month} scope="col" className={NUMBER_CELL}>
@@ -30,7 +30,7 @@ export function CostMonthTable({ months, groups }: { months: string[]; groups: C
                      </TableHead>
                   ))}
                   <TableHead scope="col" className={NUMBER_CELL}>
-                     Tổng
+                     Total
                   </TableHead>
                </TableRow>
             </TableHeader>
@@ -52,7 +52,7 @@ export function CostMonthTable({ months, groups }: { months: string[]; groups: C
             <TableFooter className="bg-transparent">
                <TableRow>
                   <TableHead scope="row" className={NAME_CELL}>
-                     Tổng
+                     Total
                   </TableHead>
                   {months.map((month) => (
                      <TableCell key={month} className={NUMBER_CELL}>

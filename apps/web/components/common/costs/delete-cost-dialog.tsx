@@ -19,15 +19,18 @@ export function DeleteCostDialog({ item, onClose }: { item: CostItem; onClose: (
       <AlertDialog open onOpenChange={(open) => !open && onClose()}>
          <AlertDialogContent>
             <AlertDialogHeader>
-               <AlertDialogTitle className="break-words">Xoá “{item.name}”?</AlertDialogTitle>
+               <AlertDialogTitle className="break-words">Delete “{item.name}”?</AlertDialogTitle>
                <AlertDialogDescription>
-                  Khoản này sẽ mất khỏi mọi tháng, kể cả các tháng đã qua, và không khôi phục được.
-                  {item.kind === 'monthly' && ' Nếu chỉ muốn thôi tính tiếp, hãy chọn “Ngừng”.'}
+                  This removes the cost from every month, including past ones. It cannot be undone.
+                  {item.kind === 'monthly' &&
+                     ' To stop counting it from now on, choose “End” instead.'}
                </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-               <AlertDialogCancel>Huỷ</AlertDialogCancel>
-               <AlertDialogAction onClick={() => removeCost.mutate(item.id)}>Xoá</AlertDialogAction>
+               <AlertDialogCancel>Cancel</AlertDialogCancel>
+               <AlertDialogAction onClick={() => removeCost.mutate(item.id)}>
+                  Delete
+               </AlertDialogAction>
             </AlertDialogFooter>
          </AlertDialogContent>
       </AlertDialog>

@@ -4,11 +4,11 @@ export type CostGroupBy = 'project' | 'item' | 'kind';
 
 /** Filter value for costs that belong to no project. */
 export const SHARED_COSTS = 'shared';
-const SHARED_LABEL = 'Chi phí chung';
+const SHARED_LABEL = 'Shared costs';
 
 export const COST_KIND_LABELS: Record<CostKind, string> = {
-   monthly: 'Hằng tháng',
-   one_time: '1 lần',
+   monthly: 'Monthly',
+   one_time: 'One-time',
 };
 
 const MAX_SERIES = 5;
@@ -27,16 +27,18 @@ export function recentMonths(count: number, now = new Date()) {
    );
 }
 
+const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+
 export function formatMonth(month: string) {
-   const [year, index] = month.split('-');
-   return `${index}/${year}`;
+   const [year, index] = month.split('-').map(Number);
+   return monthFormat.format(new Date(year, index - 1));
 }
 
 /* ---------------------------------- Money ---------------------------------- */
 
-const vndFormat = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const vndFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' });
 const usdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const compactFormat = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+const compactFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 
 export const formatVnd = (value: number) => vndFormat.format(value);
 
@@ -46,13 +48,7 @@ export function formatOriginal({ amount, currency }: CostAmount) {
 
 export function formatCompactVnd(value: number) {
    const [divisor, unit] =
-      value >= 1e9
-         ? [1e9, ' tỷ']
-         : value >= 1e6
-           ? [1e6, ' tr']
-           : value >= 1e3
-             ? [1e3, ' k']
-             : [1, ''];
+      value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : value >= 1e3 ? [1e3, 'K'] : [1, ''];
    return `${compactFormat.format(value / divisor)}${unit}`;
 }
 
@@ -93,7 +89,7 @@ export function nextPriceMonth(item: CostItem, month: string) {
 
 export function projectLabel(project: CostItem['project']) {
    if (!project) return SHARED_LABEL;
-   return project.deleted ? `${project.name} (đã xoá)` : project.name;
+   return project.deleted ? `${project.name} (deleted)` : project.name;
 }
 
 export interface CostFilters {
@@ -118,7 +114,7 @@ export function projectOptions(items: CostItem[]) {
       .toSorted(
          (a, b) =>
             Number(b.value === SHARED_COSTS) - Number(a.value === SHARED_COSTS) ||
-            a.label.localeCompare(b.label, 'vi')
+            a.label.localeCompare(b.label, 'en')
       );
 }
 
@@ -158,7 +154,7 @@ export function groupCosts(items: CostItem[], groupBy: CostGroupBy): CostGroup[]
    }
    return [...groups.values()]
       .filter((group) => group.total > 0)
-      .toSorted((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'vi'));
+      .toSorted((a, b) => b.total - a.total || a.label.localeCompare(b.label, 'en'));
 }
 
 /* ---------------------------------- Chart ---------------------------------- */
@@ -198,7 +194,7 @@ export function chartSeries(allGroups: CostGroup[], visibleGroups: CostGroup[]):
       ...series,
       {
          id: 'other',
-         label: `Khác (${rest.length})`,
+         label: `Other (${rest.length})`,
          color: 'var(--series-other)',
          groupKeys: rest.map((group) => group.key),
       },

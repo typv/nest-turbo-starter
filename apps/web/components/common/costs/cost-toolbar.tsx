@@ -13,9 +13,9 @@ import { COST_KIND_LABELS, type CostGroupBy } from '@/lib/cost-report';
 import type { CostView } from './use-cost-view';
 
 const GROUP_LABELS: Record<CostGroupBy, string> = {
-   project: 'Theo project',
-   item: 'Theo khoản chi',
-   kind: 'Theo loại',
+   project: 'By project',
+   item: 'By cost',
+   kind: 'By type',
 };
 
 function ToolbarSelect({
@@ -62,40 +62,40 @@ export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
    return (
       <div className="flex flex-wrap items-center gap-2">
          <ToolbarSelect
-            label="Khoảng thời gian"
+            label="Period"
             value={view.range}
             options={[
-               { value: '6', label: '6 tháng' },
-               { value: '12', label: '12 tháng' },
+               { value: '6', label: '6 months' },
+               { value: '12', label: '12 months' },
             ]}
             onChange={view.setRange}
          />
          <ToolbarSelect
-            label="Nhóm"
+            label="Group by"
             value={view.groupBy}
             options={groupings.map((value) => ({ value, label: GROUP_LABELS[value] }))}
             onChange={view.setGroupBy}
          />
          {projects && (
             <ToolbarSelect
-               label="Lọc theo project"
+               label="Filter by project"
                value={view.projectId ?? ALL}
-               options={[{ value: ALL, label: 'Mọi project' }, ...projects]}
+               options={[{ value: ALL, label: 'All projects' }, ...projects]}
                onChange={(value) => view.setProjectId(value === ALL ? null : value)}
             />
          )}
          <ToolbarSelect
-            label="Lọc theo loại"
+            label="Filter by type"
             value={view.kind ?? ALL}
             options={[
-               { value: ALL, label: 'Mọi loại' },
+               { value: ALL, label: 'All types' },
                ...Object.entries(COST_KIND_LABELS).map(([value, label]) => ({ value, label })),
             ]}
             onChange={(value) => view.setKind(value === ALL ? null : value)}
          />
          <Button size="sm" className="ml-auto h-8" onClick={onAdd}>
             <Plus className="size-4" />
-            Thêm chi phí
+            Add cost
          </Button>
       </div>
    );

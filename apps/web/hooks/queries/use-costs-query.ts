@@ -52,8 +52,8 @@ function useCostMutation<TInput>(
 
 export function useCreateCost() {
    return useCostMutation((payload: CreateCostPayload) => costsService.create(payload), {
-      success: 'Đã thêm chi phí',
-      failure: 'Không thêm được chi phí',
+      success: 'Cost added',
+      failure: 'Failed to add cost',
    });
 }
 
@@ -61,7 +61,7 @@ export function useUpdateCost() {
    return useCostMutation(
       ({ id, changes }: { id: string; changes: UpdateCostPayload }) =>
          costsService.update(id, changes),
-      { success: 'Đã lưu chi phí', failure: 'Không lưu được chi phí' }
+      { success: 'Cost saved', failure: 'Failed to save cost' }
    );
 }
 
@@ -69,20 +69,20 @@ export function useSetCostPrice() {
    return useCostMutation(
       ({ id, month, price }: { id: string; month: string; price: SetCostPricePayload }) =>
          costsService.setPrice(id, month, price),
-      { success: 'Đã đổi giá', failure: 'Không đổi được giá' }
+      { success: 'Price changed', failure: 'Failed to change price' }
    );
 }
 
 export function useRemoveCostPrice() {
    return useCostMutation(
       ({ id, month }: { id: string; month: string }) => costsService.removePrice(id, month),
-      { success: 'Đã xoá mốc giá', failure: 'Không xoá được mốc giá' }
+      { success: 'Price removed', failure: 'Failed to remove price' }
    );
 }
 
 export function useRemoveCost() {
    return useCostMutation((id: string) => costsService.remove(id), {
-      success: 'Đã xoá chi phí',
-      failure: 'Không xoá được chi phí',
+      success: 'Cost deleted',
+      failure: 'Failed to delete cost',
    });
 }
