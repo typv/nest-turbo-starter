@@ -1193,7 +1193,11 @@ export class IssuesService {
     };
   }
 
-  async create(dto: CreateIssueDto, actorId: string) {
+  async create(
+    dto: CreateIssueDto,
+    actorId: string,
+    options: { skipLarkAssignmentMessage?: boolean } = {},
+  ) {
     let identifier = dto.identifier?.trim();
     const accessibleTeamIds = await this.workspacesService.getAccessibleTeamIds(actorId);
 
@@ -1395,7 +1399,10 @@ export class IssuesService {
         `${actor?.name || actorId} assigned this issue to you`,
       );
     }
-    if (shouldQueueAssignmentNotification(undefined, dto.assigneeId, team.workspaceId)) {
+    if (
+      !options.skipLarkAssignmentMessage &&
+      shouldQueueAssignmentNotification(undefined, dto.assigneeId, team.workspaceId)
+    ) {
       this.em.persist(
         new IssueAssignmentOutbox({
           id: v7(),
@@ -1416,7 +1423,7 @@ export class IssuesService {
     identifierOrId: string,
     dto: UpdateIssueDto,
     actorId: string,
-    options: { correlationId?: string } = {},
+    options: { correlationId?: string; skipLarkAssignmentMessage?: boolean } = {},
   ) {
     const issue = await this.em.findOne(Issue, {
       $or: [{ identifier: identifierOrId }, { id: identifierOrId }],
@@ -1688,6 +1695,7 @@ export class IssuesService {
           `${name} assigned this issue to you`,
         );
         if (
+          !options.skipLarkAssignmentMessage &&
           shouldQueueAssignmentNotification(
             previousAssigneeId,
             dto.assigneeId,

@@ -46,6 +46,7 @@ import { Target, TargetEntry } from './target/target.entity';
 import { TeamMember } from './team/team-member.entity';
 import { Team } from './team/team.entity';
 import { SavedView } from './view/saved-view.entity';
+import { LarkCommandReceipt } from './workspace/lark-command-receipt.entity';
 import { WorkspaceInvitation } from './workspace/workspace-invitation.entity';
 import { WorkspaceLarkIntegration } from './workspace/workspace-lark-integration.entity';
 import { WorkspaceLarkMember } from './workspace/workspace-lark-member.entity';
@@ -74,6 +75,7 @@ export const ALL_ENTITIES = [
   Workspace,
   WorkspaceLarkIntegration,
   WorkspaceLarkMember,
+  LarkCommandReceipt,
   WorkspaceMember,
   WorkspaceInvitation,
   IntegrationSubscription,

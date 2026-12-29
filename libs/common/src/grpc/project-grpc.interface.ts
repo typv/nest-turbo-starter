@@ -39,6 +39,51 @@ export interface IssueAssignmentNotificationResult {
   success: boolean;
 }
 
+export interface LarkCommandChannel {
+  workspaceId: string;
+  appId: string;
+  appSecretCiphertext: string;
+  domain: string;
+  groupChatId: string;
+}
+
+export interface ListLarkCommandChannelsResponse {
+  channels: LarkCommandChannel[];
+}
+
+export type LarkCommandErrorCode =
+  | 'integration_unavailable'
+  | 'sender_not_linked'
+  | 'assignee_not_linked'
+  | 'default_team_missing'
+  | 'issue_not_found'
+  | 'already_assigned'
+  | 'invalid_title'
+  | 'not_allowed';
+
+export interface ExecuteLarkCommandRequest {
+  workspaceId: string;
+  groupChatId: string;
+  /** Lark message id: Lark redelivers events, and one message must run only once. */
+  messageId: string;
+  senderOpenId: string;
+  action: 'create' | 'assign';
+  assigneeOpenId?: string;
+  title?: string;
+  description?: string;
+  issueIdentifier?: string;
+}
+
+export interface ExecuteLarkCommandResponse {
+  status: 'ok' | 'duplicate' | 'rejected';
+  errorCode?: LarkCommandErrorCode;
+  issueIdentifier?: string;
+  issueTitle?: string;
+  issueUrl?: string;
+  assigneeName?: string;
+  assigneeOpenId?: string;
+}
+
 export interface ClaimIntegrationDeliveriesRequest {
   channel: string;
   workerId: string;
@@ -123,6 +168,12 @@ export interface ProjectGrpcService {
   failIssueAssignmentNotification(
     request: FailIssueAssignmentNotificationRequest,
   ): Observable<IssueAssignmentNotificationResult>;
+  listLarkCommandChannels(
+    request: Record<string, never>,
+  ): Observable<ListLarkCommandChannelsResponse>;
+  executeLarkCommand(
+    request: ExecuteLarkCommandRequest,
+  ): Observable<ExecuteLarkCommandResponse>;
   claimIntegrationDeliveries(
     request: ClaimIntegrationDeliveriesRequest,
   ): Observable<ClaimIntegrationDeliveriesResponse>;

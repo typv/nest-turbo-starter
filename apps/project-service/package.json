@@ -25,6 +25,7 @@
     "test:issue-persistence": "node --import tsx --test src/modules/issues/issue-bulk-update.integration.test.ts",
     "test:project-persistence": "node --import tsx --test src/modules/projects/project-dependencies.integration.test.ts",
     "test:initiative-hierarchy": "node --import tsx --test src/modules/initiatives/initiative-hierarchy.integration.test.ts",
+    "test:lark-commands": "node --import tsx --test src/modules/lark-integration/lark-command.integration.test.ts",
     "test:integration-events": "node --import tsx --test src/modules/integrations/*.integration.test.ts",
     "test:project-template-persistence": "node --import tsx --test src/modules/project-templates/project-template-instantiation.integration.test.ts",
     "test:watch": "jest --watch",

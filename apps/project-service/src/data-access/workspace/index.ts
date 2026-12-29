@@ -8,3 +8,4 @@ export * from './workspace-lark-integration.entity';
 export * from './workspace-lark-integration.repository';
 export * from './workspace-lark-member.entity';
 export * from './workspace-lark-member.repository';
+export * from './lark-command-receipt.entity';

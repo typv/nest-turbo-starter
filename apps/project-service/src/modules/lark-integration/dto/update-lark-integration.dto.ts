@@ -57,6 +57,14 @@ export class UpdateLarkIntegrationDto {
   @IsBoolean()
   enabled?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Team that receives issues created from Lark, or empty to clear it',
+  })
+  @IsOptional()
+  @IsString()
+  @Length(0, 255)
+  defaultTeamId?: string;
+
   @ApiPropertyOptional({ type: [LarkMemberMappingDto] })
   @IsOptional()
   @IsArray()

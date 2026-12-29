@@ -2,6 +2,14 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+   Select,
+   SelectContent,
+   SelectItem,
+   SelectTrigger,
+   SelectValue,
+} from '@/components/ui/select';
 import { SettingsSection, SettingsShell } from './shared';
 import { larkIntegrationService } from '@/services/lark-integration.service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -30,6 +38,7 @@ export default function Integrations() {
    const [domain, setDomain] = useState<string>(LARK_DOMAINS[0].value);
    const [groupChatId, setGroupChatId] = useState('');
    const [enabled, setEnabled] = useState(false);
+   const [defaultTeamId, setDefaultTeamId] = useState('');
    const [openIds, setOpenIds] = useState<Record<string, string>>({});
    const [saveError, setSaveError] = useState('');
    const [saved, setSaved] = useState(false);
@@ -41,6 +50,7 @@ export default function Integrations() {
       setDomain(settings.domain);
       setGroupChatId(settings.groupChatId);
       setEnabled(settings.enabled);
+      setDefaultTeamId(settings.defaultTeamId);
       setOpenIds(Object.fromEntries(settings.members.map((member) => [member.id, member.openId])));
    }, [query.data]);
 
@@ -52,6 +62,7 @@ export default function Integrations() {
             domain,
             groupChatId: groupChatId.trim(),
             enabled,
+            defaultTeamId,
             memberMappings: (query.data?.members ?? []).map((member) => ({
                memberId: member.id,
                openId: openIds[member.id]?.trim() ?? '',
@@ -159,6 +170,24 @@ export default function Integrations() {
                      autoComplete="off"
                   />
                </label>
+            </SettingsSection>
+
+            <SettingsSection title={t('larkCommands')} description={t('larkCommandsDescription')}>
+               <div>
+                  <Label htmlFor="lark-default-team">{t('larkDefaultTeam')}</Label>
+                  <Select value={defaultTeamId} onValueChange={setDefaultTeamId}>
+                     <SelectTrigger id="lark-default-team" className="mt-1">
+                        <SelectValue placeholder={t('larkDefaultTeamPlaceholder')} />
+                     </SelectTrigger>
+                     <SelectContent>
+                        {query.data.teams.map((team) => (
+                           <SelectItem key={team.id} value={team.id}>
+                              {team.name}
+                           </SelectItem>
+                        ))}
+                     </SelectContent>
+                  </Select>
+               </div>
             </SettingsSection>
 
             <SettingsSection

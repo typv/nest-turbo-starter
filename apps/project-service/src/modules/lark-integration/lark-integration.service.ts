@@ -15,6 +15,7 @@ import { UpdateLarkIntegrationDto } from './dto/update-lark-integration.dto';
 import {
   IssueAssignmentOutbox,
   Member,
+  Team,
   Workspace,
   WorkspaceLarkIntegration,
   WorkspaceLarkMember,
@@ -50,6 +51,7 @@ export class LarkIntegrationService {
       integration,
       memberships,
       mappingRows,
+      teams,
       pendingDeliveries,
       needsConfiguration,
       failedDeliveries,
@@ -57,6 +59,7 @@ export class LarkIntegrationService {
       this.em.findOne(WorkspaceLarkIntegration, { workspaceId: workspace.id }),
       this.em.find(WorkspaceMember, { workspaceId: workspace.id }),
       this.em.find(WorkspaceLarkMember, { workspaceId: workspace.id }),
+      this.em.find(Team, { workspaceId: workspace.id }, { orderBy: { name: 'ASC' } }),
       this.em.count(IssueAssignmentOutbox, {
         workspaceId: workspace.id,
         status: 'pending',
@@ -84,6 +87,8 @@ export class LarkIntegrationService {
       domain: integration?.domain ?? DEFAULT_LARK_DOMAIN,
       groupChatId: integration?.groupChatId ?? '',
       appSecretConfigured: Boolean(integration?.appSecretCiphertext),
+      defaultTeamId: integration?.defaultTeamId ?? '',
+      teams: teams.map((team) => ({ id: team.id, name: team.name })),
       members: members.map((member) => ({
         id: member.id,
         name: member.name,
@@ -107,6 +112,15 @@ export class LarkIntegrationService {
       .filter(Boolean);
     if (openIds && new Set(openIds).size !== openIds.length) {
       throw new BadRequestException('A Lark user can only be mapped once per workspace');
+    }
+    if (dto.defaultTeamId) {
+      const team = await this.em.findOne(Team, {
+        id: dto.defaultTeamId,
+        workspaceId: workspace.id,
+      });
+      if (!team) {
+        throw new BadRequestException('The default team must belong to this workspace');
+      }
     }
 
     await this.em.transactional(async (tx) => {
@@ -143,6 +157,9 @@ export class LarkIntegrationService {
         }
       }
       if (dto.enabled !== undefined) integration.enabled = dto.enabled;
+      if (dto.defaultTeamId !== undefined) {
+        integration.defaultTeamId = dto.defaultTeamId || null;
+      }
       tx.persist(integration);
 
       if (dto.memberMappings !== undefined) {

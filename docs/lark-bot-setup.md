@@ -1,12 +1,12 @@
 # Circle Lark assignment bot
 
-Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. The bot does not listen for chat messages, search issues, or use an agent/LLM.
+Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. Members can also mention the bot in that group to create or reassign an issue. The bot reads only messages that mention it, and does not use an agent/LLM.
 
 ## Create the Lark app
 
 1. In the [Lark Developer Console](https://open.larksuite.com/), create a company custom app in the tenant used by the workspace.
 2. Enable the **Bot** capability and set its name and avatar.
-3. Add the current Lark permission required to send group messages. The app does not need inbound event subscriptions or contact-directory access for this integration. Review the scope and release requirements in the Developer Console before releasing the app.
+3. Add the current Lark permission required to send group messages. The app does not need contact-directory access. Inbound events are needed only for [commands](#create-and-assign-issues-from-lark). Review the scope and release requirements in the Developer Console before releasing the app.
 4. Release a test version to the intended users and add the bot to the destination group.
 5. Keep the App ID and App Secret available to the workspace admin. The App Secret is encrypted by Circle before it is stored.
 
@@ -64,6 +64,27 @@ The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports work
 Delivery uses a transactional outbox, leases, acknowledgements, and bounded retries. Lark does not provide an idempotency key for message creation, so a process/network failure after Lark accepts a message but before Circle records the acknowledgement can result in a duplicate; delivery is at-least-once in that failure window.
 
 Disable the workspace integration to stop new posts. Existing pending events remain available for review. Circle issue assignments and in-app notifications continue to work independently.
+
+## Create and assign issues from Lark
+
+Members mention the bot in the workspace's configured group:
+
+| Message | Result |
+|---|---|
+| `@bot tạo <title> @assignee` | Creates an issue in the workspace's default team. The assignee is optional; following lines become the description. `tao` and `create` also work. |
+| `@bot giao <identifier> @assignee` | Reassigns an existing issue of this workspace. `assign` also works. |
+
+The bot replies with the result and a link, and mentions the assignee. That reply replaces the usual assignment message, so the group is not told twice.
+
+Setup, on the same Lark app:
+
+1. **Events & Callbacks**: set the subscription mode to **long connection** and add the event `im.message.receive_v1`. `lark-bot-service` opens the connection itself, so no public URL is needed.
+2. **Permissions**: add `im:message.group_at_msg:readonly` (messages that mention the bot). Release a new app version.
+3. In **Workspace settings → Integrations**, choose the team for new issues.
+
+Commands run as the Circle member mapped to the sender's `open_id`, with that member's access. Unmapped senders and assignees are refused, and a group can only reach issues of its own workspace. Lark can deliver an event more than once; executed message ids are stored in `lark_command_receipts` so each message runs once.
+
+Lark sends each event to only **one** of an app's open connections. Do not run a local `lark-bot-service` against the app that production uses: use a separate test app, or commands will be split between the two.
 
 ## Read group history → create issues ("Tạo task từ Lark")
 
