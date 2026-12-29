@@ -19,6 +19,7 @@ import {
 import { Initiative } from '@/services/initiatives.service';
 import type { Project } from '@/services/projects.service';
 import { useProjects } from '@/hooks/queries/use-projects-query';
+import { useIsWorkspaceAdmin } from '@/hooks/queries/use-workspaces-query';
 import {
    useDeleteInitiativeUpdate,
    useAddInitiativeUpdateReaction,
@@ -223,6 +224,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
    const addUpdateReaction = useAddInitiativeUpdateReaction();
    const removeUpdateReaction = useRemoveInitiativeUpdateReaction();
    const currentUser = useAuthStore((state) => state.user);
+   const isWorkspaceAdmin = useIsWorkspaceAdmin();
    const [isUpdateEditorOpen, setIsUpdateEditorOpen] = useState(false);
    const [isEditOpen, setIsEditOpen] = useState(false);
    const [updateText, setUpdateText] = useState('');
@@ -437,7 +439,8 @@ function Overview({ initiative }: { initiative: Initiative }) {
                               </span>
                               <div className="flex items-center gap-2">
                                  <span>{formatNumericDate(new Date(update.createdAt))}</span>
-                                 {currentUser?.id === (update.authorId ?? update.author?.id) && (
+                                 {(isWorkspaceAdmin ||
+                                    currentUser?.id === (update.authorId ?? update.author?.id)) && (
                                     <DropdownMenu>
                                        <DropdownMenuTrigger asChild>
                                           <Button

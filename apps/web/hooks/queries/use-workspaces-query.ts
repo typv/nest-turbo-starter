@@ -5,6 +5,7 @@ import {
    CreateWorkspacePayload,
    JoinWorkspacePayload,
 } from '@/services/workspaces.service';
+import { useParams } from 'next/navigation';
 import { workspaceKeys } from './keys';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
@@ -14,6 +15,16 @@ export function useWorkspaces() {
       queryKey: workspaceKeys.lists(),
       queryFn: () => workspacesService.getWorkspaces(),
    });
+}
+
+/** Whether the current member owns or administers the open workspace. */
+export function useIsWorkspaceAdmin() {
+   const { orgId } = useParams<{ orgId?: string }>();
+   const { data: workspaces = [] } = useWorkspaces();
+   const role = workspaces.find(
+      (workspace) => workspace.slug === orgId || workspace.id === orgId
+   )?.role;
+   return role === 'Owner' || role === 'Admin';
 }
 
 export function useWorkspace(idOrSlug: string, enabled = true) {

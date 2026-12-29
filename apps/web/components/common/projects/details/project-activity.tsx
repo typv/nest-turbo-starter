@@ -10,6 +10,7 @@ import {
    DropdownMenuItem,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useIsWorkspaceAdmin } from '@/hooks/queries/use-workspaces-query';
 import { cn } from '@/lib/utils';
 import { projectUpdateHealthColor, type ProjectUpdateHealth } from '@/lib/project-health';
 import type { ProjectUpdate } from '@/mock-data/project-details';
@@ -55,9 +56,10 @@ function UpdateCard({
    const [editing, setEditing] = useState(false);
    const [text, setText] = useState('');
    const [health, setHealth] = useState<ProjectUpdateHealth>(update.health);
-   const canEdit = Boolean(
-      currentUserId && currentUserId === (update.authorId ?? update.author?.id)
-   );
+   const isWorkspaceAdmin = useIsWorkspaceAdmin();
+   const canEdit =
+      isWorkspaceAdmin ||
+      Boolean(currentUserId && currentUserId === (update.authorId ?? update.author?.id));
 
    const startEditing = () => {
       setText(
