@@ -17,6 +17,36 @@ export interface IntegrationEventPayload {
   path: string;
 }
 
+/** Payload of `target.progress` and `target.reached`. Channels format the numbers. */
+export interface TargetEntryEventPayload {
+  workspaceName: string;
+  label: string;
+  unit: string;
+  actorName: string;
+  amount: number;
+  reason: string;
+  achieved: number;
+  total: number;
+  path: string;
+}
+
+/** Payload of `target.reminder`: the running targets, most urgent first. */
+export interface TargetReminderEventPayload {
+  workspaceName: string;
+  targets: {
+    label: string;
+    unit: string;
+    achieved: number;
+    total: number;
+    /** YYYY-MM-DD */
+    dueDate: string | null;
+    overdue: boolean;
+  }[];
+  /** Running targets left out to keep the message short. */
+  moreCount: number;
+  path: string;
+}
+
 @Entity({ tableName: 'integration_events' })
 @Index({ name: 'integration_events_created_at_index', properties: ['createdAt'] })
 export class IntegrationEvent {
@@ -43,7 +73,7 @@ export class IntegrationEvent {
   correlationId?: string | null;
 
   @Property({ type: 'jsonb' })
-  payload: IntegrationEventPayload;
+  payload: IntegrationEventPayload | TargetEntryEventPayload | TargetReminderEventPayload;
 
   @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
   createdAt: Date = new Date();

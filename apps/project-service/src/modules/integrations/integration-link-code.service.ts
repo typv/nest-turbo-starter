@@ -5,12 +5,14 @@ import {
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import { Injectable } from '@nestjs/common';
 import { createHash, randomInt } from 'node:crypto';
-import { DEFAULT_INTEGRATION_EVENT_FILTER } from './integration-event-catalog';
+import { DEFAULT_EVENT_FILTERS } from './integration-event-catalog';
 import {
   IntegrationChannel,
   IntegrationLinkCode,
+  IntegrationScopeType,
   IntegrationSubscription,
   Project,
+  Workspace,
 } from '../../data-access';
 
 /** Unambiguous alphabet: no 0/O, 1/I/L. */
@@ -37,7 +39,8 @@ export function generateLinkCode(): string {
 
 export interface CreateLinkCodeInput {
   workspaceId: string;
-  projectId: string;
+  scopeType: IntegrationScopeType;
+  scopeId: string;
   channel: IntegrationChannel;
   createdBy: string;
 }
@@ -54,8 +57,8 @@ export class IntegrationLinkCodeService {
       new IntegrationLinkCode({
         codeHash: hashLinkCode(code),
         workspaceId: input.workspaceId,
-        scopeType: 'project',
-        scopeId: input.projectId,
+        scopeType: input.scopeType,
+        scopeId: input.scopeId,
         channel: input.channel,
         expiresAt,
         createdBy: input.createdBy,
@@ -65,16 +68,20 @@ export class IntegrationLinkCodeService {
     return { code, expiresAt };
   }
 
-  async countRecent(projectId: string, since: Date): Promise<number> {
+  async countRecent(
+    scopeType: IntegrationScopeType,
+    scopeId: string,
+    since: Date,
+  ): Promise<number> {
     return this.em.count(IntegrationLinkCode, {
-      scopeType: 'project',
-      scopeId: projectId,
+      scopeType,
+      scopeId,
       createdAt: { $gte: since },
     });
   }
 
   /**
-   * Binds the chat that posted the code to the code's project. Idempotent for a
+   * Binds the chat that posted the code to the code's project or workspace. Idempotent for a
    * re-delivered chat update: a used code reports the generic invalid error.
    */
   async consume(
@@ -99,8 +106,12 @@ export class IntegrationLinkCodeService {
       );
       if (!linkCode) return { success: false, errorCode: INVALID_CODE };
 
-      const project = await tx.findOne(Project, { id: linkCode.scopeId });
-      if (!project) return { success: false, errorCode: INVALID_CODE };
+      const { scopeType } = linkCode;
+      const scope =
+        scopeType === 'workspace'
+          ? await tx.findOne(Workspace, { id: linkCode.scopeId })
+          : await tx.findOne(Project, { id: linkCode.scopeId });
+      if (!scope) return { success: false, errorCode: INVALID_CODE };
 
       const existing = await tx.findOne(IntegrationSubscription, {
         channel: linkCode.channel,
@@ -112,7 +123,7 @@ export class IntegrationLinkCodeService {
         // A replayed command (e.g. the bot restarted before confirming the update) for a
         // group this code already linked succeeds again; anyone else gets the generic error.
         return existing?.status === 'active'
-          ? { success: true, scopeName: project.name }
+          ? { success: true, scopeName: scope.name, scopeType }
           : { success: false, errorCode: INVALID_CODE };
       }
 
@@ -130,12 +141,12 @@ export class IntegrationLinkCodeService {
             channel: linkCode.channel,
             destinationId,
             destinationName,
-            eventFilter: [...DEFAULT_INTEGRATION_EVENT_FILTER],
+            eventFilter: [...DEFAULT_EVENT_FILTERS[scopeType]],
             createdBy: linkCode.createdBy,
           }),
         );
       }
-      return { success: true, scopeName: project.name };
+      return { success: true, scopeName: scope.name, scopeType };
     });
   }
 }

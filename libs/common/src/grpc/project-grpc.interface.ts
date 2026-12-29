@@ -110,6 +110,7 @@ export interface ConsumeIntegrationLinkCodeResponse {
   success?: boolean;
   scopeName?: string;
   errorCode?: string;
+  scopeType?: string;
 }
 
 export interface ProjectGrpcService {

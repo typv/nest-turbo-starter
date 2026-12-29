@@ -1,5 +1,5 @@
 import { EntityManager, type FlushMode } from '@mikro-orm/core';
-import type { IntegrationEventType } from './integration-event-catalog';
+import type { IntegrationEventType, TargetEventType } from './integration-event-catalog';
 import {
   IntegrationDelivery,
   IntegrationEvent,
@@ -7,6 +7,8 @@ import {
   IntegrationSubscription,
   Member,
   Project,
+  TargetEntryEventPayload,
+  TargetReminderEventPayload,
   Team,
   Workspace,
 } from '../../data-access';
@@ -85,15 +87,66 @@ export async function publishIntegrationEvent(
       : {}),
   };
 
-  const event = new IntegrationEvent({
-    workspaceId,
-    scopeType: 'project',
-    scopeId: project.id,
-    eventType: input.eventType,
-    actorId: input.actorId,
-    correlationId: input.correlationId ?? null,
-    payload,
-  });
+  return queueEvent(
+    em,
+    {
+      workspaceId,
+      scopeType: 'project',
+      scopeId: project.id,
+      eventType: input.eventType,
+      actorId: input.actorId,
+      correlationId: input.correlationId ?? null,
+      payload,
+    },
+    recipients,
+  );
+}
+
+export type PublishTargetEventInput = { workspaceId: string; actorId: string } & (
+  | { eventType: 'target.progress' | 'target.reached'; payload: TargetEntryEventPayload }
+  | { eventType: 'target.reminder'; payload: TargetReminderEventPayload }
+);
+
+/** Groups linked to the workspace itself, which receive its target events. */
+export async function findWorkspaceRecipients(
+  em: EntityManager,
+  workspaceId: string,
+  eventType: TargetEventType,
+): Promise<IntegrationSubscription[]> {
+  const subscriptions = await em.find(
+    IntegrationSubscription,
+    { scopeType: 'workspace', scopeId: workspaceId, workspaceId, status: 'active' },
+    NO_FLUSH,
+  );
+  return subscriptions.filter((subscription) =>
+    subscription.eventFilter.includes(eventType),
+  );
+}
+
+/** Like `publishIntegrationEvent`, for the targets of a workspace. */
+export async function publishTargetEvent(
+  em: EntityManager,
+  input: PublishTargetEventInput,
+): Promise<number> {
+  const recipients = await findWorkspaceRecipients(
+    em,
+    input.workspaceId,
+    input.eventType,
+  );
+  if (recipients.length === 0) return 0;
+  return queueEvent(
+    em,
+    { ...input, scopeType: 'workspace', scopeId: input.workspaceId },
+    recipients,
+  );
+}
+
+function queueEvent(
+  em: EntityManager,
+  values: Partial<IntegrationEvent>,
+  recipients: IntegrationSubscription[],
+): number {
+  const event = new IntegrationEvent(values);
   em.persist(event);
   for (const subscription of recipients) {
     em.persist(

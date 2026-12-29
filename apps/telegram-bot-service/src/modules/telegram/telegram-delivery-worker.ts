@@ -1,4 +1,8 @@
-import { IntegrationDeliveryBundle, ProjectGrpcService } from '@app/common';
+import {
+  IntegrationDeliveryBundle,
+  IntegrationDeliveryItem,
+  ProjectGrpcService,
+} from '@app/common';
 import { MicroserviceName, MS_INJECTION_TOKEN } from '@app/core';
 import {
   Inject,
@@ -11,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import { Transport } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
 import { firstValueFrom, Observable, timeout } from 'rxjs';
+import { isTargetEvent, renderTargetMessage } from './target-message-renderer';
 import { TelegramApiClient } from './telegram-api-client';
 import { classifyTelegramError } from './telegram-error-classifier';
 import {
@@ -96,10 +101,7 @@ export class TelegramDeliveryWorker implements OnModuleInit, OnModuleDestroy {
 
   private async deliver(bundle: IntegrationDeliveryBundle) {
     const deliveryIds = bundle.deliveryIds ?? [];
-    const payloads = (bundle.items ?? [])
-      .map((item) => parseActivityPayload(item.payloadJson))
-      .filter((payload): payload is ActivityPayload => payload !== null);
-    const text = renderActivityMessage(payloads, this.webBaseUrl);
+    const text = renderBundle(bundle.items ?? [], this.webBaseUrl);
     if (!text) {
       await this.reportFailure(deliveryIds, {
         errorCode: 'unrenderable_payload',
@@ -207,6 +209,18 @@ export class TelegramDeliveryWorker implements OnModuleInit, OnModuleDestroy {
       return undefined;
     }
   }
+}
+
+/** Target events are never bundled, so they arrive as the only item. */
+function renderBundle(items: IntegrationDeliveryItem[], webBaseUrl: string) {
+  const [first] = items;
+  if (first && isTargetEvent(first.eventType)) {
+    return renderTargetMessage(first.eventType, first.payloadJson, webBaseUrl);
+  }
+  const payloads = items
+    .map((item) => parseActivityPayload(item.payloadJson))
+    .filter((payload): payload is ActivityPayload => payload !== null);
+  return renderActivityMessage(payloads, webBaseUrl);
 }
 
 export function errorName(error: unknown): string {

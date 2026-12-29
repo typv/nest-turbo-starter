@@ -7,7 +7,7 @@
       "build": "next build",
       "start": "next start -p 3001",
       "start:prod": "next start -p 3001",
-      "test": "node --import tsx --test lib/issue-bulk-actions.test.ts lib/issue-filter-query.test.ts lib/project-template-default.test.ts lib/project-milestone-timeline.test.ts lib/initiative-hierarchy.test.ts lib/project-grouping.test.ts lib/issue-sorting.test.ts lib/issue-grouping.test.ts lib/issue-list-cache.test.ts lib/issue-timeline.test.ts lib/issue-time-labels.test.ts lib/issue-copy.test.ts lib/issue-create-team.test.ts lib/workspace-invitation.test.ts lib/documents-tree.test.ts lib/page-autosave.test.ts lib/upload-queue.test.ts lib/cost-report.test.ts lib/drive.test.ts i18n/locale.test.ts i18n/format.test.ts i18n/messages.test.ts i18n/hardcoded-text.test.ts",
+      "test": "node --import tsx --test lib/issue-bulk-actions.test.ts lib/issue-filter-query.test.ts lib/project-template-default.test.ts lib/project-milestone-timeline.test.ts lib/initiative-hierarchy.test.ts lib/project-grouping.test.ts lib/issue-sorting.test.ts lib/issue-grouping.test.ts lib/issue-list-cache.test.ts lib/inbox-status-icon.test.ts lib/issue-timeline.test.ts lib/issue-time-labels.test.ts lib/issue-copy.test.ts lib/issue-create-team.test.ts lib/workspace-invitation.test.ts lib/documents-tree.test.ts lib/page-autosave.test.ts lib/upload-queue.test.ts lib/cost-report.test.ts lib/target-progress.test.ts lib/target-reminders.test.ts lib/drive.test.ts i18n/locale.test.ts i18n/format.test.ts i18n/messages.test.ts i18n/hardcoded-text.test.ts",
       "test:e2e:issue-bulk": "playwright test --config playwright.config.ts",
       "lint": "next lint",
       "format": "prettier --write ."

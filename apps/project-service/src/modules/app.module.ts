@@ -36,6 +36,7 @@ import { ProjectTemplatesModule } from './project-templates/project-templates.mo
 import { ProjectsModule } from './projects/projects.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SeedModule } from './seed/seed.module';
+import { TargetsModule } from './targets/targets.module';
 import { TeamsModule } from './teams/teams.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { ViewsModule } from './views/views.module';
@@ -96,6 +97,7 @@ import { appConfiguration, dbConfiguration } from '../config';
     InitiativesModule,
     DocumentsModule,
     CostsModule,
+    TargetsModule,
     InboxModule,
     MemberPreferencesModule,
     ViewsModule,

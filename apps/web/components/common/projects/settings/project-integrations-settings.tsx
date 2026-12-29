@@ -5,8 +5,9 @@ import { SettingsSection, SettingsShell } from '@/components/common/settings/sha
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
-   projectTelegramIntegrationKey,
-   projectTelegramIntegrationService,
+   telegramIntegrationKey,
+   telegramIntegrationService,
+   type TelegramScope,
 } from '@/services/project-telegram-integration.service';
 import { useQuery } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
@@ -19,10 +20,11 @@ import { useTranslations } from 'use-intl';
 export function ProjectIntegrationsSettings({ projectId }: { projectId: string }) {
    const t = useTranslations('projects');
 
+   const scope: TelegramScope = { type: 'project', id: projectId };
    const [linkOpen, setLinkOpen] = useState(false);
    const query = useQuery({
-      queryKey: projectTelegramIntegrationKey(projectId),
-      queryFn: () => projectTelegramIntegrationService.get(projectId),
+      queryKey: telegramIntegrationKey(scope),
+      queryFn: () => telegramIntegrationService.get(scope),
    });
    const data = query.data;
 
@@ -64,9 +66,10 @@ export function ProjectIntegrationsSettings({ projectId }: { projectId: string }
                   {data.subscriptions.map((subscription) => (
                      <ProjectTelegramSubscriptionRow
                         key={subscription.id}
-                        projectId={projectId}
+                        scope={scope}
                         subscription={subscription}
                         eventTypes={data.eventTypes}
+                        disconnectDescription={t('theGroupStopsReceivingProject')}
                         canManage={data.canManage}
                      />
                   ))}
@@ -76,7 +79,8 @@ export function ProjectIntegrationsSettings({ projectId }: { projectId: string }
 
          {data?.canManage && (
             <ProjectTelegramLinkDialog
-               projectId={projectId}
+               scope={scope}
+               description={t('projectActivityWillBePosted')}
                open={linkOpen}
                onOpenChange={setLinkOpen}
             />

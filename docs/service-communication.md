@@ -28,7 +28,7 @@ External traffic reaches the services over **HTTP**, routed by Apache APISIX (or
 - **notification-service** — HTTP + gRPC listener, and a gRPC client of user-service.
 - **project-service** — HTTP + gRPC listener. It owns workspaces/issues and serves durable issue-assignment notifications to internal consumers.
 - **lark-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It sends workspace-scoped issue assignment notices to Lark.
-- **telegram-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It posts project activity to linked Telegram groups. Single replica.
+- **telegram-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It posts project activity and workspace target progress to linked Telegram groups. Single replica.
 
 ---
 
@@ -173,6 +173,6 @@ The app secret is stored encrypted with AES-256-GCM. Lark is optional: Circle bu
 | `AcknowledgeIntegrationDelivery` / `FailIntegrationDelivery` | Settle a leased bundle; fail can retry, give up, or disable the subscription |
 | `UpdateIntegrationDestination` | Chat moved (Telegram supergroup migration) |
 | `MarkIntegrationDestinationRemoved` | Bot removed from the chat |
-| `ConsumeIntegrationLinkCode` | Bind a chat to a project with a one-time code |
+| `ConsumeIntegrationLinkCode` | Bind a chat to a project or workspace with a one-time code; `scope_type` in the response says which (`project`, `workspace`) |
 
 `telegram-bot-service` is the only adapter today. Setup and operations: [telegram-bot-setup.md](./telegram-bot-setup.md). The Lark assignment outbox above is separate and unchanged.

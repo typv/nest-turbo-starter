@@ -44,6 +44,7 @@ import {
 import { toast } from 'sonner';
 import { ProjectMembersPicker } from '@/components/common/projects/project-members-picker';
 import QueryErrorState from '@/components/common/query-error-state';
+import { LarkTaskImportDialog } from '@/components/common/projects/lark-task-import-dialog';
 import { useTranslations } from 'use-intl';
 
 const BASE_PROJECT_TABS = [
@@ -327,6 +328,7 @@ export default function Header({ projectId }: { projectId: string }) {
                      <div className="h-4 w-px bg-border/60 mx-1" />
                   </>
                )}
+               <LarkTaskImportDialog projectId={project.id} workspaceId={orgId} />
                <PanelToggles />
             </div>
          </div>

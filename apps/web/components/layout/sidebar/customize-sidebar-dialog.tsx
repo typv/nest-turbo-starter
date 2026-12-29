@@ -8,6 +8,7 @@ import {
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
+import { useIsWorkspaceGuest } from '@/hooks/queries/use-workspaces-query';
 import { cn } from '@/lib/utils';
 import {
    resolveOrder,
@@ -30,6 +31,7 @@ import {
    Layers,
    LucideIcon,
    UserRound,
+   Target,
    Wallet,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
@@ -56,6 +58,7 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'views', labelKey: 'views', icon: Layers },
    { key: 'documents', labelKey: 'documents', icon: FileText },
    { key: 'costs', labelKey: 'costs', icon: Wallet },
+   { key: 'targets', labelKey: 'targets', icon: Target },
    { key: 'teams', labelKey: 'teams', icon: ContactRound },
    { key: 'members', labelKey: 'members', icon: UserRound },
 ];
@@ -205,6 +208,7 @@ export function CustomizeSidebarDialog({
 
    const { badgeStyle, setBadgeStyle } = useSidebarPrefsStore();
    const costsHidden = useIsCostsHidden();
+   const isGuest = useIsWorkspaceGuest();
 
    return (
       <Dialog open={open} onOpenChange={onOpenChange}>
@@ -245,7 +249,11 @@ export function CustomizeSidebarDialog({
                   <span className="text-sm font-medium">{tCommon('workspace')}</span>
                   <ItemSection
                      section="workspace"
-                     items={WORKSPACE_ITEMS.filter((item) => item.key !== 'costs' || !costsHidden)}
+                     items={WORKSPACE_ITEMS.filter(
+                        (item) =>
+                           (item.key !== 'costs' || !costsHidden) &&
+                           (item.key !== 'targets' || !isGuest)
+                     )}
                   />
                </div>
             </div>

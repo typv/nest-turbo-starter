@@ -17,13 +17,20 @@ export function useWorkspaces() {
    });
 }
 
-/** Whether the current member owns or administers the open workspace. */
-export function useIsWorkspaceAdmin() {
+function useWorkspaceRole() {
    const { orgId } = useParams<{ orgId?: string }>();
    const { data: workspaces = [] } = useWorkspaces();
-   const role = workspaces.find(
-      (workspace) => workspace.slug === orgId || workspace.id === orgId
-   )?.role;
+   return workspaces.find((workspace) => workspace.slug === orgId || workspace.id === orgId)?.role;
+}
+
+/** Whether the current member is only a guest of the open workspace. */
+export function useIsWorkspaceGuest() {
+   return useWorkspaceRole() === 'Guest';
+}
+
+/** Whether the current member owns or administers the open workspace. */
+export function useIsWorkspaceAdmin() {
+   const role = useWorkspaceRole();
    return role === 'Owner' || role === 'Admin';
 }
 

@@ -5,8 +5,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { type Cost, Project, Team, Workspace, WorkspaceMember } from '../../data-access';
-import { canManageWorkspaceRole } from '../access-control';
+import { type Cost, Project, Team } from '../../data-access';
+import { resolveWorkspaceRole } from '../workspaces/workspace-role-scope';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
 export interface CostScope {
@@ -32,26 +32,17 @@ export class CostsAccess {
     workspaceRef: string,
     notFoundMessage = `Workspace ${workspaceRef} not found`,
   ): Promise<CostScope> {
-    const workspace = await this.em.findOne(Workspace, {
-      $or: [{ id: workspaceRef }, { slug: workspaceRef }],
-    });
-    if (!workspace) throw new NotFoundException(notFoundMessage);
-
-    const membership = await this.em.findOne(WorkspaceMember, {
-      workspaceId: workspace.id,
-      memberId,
-    });
-    const canManageShared =
-      workspace.ownerId === memberId || canManageWorkspaceRole(membership?.role);
-    if (canManageShared || membership?.role === 'Member') {
-      return { workspaceId: workspace.id, canManageShared };
-    }
-
-    const accessible = await this.workspacesService.getAccessibleWorkspaceIds(memberId);
-    if (accessible.includes(workspace.id)) {
-      throw new ForbiddenException('Guests cannot access costs');
-    }
-    throw new NotFoundException(notFoundMessage);
+    const { workspace, canManage } = await resolveWorkspaceRole(
+      this.em,
+      this.workspacesService,
+      {
+        memberId,
+        workspaceRef,
+        notFoundMessage,
+        guestMessage: 'Guests cannot access costs',
+      },
+    );
+    return { workspaceId: workspace.id, canManageShared: canManage };
   }
 
   /** Checks that a cost may be changed by this member. */

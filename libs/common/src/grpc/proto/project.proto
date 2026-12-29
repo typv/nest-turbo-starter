@@ -129,4 +129,6 @@ message ConsumeIntegrationLinkCodeResponse {
   bool success = 1;
   string scope_name = 2;
   string error_code = 3;
+  // What was linked: "project" or "workspace".
+  string scope_type = 4;
 }

@@ -60,7 +60,11 @@ test('manages a project Telegram group and creates a link code', async ({ page, 
          destinationName: 'Release room',
       },
    });
-   expect(await linked.json()).toEqual({ success: true, scopeName: 'Browser Test Project' });
+   expect(await linked.json()).toEqual({
+      success: true,
+      scopeName: 'Browser Test Project',
+      scopeType: 'project',
+   });
    await expect(dialog).toBeHidden({ timeout: 10_000 });
    await expect(page.getByText('Connected Release room')).toBeVisible();
    await expect(page.getByText('Active')).toBeVisible();

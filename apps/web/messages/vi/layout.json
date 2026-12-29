@@ -237,6 +237,7 @@
    "issues": "Issue",
    "documents": "Tài liệu",
    "costs": "Chi phí",
+   "targets": "Target",
    "projectHasDependencies": "Dự án có phụ thuộc",
    "projectHasBlockingDependency": "Dự án đang chặn dự án khác",
    "projectHasBlockedByDependency": "Dự án bị dự án khác chặn",

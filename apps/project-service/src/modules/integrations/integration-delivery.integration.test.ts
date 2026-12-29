@@ -269,7 +269,8 @@ describe('Integration delivery contract', () => {
   it('links a chat with a single-use code scoped to its project', async () => {
     const { code } = await linkCodes().create({
       workspaceId: 'workspace-b',
-      projectId: 'project-b',
+      scopeType: 'project',
+      scopeId: 'project-b',
       channel: 'telegram',
       createdBy: 'member-owner',
     });
@@ -288,7 +289,11 @@ describe('Integration delivery contract', () => {
       destinationId: '-100777',
       destinationName: 'Team chat',
     });
-    assert.deepEqual(linked, { success: true, scopeName: 'Project B' });
+    assert.deepEqual(linked, {
+      success: true,
+      scopeName: 'Project B',
+      scopeType: 'project',
+    });
     const reused = await linkCodes().consume({
       channel: 'telegram',
       code,
@@ -302,7 +307,11 @@ describe('Integration delivery contract', () => {
       code,
       destinationId: '-100777',
     });
-    assert.deepEqual(replayed, { success: true, scopeName: 'Project B' });
+    assert.deepEqual(replayed, {
+      success: true,
+      scopeName: 'Project B',
+      scopeType: 'project',
+    });
 
     const [subscription] = await db().em.fork().find(IntegrationSubscription, {});
     assert.equal(subscription.workspaceId, 'workspace-b');
@@ -313,7 +322,8 @@ describe('Integration delivery contract', () => {
     const em = db().em.fork();
     const expired = await linkCodes().create({
       workspaceId: 'workspace-a',
-      projectId: 'project-a',
+      scopeType: 'project',
+      scopeId: 'project-a',
       channel: 'telegram',
       createdBy: 'member-owner',
     });
