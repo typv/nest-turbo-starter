@@ -1,6 +1,6 @@
 import { ApiKey } from './api-key/api-key.entity';
 import { FileAttachment } from './attachment/file-attachment.entity';
-import { Cost, CostPrice } from './cost/cost.entity';
+import { Cost, CostPrice, ExchangeRate } from './cost/cost.entity';
 import { CycleCalendarSubscription } from './cycle/cycle-calendar-subscription.entity';
 import { CycleHistory } from './cycle/cycle-history.entity';
 import { CycleSettings } from './cycle/cycle-settings.entity';
@@ -122,6 +122,7 @@ export const ALL_ENTITIES = [
   TeamDocument,
   Cost,
   CostPrice,
+  ExchangeRate,
   Target,
   TargetEntry,
   TargetReminderSettings,

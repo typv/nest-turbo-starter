@@ -13,7 +13,7 @@ import {
    filterCosts,
    groupCosts,
    projectOptions,
-   recentMonths,
+   toDate,
 } from '@/lib/cost-report';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/services/api-client';
@@ -26,11 +26,12 @@ import { CostPriceDialog } from './cost-price-dialog';
 import { CostSummary } from './cost-summary';
 import { CostToolbar } from './cost-toolbar';
 import { DeleteCostDialog } from './delete-cost-dialog';
+import { ExchangeRatesDialog } from './exchange-rates-dialog';
 import { useCostView } from './use-cost-view';
 import { useTranslations } from 'use-intl';
 
 type OpenDialog =
-   | { kind: 'create' }
+   | { kind: 'create' | 'rates' }
    | { kind: 'edit' | 'stop' | 'price' | 'delete'; itemId: string };
 
 function Notice({
@@ -78,7 +79,8 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    const [dialog, setDialog] = useState<OpenDialog | null>(null);
    const closeDialog = () => setDialog(null);
 
-   const [currentMonth] = recentMonths(1);
+   const today = toDate(new Date());
+   const currentMonth = today.slice(0, 7);
    const { data, error, isPending, isPlaceholderData, refetch } = useCostReport(
       { workspaceId: orgId, from: view.from, to: view.to, projectId },
       !isHidden
@@ -119,6 +121,9 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    }
    if (isPending || !shown) return <CostsSkeleton />;
 
+   // An older server does not send the rates yet.
+   const rates = data.rates ?? [];
+   const editRates = data.canManageShared ? () => setDialog({ kind: 'rates' }) : undefined;
    const actions: CostActions = {
       edit: (item) => setDialog({ kind: 'edit', itemId: item.id }),
       changePrice: (item) => setDialog({ kind: 'price', itemId: item.id }),
@@ -127,7 +132,7 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    };
    // Looked up on every render, so an open dialog follows the refreshed report.
    const target: CostItem | undefined =
-      dialog && dialog.kind !== 'create'
+      dialog && 'itemId' in dialog
          ? data.items.find((item) => item.id === dialog.itemId)
          : undefined;
 
@@ -136,16 +141,24 @@ export default function CostsView({ projectId }: { projectId?: string }) {
          {data.items.length === 0 ? (
             <Notice icon={Wallet} title={t('noCostsYet')}>
                <p className="max-w-sm text-sm text-muted-foreground">{t('addAMonthlyCostSuch')}</p>
-               <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
-                  <Plus className="size-4" />
-                  {t('addCost')}
-               </Button>
+               <div className="flex flex-wrap justify-center gap-2">
+                  {editRates && (
+                     <Button size="sm" variant="outline" onClick={editRates}>
+                        {t('exchangeRates')}
+                     </Button>
+                  )}
+                  <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
+                     <Plus className="size-4" />
+                     {t('addCost')}
+                  </Button>
+               </div>
             </Notice>
          ) : (
             <div className="space-y-4 p-4 sm:p-6">
                <CostToolbar
                   view={{ ...view, projectId: shown.activeProject }}
                   projects={projectId ? undefined : shown.projects}
+                  onEditRates={editRates}
                   onAdd={() => setDialog({ kind: 'create' })}
                />
                <div
@@ -172,7 +185,8 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                         <h2 className="text-sm font-medium">{t('allCosts')}</h2>
                         <CostList
                            items={shown.items}
-                           currentMonth={currentMonth}
+                           today={today}
+                           rates={rates}
                            showProject={!projectId}
                            actions={actions}
                         />
@@ -186,7 +200,8 @@ export default function CostsView({ projectId }: { projectId?: string }) {
             <CostFormDialog
                workspaceId={data.workspaceId}
                canManageShared={data.canManageShared}
-               currentMonth={currentMonth}
+               today={today}
+               rates={rates}
                projectId={projectId}
                onClose={closeDialog}
             />
@@ -195,14 +210,28 @@ export default function CostsView({ projectId }: { projectId?: string }) {
             <CostFormDialog
                workspaceId={data.workspaceId}
                canManageShared={data.canManageShared}
-               currentMonth={currentMonth}
+               today={today}
+               rates={rates}
                item={target}
                isStopping={dialog.kind === 'stop'}
                onClose={closeDialog}
             />
          )}
+         {dialog?.kind === 'rates' && (
+            <ExchangeRatesDialog
+               workspaceId={data.workspaceId}
+               rates={rates}
+               currentMonth={currentMonth}
+               onClose={closeDialog}
+            />
+         )}
          {target && dialog?.kind === 'price' && (
-            <CostPriceDialog item={target} currentMonth={currentMonth} onClose={closeDialog} />
+            <CostPriceDialog
+               item={target}
+               currentMonth={currentMonth}
+               rates={rates}
+               onClose={closeDialog}
+            />
          )}
          {target && dialog?.kind === 'delete' && (
             <DeleteCostDialog item={target} onClose={closeDialog} />

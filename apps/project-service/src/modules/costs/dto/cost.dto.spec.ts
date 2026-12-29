@@ -34,6 +34,9 @@ describe('CreateCostDto', () => {
   it('requires a positive exchange rate for USD only', async () => {
     await expect(create({ currency: 'USD', exchangeRate: 26000 })).resolves.toBeDefined();
     await expect(create({ currency: 'USD' })).rejects.toThrow('Bad Request');
+    await expect(create({ currency: 'USD', exchangeRate: null })).resolves.toMatchObject({
+      exchangeRate: null,
+    });
     await expect(create({ currency: 'USD', exchangeRate: '' })).rejects.toThrow(
       'Bad Request',
     );
@@ -48,6 +51,22 @@ describe('CreateCostDto', () => {
       await expect(create({ month })).rejects.toThrow('Bad Request');
     },
   );
+});
+
+describe('CreateCostDto days and billing', () => {
+  it('accepts days, no days and either billing', async () => {
+    await expect(
+      create({ startDay: 31, endDay: null, billing: 'on_demand' }),
+    ).resolves.toMatchObject({ startDay: 31, endDay: null, billing: 'on_demand' });
+  });
+
+  it.each([0, 32, 1.5, '15', ''])('refuses %p as a day', async (startDay) => {
+    await expect(create({ startDay })).rejects.toThrow('Bad Request');
+  });
+
+  it.each(['hourly', null])('refuses %p as billing', async (billing) => {
+    await expect(create({ billing })).rejects.toThrow('Bad Request');
+  });
 });
 
 describe('UpdateCostDto', () => {

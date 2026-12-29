@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { ArrowLeftRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
    Select,
@@ -52,12 +52,14 @@ interface CostToolbarProps {
    view: CostView;
    /** Left out inside a project. */
    projects?: { value: string; label: string }[];
+   /** Left out for members, who cannot change the rates. */
+   onEditRates?: () => void;
    onAdd: () => void;
 }
 
 const ALL = 'all';
 
-export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
+export function CostToolbar({ view, projects, onEditRates, onAdd }: CostToolbarProps) {
    const tCatalog = useTranslations('catalog');
    const t = useTranslations('workspace');
 
@@ -91,10 +93,18 @@ export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
             ]}
             onChange={(value) => view.setKind(value === ALL ? null : value)}
          />
-         <Button size="sm" className="ml-auto h-8" onClick={onAdd}>
-            <Plus className="size-4" />
-            {t('addCost')}
-         </Button>
+         <div className="ml-auto flex flex-wrap items-center gap-2">
+            {onEditRates && (
+               <Button size="sm" variant="outline" className="h-8" onClick={onEditRates}>
+                  <ArrowLeftRight className="size-4" />
+                  {t('exchangeRates')}
+               </Button>
+            )}
+            <Button size="sm" className="h-8" onClick={onAdd}>
+               <Plus className="size-4" />
+               {t('addCost')}
+            </Button>
+         </div>
       </div>
    );
 }

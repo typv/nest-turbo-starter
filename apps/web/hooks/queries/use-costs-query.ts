@@ -6,6 +6,7 @@ import {
    CostReportQuery,
    CreateCostPayload,
    SetCostPricePayload,
+   SetExchangeRatePayload,
    UpdateCostPayload,
 } from '@/services/costs.service';
 import { costKeys } from './keys';
@@ -86,6 +87,26 @@ export function useRemoveCostPrice() {
    return useCostMutation(
       ({ id, month }: { id: string; month: string }) => costsService.removePrice(id, month),
       { success: t('priceRemoved'), failure: t('failedToRemovePrice') }
+   );
+}
+
+export function useSetExchangeRate() {
+   const t = useTranslations('shared');
+
+   return useCostMutation(
+      ({ month, ...payload }: SetExchangeRatePayload & { month: string }) =>
+         costsService.setRate(month, payload),
+      { success: t('rateSaved'), failure: t('failedToSaveRate') }
+   );
+}
+
+export function useRemoveExchangeRate() {
+   const t = useTranslations('shared');
+
+   return useCostMutation(
+      ({ month, workspaceId }: { month: string; workspaceId: string }) =>
+         costsService.removeRate(month, workspaceId),
+      { success: t('rateRemoved'), failure: t('failedToRemoveRate') }
    );
 }
 
