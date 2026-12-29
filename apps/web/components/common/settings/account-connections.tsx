@@ -8,9 +8,8 @@ export default function AccountConnections() {
    return (
       <SettingsPlaceholder
          config={{
-            title: 'Connected accounts',
-            description: 'Provider connections are not configured in this deployment.',
-            emptyLabel: 'Connected accounts unavailable',
+            titleKey: 'connectedAccounts',
+            descriptionKey: 'providerConnectionsAreNotConfigured',
          }}
       />
    );

@@ -4,6 +4,7 @@ import { labelKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export function useLabels(
    scope: 'issue' | 'project' = 'issue',
@@ -39,78 +40,90 @@ export function useLabelGroups(scope: 'issue' | 'project' = 'issue') {
 }
 
 export function useCreateLabelGroup() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (payload: Partial<LabelGroup>) => labelsService.createLabelGroup(payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label group created');
+         toast.success(t('labelGroupCreated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to create label group'),
+      onError: (error: Error) => toast.error(error.message || t('failedToCreateLabelGroup')),
    });
 }
 
 export function useUpdateLabelGroup() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({ id, payload }: { id: string; payload: Partial<LabelGroup> }) =>
          labelsService.updateLabelGroup(id, payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label group updated');
+         toast.success(t('labelGroupUpdated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update label group'),
+      onError: (error: Error) => toast.error(error.message || t('failedToUpdateLabelGroup')),
    });
 }
 
 export function useDeleteLabelGroup() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (id: string) => labelsService.deleteLabelGroup(id),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label group deleted');
+         toast.success(t('labelGroupDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete label group'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteLabelGroup')),
    });
 }
 
 export function useCreateLabel() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: Partial<LabelItem>) => labelsService.createLabel(payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label created');
+         toast.success(t('labelCreated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create label');
+         toast.error(error.message || t('failedToCreateLabel'));
       },
    });
 }
 
 export function useUpdateLabel() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({ id, payload }: { id: string; payload: Partial<LabelItem> }) =>
          labelsService.updateLabel(id, payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label updated');
+         toast.success(t('labelUpdated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update label'),
+      onError: (error: Error) => toast.error(error.message || t('failedToUpdateLabel')),
    });
 }
 
 export function useDeleteLabel() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (id: string) => labelsService.deleteLabel(id),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
-         toast.success('Label deleted');
+         toast.success(t('labelDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete label'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteLabel')),
    });
 }

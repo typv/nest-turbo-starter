@@ -34,6 +34,7 @@ import {
    uploadsService,
    validateAttachment,
 } from '@/services/uploads.service';
+import { useTranslations } from 'use-intl';
 
 type DraftAttachment = {
    localId: string;
@@ -64,6 +65,8 @@ const EVENT_ICONS: Record<string, ReactNode> = {
 };
 
 function EventRow({ item }: { item: IssueActivityEvent }) {
+   const tCommon = useTranslations('common');
+
    return (
       <div className="flex items-center gap-2.5 text-sm text-muted-foreground py-1.5">
          <span className="size-5 rounded-full bg-accent flex items-center justify-center shrink-0">
@@ -71,7 +74,7 @@ function EventRow({ item }: { item: IssueActivityEvent }) {
          </span>
          <span className="min-w-0 truncate">
             <span className="text-foreground/90 font-medium">
-               {item.actor?.name || 'Unknown member'}
+               {item.actor?.name || tCommon('unknownMember')}
             </span>{' '}
             {item.text}
          </span>
@@ -93,6 +96,9 @@ function CommentCard({
    downloadingId?: string | null;
    members?: Map<string, { name: string }>;
 }) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    return (
       <div className="my-2 rounded-lg border border-border/60 bg-container p-3.5">
          <div className="flex items-center gap-2 mb-1.5">
@@ -100,7 +106,9 @@ function CommentCard({
                <AvatarImage src={item.actor?.avatarUrl} alt={item.actor?.name} />
                <AvatarFallback>{item.actor?.name?.[0] || '?'}</AvatarFallback>
             </Avatar>
-            <span className="text-sm font-medium">{item.actor?.name || 'Unknown member'}</span>
+            <span className="text-sm font-medium">
+               {item.actor?.name || tCommon('unknownMember')}
+            </span>
             <span className="text-xs text-muted-foreground">{item.timeAgo}</span>
          </div>
          <div className="text-sm [&_p]:my-1.5">
@@ -123,7 +131,7 @@ function CommentCard({
                         type="button"
                         onClick={() => onDownload?.(attachment.id)}
                         disabled={downloadingId === attachment.id}
-                        aria-label={`Download ${attachment.fileName}`}
+                        aria-label={t('downloadFileName', { fileName: attachment.fileName })}
                         className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"
                      >
                         {downloadingId === attachment.id ? (
@@ -149,7 +157,7 @@ function CommentCard({
             <button
                onClick={() => onReact?.(item.id, '👍')}
                className="text-muted-foreground hover:text-foreground p-1 transition-colors"
-               title="Add thumbs up"
+               title={t('addThumbsUp')}
             >
                <SmilePlus className="size-3.5" />
             </button>
@@ -175,6 +183,9 @@ export function ActivityFeed({
    isSubscriptionPending?: boolean;
    onToggleSubscription?: () => void;
 }) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [items, setItems] = useState<IssueComment[]>(comments);
    const [isActivityExpanded, setIsActivityExpanded] = useState(false);
    const [draft, setDraft] = useState('');
@@ -265,7 +276,7 @@ export function ActivityFeed({
       );
       try {
          validateAttachment(file);
-         if (!issueIdentifier) throw new Error('Issue is not available for file upload');
+         if (!issueIdentifier) throw new Error(t('issueNotAvailableForUpload'));
          const uploaded = await uploadsService.upload({ issueIdentifier }, file);
          setDraftAttachments((current) =>
             current.map((item) =>
@@ -281,7 +292,7 @@ export function ActivityFeed({
                   ? {
                        ...item,
                        status: 'failed',
-                       error: error instanceof Error ? error.message : 'Upload failed',
+                       error: error instanceof Error ? error.message : t('uploadFailed'),
                     }
                   : item
             )
@@ -295,7 +306,7 @@ export function ActivityFeed({
       const selected = allSelected.slice(0, Math.max(remaining, 0));
       setAttachmentError(
          allSelected.length > selected.length
-            ? `A comment can include up to ${MAX_COMMENT_ATTACHMENTS} files`
+            ? t('aCommentCanIncludeUp', { MAX_COMMENT_ATTACHMENTS })
             : null
       );
       if (selected.length === 0) return;
@@ -337,7 +348,7 @@ export function ActivityFeed({
       )
          return;
       if (!issueIdentifier) {
-         const message = 'Unable to post a comment without an issue identifier';
+         const message = t('unableToPostAComment');
          setSubmitError(message);
          toast.error(message);
          return;
@@ -360,7 +371,7 @@ export function ActivityFeed({
          setMentionQuery(null);
          setMentionStart(-1);
       } catch (err) {
-         const message = err instanceof Error ? err.message : 'Failed to post comment';
+         const message = err instanceof Error ? err.message : t('failedToPostComment');
          setSubmitError(message);
          toast.error(message);
          console.error(`Failed to post comment on ${issueIdentifier}:`, err);
@@ -375,7 +386,7 @@ export function ActivityFeed({
          const downloadUrl = await uploadsService.getDownloadUrl(attachmentId);
          window.location.assign(downloadUrl);
       } catch (error) {
-         toast.error(error instanceof Error ? error.message : 'Failed to open attachment');
+         toast.error(error instanceof Error ? error.message : t('failedToOpenAttachment'));
       } finally {
          setDownloadingId(null);
       }
@@ -419,7 +430,7 @@ export function ActivityFeed({
          }
       } catch (err) {
          setItems(previousItems);
-         toast.error(err instanceof Error ? err.message : 'Failed to update reaction');
+         toast.error(err instanceof Error ? err.message : tCommon('failedToUpdateReaction'));
       }
    };
 
@@ -427,7 +438,7 @@ export function ActivityFeed({
       <div className="mt-10">
          <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-               <h2 className="text-base font-semibold">Activity</h2>
+               <h2 className="text-base font-semibold">{tCommon('activity')}</h2>
                {orderedActivity.length > 0 && (
                   <button
                      type="button"
@@ -435,8 +446,8 @@ export function ActivityFeed({
                      aria-controls={activityTimelineId}
                      aria-label={
                         isActivityExpanded
-                           ? 'Collapse activity timeline'
-                           : 'Expand activity timeline'
+                           ? t('collapseActivityTimeline')
+                           : t('expandActivityTimeline')
                      }
                      onClick={() => setIsActivityExpanded((expanded) => !expanded)}
                      className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -454,11 +465,15 @@ export function ActivityFeed({
                aria-pressed={isSubscribed}
                className="text-xs text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
-               {isSubscriptionPending ? 'Saving...' : isSubscribed ? 'Unsubscribe' : 'Subscribe'}
+               {isSubscriptionPending
+                  ? tCommon('saving')
+                  : isSubscribed
+                    ? tCommon('unsubscribe')
+                    : tCommon('subscribe')}
             </button>
          </div>
          {timeline.length === 0 ? (
-            <p className="py-2 text-xs text-muted-foreground">No activity yet.</p>
+            <p className="py-2 text-xs text-muted-foreground">{tCommon('noActivityYet')}</p>
          ) : (
             <div id={activityTimelineId} className="flex flex-col">
                {visibleTimeline.map((entry) =>
@@ -480,7 +495,7 @@ export function ActivityFeed({
 
          <section className="mt-2" aria-labelledby={commentsTitleId}>
             <h2 id={commentsTitleId} className="sr-only">
-               Add a comment
+               {t('addAComment')}
             </h2>
             {submitError && <p className="mb-2 text-xs text-destructive">{submitError}</p>}
 
@@ -527,7 +542,7 @@ export function ActivityFeed({
                         }
                      }
                   }}
-                  placeholder="Leave a comment..."
+                  placeholder={t('leaveAComment')}
                   rows={2}
                   className="w-full resize-none bg-transparent outline-none text-sm placeholder:text-muted-foreground"
                />
@@ -548,7 +563,7 @@ export function ActivityFeed({
                                  <span className="text-[11px] text-destructive">{item.error}</span>
                               ) : (
                                  <span className="text-[11px] text-muted-foreground">
-                                    {item.status === 'ready' ? 'Ready to attach' : 'Uploading…'}
+                                    {item.status === 'ready' ? t('readyToAttach') : t('uploading')}
                                  </span>
                               )}
                            </div>
@@ -556,7 +571,7 @@ export function ActivityFeed({
                               <button
                                  type="button"
                                  onClick={() => void uploadDraftFile(item.localId, item.file)}
-                                 aria-label={`Retry ${item.file.name}`}
+                                 aria-label={t('retryName', { name: item.file.name })}
                                  className="rounded p-1 text-muted-foreground hover:bg-accent"
                               >
                                  <RefreshCw className="size-3.5" />
@@ -572,7 +587,7 @@ export function ActivityFeed({
                                  );
                                  setAttachmentError(null);
                               }}
-                              aria-label={`Remove ${item.file.name}`}
+                              aria-label={t('removeName', { name: item.file.name })}
                               className="rounded p-1 text-muted-foreground hover:bg-accent"
                            >
                               <X className="size-3.5" />
@@ -609,10 +624,10 @@ export function ActivityFeed({
                            draftAttachments.length >= MAX_COMMENT_ATTACHMENTS
                         }
                      >
-                        <Paperclip className="size-3.5" /> Attach files
+                        <Paperclip className="size-3.5" /> {t('attachFiles')}
                      </Button>
                      <span className="text-[11px] text-muted-foreground">
-                        Up to {Math.round(MAX_ATTACHMENT_SIZE / 1024 / 1024)} MB each
+                        {t('upToMbEach', { value: Math.round(MAX_ATTACHMENT_SIZE / 1024 / 1024) })}
                      </span>
                   </div>
                   <Button
@@ -624,7 +639,7 @@ export function ActivityFeed({
                         draftAttachments.some((item) => item.status !== 'ready')
                      }
                   >
-                     Comment
+                     {t('comment')}
                   </Button>
                </div>
             </div>

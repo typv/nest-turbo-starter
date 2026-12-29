@@ -27,6 +27,7 @@ import { CostSummary } from './cost-summary';
 import { CostToolbar } from './cost-toolbar';
 import { DeleteCostDialog } from './delete-cost-dialog';
 import { useCostView } from './use-cost-view';
+import { useTranslations } from 'use-intl';
 
 type OpenDialog =
    | { kind: 'create' }
@@ -51,8 +52,10 @@ function Notice({
 }
 
 function CostsSkeleton() {
+   const t = useTranslations('workspace');
+
    return (
-      <div className="space-y-4 p-4 sm:p-6" role="status" aria-label="Loading costs">
+      <div className="space-y-4 p-4 sm:p-6" role="status" aria-label={t('loadingCosts')}>
          <Skeleton className="h-8 w-full max-w-md" />
          <div className="grid gap-3 sm:grid-cols-3">
             <Skeleton className="h-24" />
@@ -66,6 +69,9 @@ function CostsSkeleton() {
 
 /** Costs of the workspace, or of one project. */
 export default function CostsView({ projectId }: { projectId?: string }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+
    const { orgId } = useParams<{ orgId: string }>();
    const isHidden = useIsCostsHidden();
    const view = useCostView(Boolean(projectId));
@@ -81,14 +87,14 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    const { groupBy, projectId: projectFilter, kind } = view;
    const shown = useMemo(() => {
       if (!data) return null;
-      const projects = projectOptions(data.items);
+      const projects = projectOptions(data.items, tCatalog);
       // The project in the URL may have lost its last cost.
       const activeProject = projects.some((option) => option.value === projectFilter)
          ? projectFilter
          : null;
       const items = filterCosts(data.items, { projectId: activeProject, kind });
-      const groups = groupCosts(items, groupBy);
-      const series = chartSeries(groupCosts(data.items, groupBy), groups);
+      const groups = groupCosts(items, groupBy, tCatalog);
+      const series = chartSeries(groupCosts(data.items, groupBy, tCatalog), groups, tCatalog);
       return {
          projects,
          activeProject,
@@ -97,13 +103,19 @@ export default function CostsView({ projectId }: { projectId?: string }) {
          series,
          rows: chartRows(data.months, groups, series),
       };
-   }, [data, groupBy, projectFilter, kind]);
+   }, [data, tCatalog, projectFilter, kind, groupBy]);
 
    if (isHidden || (error instanceof ApiError && error.status === 403)) {
-      return <Notice icon={Lock} title="You don't have access to costs" />;
+      return <Notice icon={Lock} title={t('youDontHaveAccessTo')} />;
    }
    if (error && !data) {
-      return <QueryErrorState subject="costs" error={error} onRetry={() => void refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.costs')}
+            error={error}
+            onRetry={() => void refetch()}
+         />
+      );
    }
    if (isPending || !shown) return <CostsSkeleton />;
 
@@ -122,14 +134,11 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    return (
       <>
          {data.items.length === 0 ? (
-            <Notice icon={Wallet} title="No costs yet">
-               <p className="max-w-sm text-sm text-muted-foreground">
-                  Add a monthly cost such as a VPS, or a one-time cost such as a device, to see your
-                  spending by month.
-               </p>
+            <Notice icon={Wallet} title={t('noCostsYet')}>
+               <p className="max-w-sm text-sm text-muted-foreground">{t('addAMonthlyCostSuch')}</p>
                <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
                   <Plus className="size-4" />
-                  Add cost
+                  {t('addCost')}
                </Button>
             </Notice>
          ) : (
@@ -155,12 +164,12 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                      </>
                   ) : (
                      <p className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-                        No costs match this period and these filters.
+                        {t('noCostsMatchThisPeriod')}
                      </p>
                   )}
                   {shown.items.length > 0 && (
                      <section className="space-y-2">
-                        <h2 className="text-sm font-medium">All costs</h2>
+                        <h2 className="text-sm font-medium">{t('allCosts')}</h2>
                         <CostList
                            items={shown.items}
                            currentMonth={currentMonth}

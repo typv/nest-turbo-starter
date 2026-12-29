@@ -14,6 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useProjectDetail } from '@/hooks/queries/use-projects-query';
 import { CheckIcon, ChevronDown, Diamond } from 'lucide-react';
 import { useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface MilestoneSelectorProps {
    projectId: string;
@@ -31,6 +32,10 @@ export function MilestoneSelector({
    onInteractionStart,
    onChange,
 }: MilestoneSelectorProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState(false);
    const projectDetailQuery = useProjectDetail(projectId, Boolean(projectId));
@@ -57,16 +62,16 @@ export function MilestoneSelector({
                variant="ghost"
                role="combobox"
                aria-expanded={open}
-               aria-label="Set milestone"
+               aria-label={t('setMilestone')}
                className="h-6 max-w-full px-1.5 gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
                <Diamond className="size-4 shrink-0 text-amber-500" />
                <span className="truncate">
                   {projectDetailQuery.isLoading
-                     ? 'Loading milestones…'
+                     ? t('loadingMilestones')
                      : projectDetailQuery.isError && !selectedMilestone
-                       ? value || 'Milestones unavailable'
-                       : (selectedMilestone?.name ?? value ?? 'No milestone')}
+                       ? value || t('milestonesUnavailable')
+                       : (selectedMilestone?.name ?? value ?? tCommon('noMilestone'))}
                </span>
                <ChevronDown className="size-3 shrink-0 opacity-50" />
             </Button>
@@ -79,7 +84,7 @@ export function MilestoneSelector({
             {projectDetailQuery.isError ? (
                <div className="p-2">
                   <QueryErrorState
-                     subject="project milestones"
+                     subject={tCatalog('subject.projectMilestones')}
                      error={projectDetailQuery.error}
                      compact
                      onRetry={() => void projectDetailQuery.refetch()}
@@ -91,23 +96,23 @@ export function MilestoneSelector({
                      className="mt-2 w-full justify-start"
                      onClick={() => choose(undefined)}
                   >
-                     No milestone
+                     {tCommon('noMilestone')}
                   </Button>
                </div>
             ) : projectDetailQuery.isLoading ? (
                <div className="px-3 py-6 text-center text-sm text-muted-foreground" role="status">
-                  Loading project milestones…
+                  {t('loadingProjectMilestones')}
                </div>
             ) : (
                <Command>
-                  <CommandInput placeholder="Search milestones..." />
+                  <CommandInput placeholder={t('searchMilestones')} />
                   <CommandList>
                      {milestones.length === 0 ? (
                         <div className="px-3 py-2 text-xs text-muted-foreground">
-                           No milestones in this project.
+                           {t('noMilestonesInThisProject')}
                         </div>
                      ) : (
-                        <CommandEmpty>No milestone found.</CommandEmpty>
+                        <CommandEmpty>{t('noMilestoneFound')}</CommandEmpty>
                      )}
                      <CommandGroup>
                         <CommandItem
@@ -115,7 +120,7 @@ export function MilestoneSelector({
                            onSelect={() => choose(undefined)}
                            className="flex items-center justify-between"
                         >
-                           <span className="text-muted-foreground">No milestone</span>
+                           <span className="text-muted-foreground">{tCommon('noMilestone')}</span>
                            {!value && <CheckIcon size={16} className="ml-auto" />}
                         </CommandItem>
                         {milestones.map((milestone) => (

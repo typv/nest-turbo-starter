@@ -14,6 +14,8 @@ import { useIssuesStore } from '@/store/issues-store';
 import { priorities, Priority } from '@/lib/priority-catalog';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface PrioritySelectorProps {
    priority: Priority;
@@ -21,6 +23,9 @@ interface PrioritySelectorProps {
 }
 
 export function PrioritySelector({ priority, issueId }: PrioritySelectorProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(priority.id);
@@ -70,9 +75,9 @@ export function PrioritySelector({ priority, issueId }: PrioritySelectorProps) {
                align="start"
             >
                <Command>
-                  <CommandInput placeholder="Set priority..." />
+                  <CommandInput placeholder={tCommon('setPriority')} />
                   <CommandList>
-                     <CommandEmpty>No priority found.</CommandEmpty>
+                     <CommandEmpty>{tCommon('noPriorityFound')}</CommandEmpty>
                      <CommandGroup>
                         {priorities.map((item) => (
                            <CommandItem
@@ -83,7 +88,7 @@ export function PrioritySelector({ priority, issueId }: PrioritySelectorProps) {
                            >
                               <div className="flex items-center gap-2">
                                  <item.icon className="text-muted-foreground size-4" />
-                                 {item.name}
+                                 {priorityLabel(item)}
                               </div>
                               {value === item.id && <CheckIcon size={16} className="ml-auto" />}
                            </CommandItem>

@@ -26,12 +26,16 @@ interface CycleIssuesProps {
 }
 
 import { useIssues } from '@/hooks/queries/use-issues-query';
+import { useTranslations } from 'use-intl';
 
 /**
  * Issue view scoped to a cycle — same behavior as AllIssues (search,
  * filters, list/board) plus the cycle details / insights side panels.
  */
 export default function CycleIssues({ cycleView }: CycleIssuesProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+
    const { teamId } = useParams<{ teamId: string }>();
    const { isSearchOpen, searchQuery } = useSearchStore();
    const { viewType } = useViewStore();
@@ -75,12 +79,22 @@ export default function CycleIssues({ cycleView }: CycleIssuesProps) {
 
    if (issuesError) {
       return (
-         <QueryErrorState subject="cycle issues" error={issuesQueryError} onRetry={refetchIssues} />
+         <QueryErrorState
+            subject={tCatalog('subject.cycleIssues')}
+            error={issuesQueryError}
+            onRetry={refetchIssues}
+         />
       );
    }
 
    if (cyclesError) {
-      return <QueryErrorState subject="cycles" error={cyclesQueryError} onRetry={refetchCycles} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.cycles')}
+            error={cyclesQueryError}
+            onRetry={refetchCycles}
+         />
+      );
    }
 
    if (isSearching) {
@@ -96,7 +110,7 @@ export default function CycleIssues({ cycleView }: CycleIssuesProps) {
    if (!cycle) {
       return (
          <div className="w-full h-full flex items-center justify-center p-12 text-sm text-muted-foreground">
-            {cycleView === 'active' ? 'No active cycle right now.' : 'No upcoming cycle scheduled.'}
+            {cycleView === 'active' ? t('noActiveCycleRightNow') : t('noUpcomingCycleScheduled')}
          </div>
       );
    }
@@ -111,9 +125,9 @@ export default function CycleIssues({ cycleView }: CycleIssuesProps) {
                   totalIssues={cycleIssues}
                   statuses={statuses}
                   isViewTypeGrid={isViewTypeGrid}
-                  emptyStateTitle="No issues in this cycle"
-                  emptyStateSubtitle="Plan and organize issues to deliver in this cycle."
-                  emptyStateDescription="Add issues to this cycle to track scope and progress."
+                  emptyStateTitle={t('noIssuesInThisCycle')}
+                  emptyStateSubtitle={t('planAndOrganizeIssuesTo')}
+                  emptyStateDescription={t('addIssuesToThisCycle')}
                />
             </div>
 

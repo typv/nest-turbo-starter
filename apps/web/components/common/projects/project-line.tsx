@@ -12,12 +12,14 @@ import { PrioritySelector } from './priority-selector';
 import { LeadSelector } from './lead-selector';
 import { StatusWithPercent } from './status-with-percent';
 import { DatePicker } from './date-picker';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectLineProps {
    project: Project;
 }
 
 export default function ProjectLine({ project }: ProjectLineProps) {
+   const { formatDate } = useFormatters();
    const { orgId } = useParams<{ orgId: string }>();
    const { displayProperties } = useProjectsDisplayStore();
    const issueCount = project.issueCount ?? 0;
@@ -135,7 +137,7 @@ export default function ProjectLine({ project }: ProjectLineProps) {
                      className="hidden xl:block w-[90px] shrink-0 text-muted-foreground text-xs pl-2.5"
                   >
                      {project[column.field]
-                        ? format(new Date(project[column.field]!), 'MMM d')
+                        ? formatDate(new Date(project[column.field]!), 'MMM d')
                         : '—'}
                   </div>
                )

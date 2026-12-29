@@ -14,111 +14,113 @@ import {
    Type,
    type LucideIcon,
 } from 'lucide-react';
+import type { MessageKey } from '@/i18n/types';
 
 export interface CommandItem {
-   title: string;
-   description: string;
+   titleKey: MessageKey<'issues'>;
+   descriptionKey: MessageKey<'issues'>;
    icon: LucideIcon;
+   /** English words that find the command in every language. */
    searchTerms?: string[];
    command: (params: { editor: Editor; range: Range }) => void;
 }
 
 export const SLASH_COMMAND_ITEMS: CommandItem[] = [
    {
-      title: 'Text',
-      description: 'Plain text paragraph',
+      titleKey: 'slashText',
+      descriptionKey: 'slashTextDescription',
       icon: Type,
-      searchTerms: ['p', 'paragraph', 'normal'],
+      searchTerms: ['text', 'p', 'paragraph', 'normal'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setParagraph().run();
       },
    },
    {
-      title: 'Heading 1',
-      description: 'Big section heading',
+      titleKey: 'slashHeading1',
+      descriptionKey: 'slashHeading1Description',
       icon: Heading1,
-      searchTerms: ['h1', 'title', 'header', 'large'],
+      searchTerms: ['heading 1', 'h1', 'title', 'header', 'large'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHeading({ level: 1 }).run();
       },
    },
    {
-      title: 'Heading 2',
-      description: 'Medium section heading',
+      titleKey: 'slashHeading2',
+      descriptionKey: 'slashHeading2Description',
       icon: Heading2,
-      searchTerms: ['h2', 'subtitle', 'header', 'medium'],
+      searchTerms: ['heading 2', 'h2', 'subtitle', 'header', 'medium'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run();
       },
    },
    {
-      title: 'Heading 3',
-      description: 'Small section heading',
+      titleKey: 'slashHeading3',
+      descriptionKey: 'slashHeading3Description',
       icon: Heading3,
-      searchTerms: ['h3', 'subheading', 'header', 'small'],
+      searchTerms: ['heading 3', 'h3', 'subheading', 'header', 'small'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHeading({ level: 3 }).run();
       },
    },
    {
-      title: 'Heading 4',
-      description: 'Small section heading',
+      titleKey: 'slashHeading4',
+      descriptionKey: 'slashHeading4Description',
       icon: Heading4,
-      searchTerms: ['h4', 'subheading', 'header', 'small'],
+      searchTerms: ['heading 4', 'h4', 'subheading', 'header', 'small'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHeading({ level: 4 }).run();
       },
    },
    {
-      title: 'To-do list',
-      description: 'Track tasks with checklist',
+      titleKey: 'slashToDoList',
+      descriptionKey: 'slashToDoListDescription',
       icon: CheckSquare,
-      searchTerms: ['todo', 'task', 'checklist', 'checkbox', 'check'],
+      searchTerms: ['to-do list', 'todo', 'task', 'checklist', 'checkbox', 'check'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).toggleTaskList().run();
       },
    },
    {
-      title: 'Bullet list',
-      description: 'Create a simple bulleted list',
+      titleKey: 'slashBulletList',
+      descriptionKey: 'slashBulletListDescription',
       icon: List,
-      searchTerms: ['ul', 'unordered', 'point'],
+      searchTerms: ['bullet list', 'ul', 'unordered', 'point'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).toggleBulletList().run();
       },
    },
    {
-      title: 'Numbered list',
-      description: 'Create a list with numbering',
+      titleKey: 'slashNumberedList',
+      descriptionKey: 'slashNumberedListDescription',
       icon: ListOrdered,
-      searchTerms: ['ol', 'ordered', 'count'],
+      searchTerms: ['numbered list', 'ol', 'ordered', 'count'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).toggleOrderedList().run();
       },
    },
    {
-      title: 'Code block',
-      description: 'Code snippet with formatting',
+      titleKey: 'slashCodeBlock',
+      descriptionKey: 'slashCodeBlockDescription',
       icon: Code,
-      searchTerms: ['codeblock', 'pre', 'snippet', 'code'],
+      searchTerms: ['code block', 'codeblock', 'pre', 'snippet', 'code'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).toggleCodeBlock().run();
       },
    },
    {
-      title: 'Quote',
-      description: 'Capture a blockquote',
+      titleKey: 'slashQuote',
+      descriptionKey: 'slashQuoteDescription',
       icon: Quote,
-      searchTerms: ['blockquote', 'cite'],
+      searchTerms: ['quote', 'blockquote', 'cite'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).toggleBlockquote().run();
       },
    },
    {
-      title: 'Divider',
-      description: 'Visually separate sections',
+      titleKey: 'slashDivider',
+      descriptionKey: 'slashDividerDescription',
       icon: Minus,
-      searchTerms: ['hr', 'rule', 'line', 'separator'],
+      searchTerms: ['divider', 'hr', 'rule', 'line', 'separator'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHorizontalRule().run();
       },

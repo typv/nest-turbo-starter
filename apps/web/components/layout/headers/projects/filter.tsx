@@ -26,17 +26,24 @@ import {
    ListFilter,
    Tag,
 } from 'lucide-react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type FilterType = 'health' | 'priority' | 'labels' | 'dependencies' | 'sort';
 
 const dependencyFilters = [
-   { id: 'has-dependencies', label: 'Project has dependencies' },
-   { id: 'has-blocking-dependency', label: 'Project has blocking dependency' },
-   { id: 'has-blocked-by-dependency', label: 'Project has blocked-by dependency' },
-   { id: 'has-violated-dependencies', label: 'Project has violated dependencies' },
+   { id: 'has-dependencies', labelKey: 'projectHasDependencies' },
+   { id: 'has-blocking-dependency', labelKey: 'projectHasBlockingDependency' },
+   { id: 'has-blocked-by-dependency', labelKey: 'projectHasBlockedByDependency' },
+   { id: 'has-violated-dependencies', labelKey: 'projectHasViolatedDependencies' },
 ] as const;
 
 export function Filter() {
+   const { priorityLabel } = useCatalogLabels();
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [active, setActive] = useState<FilterType | null>(null);
 
@@ -49,7 +56,7 @@ export function Filter() {
          <PopoverTrigger asChild>
             <Button size="xs" variant="ghost" className="relative">
                <ListFilter className="size-4" />
-               <span className="hidden sm:inline ml-1">Filter</span>
+               <span className="hidden sm:inline ml-1">{tCommon('filter')}</span>
                {getActiveFiltersCount() > 0 && (
                   <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] rounded-full size-4 flex items-center justify-center">
                      {getActiveFiltersCount()}
@@ -68,7 +75,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <HeartPulse className="size-4 text-muted-foreground" />
-                              Health
+                              {tCommon('health')}
                            </span>
                            <div className="flex items-center">
                               {filters.health.length > 0 && (
@@ -85,7 +92,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <BarChart3 className="size-4 text-muted-foreground" />
-                              Priority
+                              {tCommon('priority')}
                            </span>
                            <div className="flex items-center">
                               {filters.priority.length > 0 && (
@@ -102,7 +109,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <Tag className="size-4 text-muted-foreground" />
-                              Labels
+                              {tCommon('labels')}
                            </span>
                            <div className="flex items-center">
                               {filters.labels.length > 0 && (
@@ -119,7 +126,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <GitBranch className="size-4 text-muted-foreground" />
-                              Dependencies
+                              {tCommon('dependencies')}
                            </span>
                            <div className="flex items-center">
                               {filters.dependencies.length > 0 && (
@@ -136,7 +143,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <ArrowUpDown className="size-4 text-muted-foreground" />
-                              Sort by
+                              {t('sortBy')}
                            </span>
                            <ChevronRight className="size-4" />
                         </CommandItem>
@@ -149,7 +156,7 @@ export function Filter() {
                                  onSelect={() => clearFilters()}
                                  className="cursor-pointer"
                               >
-                                 Clear all filters
+                                 {tCommon('clearAllFilters')}
                               </CommandItem>
                            </CommandGroup>
                         </>
@@ -167,16 +174,16 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Health</span>
+                     <span className="ml-2 font-medium">{tCommon('health')}</span>
                   </div>
-                  <CommandInput placeholder="Search health..." />
+                  <CommandInput placeholder={t('searchHealth')} />
                   <CommandList>
-                     <CommandEmpty>No health found.</CommandEmpty>
+                     <CommandEmpty>{t('noHealthFound')}</CommandEmpty>
                      <CommandGroup>
                         {allHealth.map((h) => (
                            <CommandItem
                               key={h.id}
-                              value={`${h.id} ${h.name}`}
+                              value={`${h.id} ${tCatalog(`projectHealth.${h.id}`)}`}
                               onSelect={() => toggleFilter('health', h.id)}
                               className="flex items-center justify-between"
                            >
@@ -185,7 +192,7 @@ export function Filter() {
                                     className="size-3 rounded-full"
                                     style={{ backgroundColor: h.color }}
                                  />
-                                 {h.name}
+                                 {tCatalog(`projectHealth.${h.id}`)}
                               </div>
                               {filters.health.includes(h.id) && <CheckIcon size={16} />}
                            </CommandItem>
@@ -204,22 +211,22 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Priority</span>
+                     <span className="ml-2 font-medium">{tCommon('priority')}</span>
                   </div>
-                  <CommandInput placeholder="Search priorities..." />
+                  <CommandInput placeholder={t('searchPriorities')} />
                   <CommandList>
-                     <CommandEmpty>No priorities found.</CommandEmpty>
+                     <CommandEmpty>{t('noPrioritiesFound')}</CommandEmpty>
                      <CommandGroup>
                         {priorities.map((p) => (
                            <CommandItem
                               key={p.id}
-                              value={`${p.id} ${p.name}`}
+                              value={`${p.id} ${priorityLabel(p)}`}
                               onSelect={() => toggleFilter('priority', p.id)}
                               className="flex items-center justify-between"
                            >
                               <div className="flex items-center gap-2">
                                  <p.icon className="text-muted-foreground size-4" />
-                                 {p.name}
+                                 {priorityLabel(p)}
                               </div>
                               {filters.priority.includes(p.id) && <CheckIcon size={16} />}
                            </CommandItem>
@@ -238,11 +245,11 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Labels</span>
+                     <span className="ml-2 font-medium">{tCommon('labels')}</span>
                   </div>
-                  <CommandInput placeholder="Search project labels..." />
+                  <CommandInput placeholder={t('searchProjectLabels')} />
                   <CommandList>
-                     <CommandEmpty>No project labels found.</CommandEmpty>
+                     <CommandEmpty>{t('noProjectLabelsFound')}</CommandEmpty>
                      <CommandGroup>
                         {labels.map((label) => (
                            <CommandItem
@@ -275,18 +282,18 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Dependencies</span>
+                     <span className="ml-2 font-medium">{tCommon('dependencies')}</span>
                   </div>
                   <CommandList>
                      <CommandGroup>
                         {dependencyFilters.map((filter) => (
                            <CommandItem
                               key={filter.id}
-                              value={`${filter.label} ${filter.id}`}
+                              value={`${t(filter.labelKey)} ${filter.id}`}
                               onSelect={() => toggleFilter('dependencies', filter.id)}
                               className="flex items-center justify-between"
                            >
-                              {filter.label}
+                              {t(filter.labelKey)}
                               {filters.dependencies.includes(filter.id) && <CheckIcon size={16} />}
                            </CommandItem>
                         ))}
@@ -304,10 +311,10 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Sort by</span>
+                     <span className="ml-2 font-medium">{t('sortBy')}</span>
                   </div>
                   <CommandList>
-                     <CommandGroup heading="Title">
+                     <CommandGroup heading={tCommon('title')}>
                         <CommandItem
                            onSelect={() => setSort('title-asc')}
                            className="flex items-center justify-between"
@@ -322,36 +329,36 @@ export function Filter() {
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Targeted Date">
+                     <CommandGroup heading={t('targetedDate')}>
                         <CommandItem
                            onSelect={() => setSort('date-asc')}
                            className="flex items-center justify-between"
                         >
-                           Oldest to Newest
+                           {t('oldestToNewest')}
                            {sort === 'date-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('date-desc')}
                            className="flex items-center justify-between"
                         >
-                           Newest to Oldest
+                           {t('newestToOldest')}
                            {sort === 'date-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Status">
+                     <CommandGroup heading={tCommon('status')}>
                         <CommandItem
                            onSelect={() => setSort('status-asc')}
                            className="flex items-center justify-between"
                         >
-                           Lowest to Highest
+                           {t('lowestToHighest')}
                            {sort === 'status-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('status-desc')}
                            className="flex items-center justify-between"
                         >
-                           Highest to Lowest
+                           {t('highestToLowest')}
                            {sort === 'status-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>

@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { useMembersFilterStore } from '@/store/members-filter-store';
 import { useState } from 'react';
 import { ArrowUpDown, CheckIcon, ChevronRight, ListFilter, Shield } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 type FilterType = 'role' | 'sort';
 
@@ -23,6 +24,10 @@ const ROLES: Array<'Guest' | 'Member' | 'Admin' | 'Application'> = [
 ];
 
 export function Filter() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [active, setActive] = useState<FilterType | null>(null);
 
@@ -34,7 +39,7 @@ export function Filter() {
          <PopoverTrigger asChild>
             <Button size="xs" variant="ghost" className="relative">
                <ListFilter className="size-4 mr-1" />
-               Filter
+               {tCommon('filter')}
                {getActiveFiltersCount() > 0 && (
                   <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] rounded-full size-4 flex items-center justify-center">
                      {getActiveFiltersCount()}
@@ -53,7 +58,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <Shield className="size-4 text-muted-foreground" />
-                              Status
+                              {tCommon('status')}
                            </span>
                            <div className="flex items-center">
                               {filters.role.length > 0 && (
@@ -70,7 +75,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <ArrowUpDown className="size-4 text-muted-foreground" />
-                              Sort by
+                              {t('sortBy')}
                            </span>
                            <ChevronRight className="size-4" />
                         </CommandItem>
@@ -83,7 +88,7 @@ export function Filter() {
                                  onSelect={() => clearFilters()}
                                  className="cursor-pointer"
                               >
-                                 Clear all filters
+                                 {tCommon('clearAllFilters')}
                               </CommandItem>
                            </CommandGroup>
                         </>
@@ -101,7 +106,7 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Status</span>
+                     <span className="ml-2 font-medium">{tCommon('status')}</span>
                   </div>
                   <CommandList>
                      <CommandGroup>
@@ -112,7 +117,7 @@ export function Filter() {
                               onSelect={() => toggleFilter('role', role)}
                               className="flex items-center justify-between"
                            >
-                              {role}
+                              {tCatalog(`role.${role}`)}
                               {filters.role.includes(role) && <CheckIcon size={16} />}
                            </CommandItem>
                         ))}
@@ -130,10 +135,10 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Sort by</span>
+                     <span className="ml-2 font-medium">{t('sortBy')}</span>
                   </div>
                   <CommandList>
-                     <CommandGroup heading="Name">
+                     <CommandGroup heading={tCommon('name')}>
                         <CommandItem
                            onSelect={() => setSort('name-asc')}
                            className="flex items-center justify-between"
@@ -148,36 +153,36 @@ export function Filter() {
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Joined">
+                     <CommandGroup heading={tCommon('joined')}>
                         <CommandItem
                            onSelect={() => setSort('joined-asc')}
                            className="flex items-center justify-between"
                         >
-                           Oldest to Newest
+                           {t('oldestToNewest')}
                            {sort === 'joined-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('joined-desc')}
                            className="flex items-center justify-between"
                         >
-                           Newest to Oldest
+                           {t('newestToOldest')}
                            {sort === 'joined-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Teams">
+                     <CommandGroup heading={tCommon('teams')}>
                         <CommandItem
                            onSelect={() => setSort('teams-asc')}
                            className="flex items-center justify-between"
                         >
-                           Lowest to Highest
+                           {t('lowestToHighest')}
                            {sort === 'teams-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('teams-desc')}
                            className="flex items-center justify-between"
                         >
-                           Highest to Lowest
+                           {t('highestToLowest')}
                            {sort === 'teams-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>

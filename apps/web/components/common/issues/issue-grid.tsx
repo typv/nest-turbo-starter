@@ -2,8 +2,6 @@
 
 import type { Issue } from '@/mock-data/issues';
 import { useDisplaySettingsStore } from '@/store/display-settings-store';
-import { format } from 'date-fns';
-import { formatTimeInStatus } from '@/lib/issue-time-labels';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -19,6 +17,8 @@ import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { IssueContextMenu } from './issue-context-menu';
 import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 export const IssueDragType = 'ISSUE';
 type IssueGridProps = {
@@ -32,6 +32,7 @@ type IssueGridProps = {
 
 // Custom DragLayer component to render the drag preview
 function IssueDragPreview({ issue }: { issue: Issue }) {
+   const { formatDate } = useFormatters();
    return (
       <div className="w-full p-3 bg-background rounded-md border border-border/50 overflow-hidden">
          <div className="flex items-center justify-between mb-2">
@@ -51,7 +52,7 @@ function IssueDragPreview({ issue }: { issue: Issue }) {
 
          <div className="flex items-center justify-between mt-auto pt-2">
             <span className="text-xs text-muted-foreground">
-               {format(new Date(issue.createdAt), 'MMM dd')}
+               {formatDate(new Date(issue.createdAt), 'MMM dd')}
             </span>
             <AssigneeUser user={issue.assignee} issueIdentifier={issue.identifier} />
          </div>
@@ -93,6 +94,10 @@ export function IssueGrid({
    onToggleSelection,
    onFocusIssue,
 }: IssueGridProps) {
+   const { formatTimeInStatus, formatDate } = useFormatters();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const ref = useRef<HTMLDivElement>(null);
    const { orgId } = useParams<{ orgId: string }>();
    const { displayProperties } = useDisplaySettingsStore();
@@ -140,7 +145,7 @@ export function IssueGrid({
                            type="button"
                            role="checkbox"
                            aria-checked={isSelected}
-                           aria-label={`Select ${issue.identifier}`}
+                           aria-label={t('selectIdentifier', { identifier: issue.identifier })}
                            disabled={selectionDisabled}
                            onMouseDown={(event) => {
                               event.preventDefault();
@@ -185,20 +190,20 @@ export function IssueGrid({
                      <ProjectBadge project={issue.project} />
                   )}
                   {displayProperties.timeInStatus && formatTimeInStatus(issue.statusChangedAt) && (
-                     <span className="text-xs text-muted-foreground" title="Time in status">
+                     <span className="text-xs text-muted-foreground" title={t('timeInStatus')}>
                         {formatTimeInStatus(issue.statusChangedAt)}
                      </span>
                   )}
                   {displayProperties.updated && issue.updatedAt && (
-                     <span className="text-xs text-muted-foreground" title="Updated">
-                        {format(new Date(issue.updatedAt), 'MMM dd')}
+                     <span className="text-xs text-muted-foreground" title={tCommon('updated')}>
+                        {formatDate(new Date(issue.updatedAt), 'MMM dd')}
                      </span>
                   )}
                </div>
                <div className="flex items-center justify-between mt-auto pt-2">
                   {displayProperties.created ? (
                      <span className="text-xs text-muted-foreground">
-                        {format(new Date(issue.createdAt), 'MMM dd')}
+                        {formatDate(new Date(issue.createdAt), 'MMM dd')}
                      </span>
                   ) : (
                      <span />

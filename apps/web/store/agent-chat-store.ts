@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { chatTitleFrom } from '@/lib/agent';
 import { sendAgentMessage } from '@/lib/api/agent';
+import { storeText } from '@/i18n/store-text';
 
 export interface AgentMessage {
    id: string;
@@ -45,10 +46,10 @@ export const useAgentChatStore = create<AgentChatState>((set, get) => ({
       let reply: string;
       try {
          const apiRes = await sendAgentMessage(input);
-         if (!apiRes?.reply) throw new Error('Agent returned an empty response');
+         if (!apiRes?.reply) throw new Error(storeText('agentEmptyResponse'));
          reply = apiRes.reply;
       } catch (err) {
-         reply = err instanceof Error ? err.message : 'Agent is unavailable';
+         reply = err instanceof Error ? err.message : storeText('agentUnavailable');
       }
       const assistantMessageId = uid('msg');
       const userMessage: AgentMessage = { id: uid('msg'), role: 'user', content: input };
@@ -73,7 +74,7 @@ export const useAgentChatStore = create<AgentChatState>((set, get) => ({
 
       const chat: AgentChat = {
          id: uid('chat'),
-         title: chatTitleFrom(input),
+         title: chatTitleFrom(input) || storeText('newChat'),
          messages: [userMessage, assistantMessage],
       };
       set({ chats: [chat, ...state.chats], activeChatId: chat.id });

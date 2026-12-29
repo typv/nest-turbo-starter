@@ -12,7 +12,7 @@ import {
    CommandList,
 } from '@/components/ui/command';
 import { useFilterStore } from '@/store/filter-store';
-import { issueFilterColumns } from './issue-filter-columns';
+import { issueFilterType } from './issue-filter-columns';
 import { useParams } from 'next/navigation';
 import { useIssueStatuses } from '@/hooks/queries/use-issue-statuses-query';
 import { workflowStatuses } from '@/lib/issue-statuses';
@@ -33,10 +33,16 @@ import {
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type FilterCategory = 'status' | 'assignee' | 'priority' | 'labels' | 'dates' | null;
 
 export function IssueFilterPopover() {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [activeCategory, setActiveCategory] = useState<FilterCategory>(null);
    const [search, setSearch] = useState('');
@@ -72,8 +78,7 @@ export function IssueFilterPopover() {
             };
             return updated;
          } else {
-            const columnType =
-               issueFilterColumns.find((column) => column.id === columnId)?.type ?? 'option';
+            const columnType = issueFilterType(columnId);
             return [
                ...prev,
                {
@@ -113,7 +118,7 @@ export function IssueFilterPopover() {
                )}
             >
                <ListFilter className="size-3.5 mr-1 text-muted-foreground" />
-               Filter
+               {tCommon('filter')}
                {activeCount > 0 && (
                   <span className="ml-1.5 px-1 py-0.2 bg-foreground text-background text-[10px] rounded-full font-semibold">
                      {activeCount}
@@ -137,7 +142,11 @@ export function IssueFilterPopover() {
                      </button>
                   ) : null}
                   <CommandInput
-                     placeholder={activeCategory ? `Search ${activeCategory}...` : 'Add Filter...'}
+                     placeholder={
+                        activeCategory
+                           ? t('searchActiveCategory', { activeCategory })
+                           : t('addFilter')
+                     }
                      value={search}
                      onValueChange={setSearch}
                      className="text-xs h-9"
@@ -147,14 +156,14 @@ export function IssueFilterPopover() {
                <CommandList className="max-h-72 p-1 text-xs">
                   {failedQuery && (
                      <QueryErrorState
-                        subject="issue filter options"
+                        subject={t('issueFilterOptions')}
                         error={failedQuery.error}
                         compact
                         onRetry={() => void failedQuery.refetch()}
                      />
                   )}
                   <CommandEmpty className="py-4 text-center text-xs text-muted-foreground">
-                     No results found
+                     {t('noResultsFound')}
                   </CommandEmpty>
 
                   {!activeCategory ? (
@@ -165,7 +174,7 @@ export function IssueFilterPopover() {
                         >
                            <span className="flex items-center gap-2">
                               <CircleDashed className="size-3.5 text-muted-foreground" />
-                              Status
+                              {tCommon('status')}
                            </span>
                            <ChevronRight className="size-3.5 text-muted-foreground/60" />
                         </CommandItem>
@@ -176,7 +185,7 @@ export function IssueFilterPopover() {
                         >
                            <span className="flex items-center gap-2">
                               <CircleUserRound className="size-3.5 text-muted-foreground" />
-                              Assignee
+                              {tCommon('assignee')}
                            </span>
                            <ChevronRight className="size-3.5 text-muted-foreground/60" />
                         </CommandItem>
@@ -187,7 +196,7 @@ export function IssueFilterPopover() {
                         >
                            <span className="flex items-center gap-2">
                               <Flag className="size-3.5 text-muted-foreground" />
-                              Priority
+                              {tCommon('priority')}
                            </span>
                            <ChevronRight className="size-3.5 text-muted-foreground/60" />
                         </CommandItem>
@@ -198,7 +207,7 @@ export function IssueFilterPopover() {
                         >
                            <span className="flex items-center gap-2">
                               <Tag className="size-3.5 text-muted-foreground" />
-                              Labels
+                              {tCommon('labels')}
                            </span>
                            <ChevronRight className="size-3.5 text-muted-foreground/60" />
                         </CommandItem>
@@ -209,7 +218,7 @@ export function IssueFilterPopover() {
                         >
                            <span className="flex items-center gap-2">
                               <Calendar className="size-3.5 text-muted-foreground" />
-                              Dates
+                              {tCommon('dates')}
                            </span>
                            <ChevronRight className="size-3.5 text-muted-foreground/60" />
                         </CommandItem>
@@ -218,7 +227,7 @@ export function IssueFilterPopover() {
 
                   {/* Sub-menu: Status */}
                   {activeCategory === 'status' && (
-                     <CommandGroup heading="Status">
+                     <CommandGroup heading={tCommon('status')}>
                         {status.map((item) => {
                            const active = isValueActive('status', item.id);
                            const Icon = item.icon;
@@ -241,14 +250,14 @@ export function IssueFilterPopover() {
 
                   {/* Sub-menu: Assignee */}
                   {activeCategory === 'assignee' && !usersQuery.isError && (
-                     <CommandGroup heading="Assignee">
+                     <CommandGroup heading={tCommon('assignee')}>
                         <CommandItem
                            onSelect={() => addOrToggleFilter('assignee', 'unassigned')}
                            className="flex items-center justify-between py-1.5 px-2 rounded-md cursor-pointer"
                         >
                            <span className="flex items-center gap-2">
                               <CircleUserRound className="size-4 text-muted-foreground" />
-                              Unassigned
+                              {tCommon('unassigned')}
                            </span>
                            {isValueActive('assignee', 'unassigned') && (
                               <CheckCircle2 className="size-3.5 text-indigo-500" />
@@ -278,7 +287,7 @@ export function IssueFilterPopover() {
 
                   {/* Sub-menu: Priority */}
                   {activeCategory === 'priority' && (
-                     <CommandGroup heading="Priority">
+                     <CommandGroup heading={tCommon('priority')}>
                         {priorities.map((item) => {
                            const active = isValueActive('priority', item.id);
                            const Icon = item.icon;
@@ -290,7 +299,7 @@ export function IssueFilterPopover() {
                               >
                                  <span className="flex items-center gap-2">
                                     <Icon />
-                                    {item.name}
+                                    {priorityLabel(item)}
                                  </span>
                                  {active && <CheckCircle2 className="size-3.5 text-indigo-500" />}
                               </CommandItem>
@@ -301,7 +310,7 @@ export function IssueFilterPopover() {
 
                   {/* Sub-menu: Labels */}
                   {activeCategory === 'labels' && !labelsQuery.isError && (
-                     <CommandGroup heading="Labels">
+                     <CommandGroup heading={tCommon('labels')}>
                         {liveLabels.map((item) => {
                            const active = isValueActive('labels', item.id);
                            return (
@@ -326,12 +335,12 @@ export function IssueFilterPopover() {
 
                   {/* Sub-menu: Dates */}
                   {activeCategory === 'dates' && (
-                     <CommandGroup heading="Due date">
+                     <CommandGroup heading={t('dueDate')}>
                         {[
-                           { id: 'overdue', label: 'Overdue' },
-                           { id: 'today', label: 'Due today' },
-                           { id: 'this-week', label: 'Due this week' },
-                           { id: 'next-week', label: 'Due next week' },
+                           { id: 'overdue', label: t('overdue') },
+                           { id: 'today', label: t('dueToday') },
+                           { id: 'this-week', label: t('dueThisWeek') },
+                           { id: 'next-week', label: t('dueNextWeek') },
                         ].map((d) => (
                            <CommandItem
                               key={d.id}

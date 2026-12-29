@@ -15,7 +15,6 @@ import {
    getInitiativeProjects,
    getRollupInitiativeProjects,
    indexProjects,
-   INITIATIVE_STATUS_META,
 } from '@/lib/initiative-utils';
 import { Initiative } from '@/services/initiatives.service';
 import type { Project } from '@/services/projects.service';
@@ -44,49 +43,40 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { AddProjectToInitiativePopover } from './add-project-to-initiative-popover';
 import { EditInitiativeDialog } from './edit-initiative-dialog';
 import { InitiativeProgressPanel } from './initiative-progress-panel';
 import { InitiativeHierarchySection } from './initiative-hierarchy-section';
 import { InitiativeStatusIcon } from './initiative-status-icon';
 import QueryErrorState from '@/components/common/query-error-state';
+import { parseISO } from 'date-fns';
 
 const TABS = ['overview', 'activity', 'projects'] as const;
 const UPDATE_REACTIONS = ['👍', '❤️', '🚀'];
 
-const formatTarget = (iso: string): string => {
-   const [, month, day] = iso.split('-').map(Number);
-   const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-   ];
-   return `${months[(month ?? 1) - 1]} ${day}`;
-};
-
 /* ------------------------------ projects table ---------------------------- */
 
-const GROUP_ORDER: { key: string; label: string; match: (project: Project) => boolean }[] = [
-   { key: 'in-progress', label: 'In Progress', match: (p) => p.status.category === 'started' },
-   { key: 'planned', label: 'Planned', match: (p) => p.status.category === 'unstarted' },
+const GROUP_ORDER: {
+   key: string;
+   labelKey: MessageKey<'projects'>;
+   match: (project: Project) => boolean;
+}[] = [
+   { key: 'in-progress', labelKey: 'inProgress', match: (p) => p.status.category === 'started' },
+   { key: 'planned', labelKey: 'planned', match: (p) => p.status.category === 'unstarted' },
    {
       key: 'backlog',
-      label: 'Backlog',
+      labelKey: 'backlog',
       match: (p) => p.status.category === 'backlog' || p.status.category === 'triage',
    },
-   { key: 'completed', label: 'Completed', match: (p) => p.status.category === 'completed' },
+   { key: 'completed', labelKey: 'completed', match: (p) => p.status.category === 'completed' },
 ];
 
 function ProjectsSection({ initiative }: { initiative: Initiative }) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: liveProjects = [] } = useProjects();
    const projectIndex = useMemo(() => indexProjects(liveProjects), [liveProjects]);
@@ -103,7 +93,7 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
    return (
       <section className="flex flex-col gap-2">
          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-medium">Projects</h2>
+            <h2 className="text-lg font-medium">{tCommon('projects')}</h2>
             <div className="flex items-center gap-2">
                <div className="flex items-center rounded-md border p-0.5">
                   <Button
@@ -111,14 +101,16 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
                      variant={showDescendantProjects ? 'secondary' : 'ghost'}
                      onClick={() => setShowDescendantProjects(true)}
                   >
-                     All projects ({initiative.rollupProjectCount})
+                     {t('allProjectsRollupProjectCount', {
+                        rollupProjectCount: initiative.rollupProjectCount,
+                     })}
                   </Button>
                   <Button
                      size="xs"
                      variant={!showDescendantProjects ? 'secondary' : 'ghost'}
                      onClick={() => setShowDescendantProjects(false)}
                   >
-                     Direct ({initiative.projectCount})
+                     {t('directProjectCount', { projectCount: initiative.projectCount })}
                   </Button>
                </div>
                <AddProjectToInitiativePopover
@@ -128,18 +120,18 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
             </div>
          </div>
          <div className="flex items-center gap-2 py-1.5 text-xs text-muted-foreground border-b">
-            <span className="flex-1">Name</span>
-            <span className="hidden sm:block w-16 shrink-0">Health</span>
-            <span className="hidden sm:block w-16 shrink-0">Priority</span>
-            <span className="hidden md:block w-12 shrink-0">Lead</span>
-            <span className="hidden md:block w-24 shrink-0">Target date</span>
-            <span className="w-16 shrink-0">Status</span>
+            <span className="flex-1">{tCommon('name')}</span>
+            <span className="hidden sm:block w-16 shrink-0">{tCommon('health')}</span>
+            <span className="hidden sm:block w-16 shrink-0">{tCommon('priority')}</span>
+            <span className="hidden md:block w-12 shrink-0">{t('leadColumn')}</span>
+            <span className="hidden md:block w-24 shrink-0">{t('targetDate')}</span>
+            <span className="w-16 shrink-0">{tCommon('status')}</span>
          </div>
          {groups.map((group) => (
             <div key={group.key} className="flex flex-col">
                <div className="flex items-center gap-2 py-1.5 text-xs text-muted-foreground">
                   <ChevronDown className="size-3" />
-                  {group.label}
+                  {t(group.labelKey)}
                   <span className="flex-1 border-b border-border/60" />
                </div>
                {group.projects.map((project) => (
@@ -175,7 +167,7 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
                         {project.targetDate ? (
                            <>
                               <CalendarRange className="size-3.5" />
-                              {formatTarget(project.targetDate)}
+                              {formatDate(parseISO(project.targetDate), 'MMM d')}
                            </>
                         ) : (
                            '—'
@@ -183,7 +175,7 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
                      </span>
                      {!initiative.projectIds.includes(project.id) && (
                         <span className="hidden sm:inline-flex rounded border px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                           Sub-initiative
+                           {t('subInitiative')}
                         </span>
                      )}
                      <span className="w-16 shrink-0 text-xs text-muted-foreground">
@@ -196,8 +188,8 @@ function ProjectsSection({ initiative }: { initiative: Initiative }) {
          {projects.length === 0 && (
             <p className="py-4 text-sm text-muted-foreground">
                {showDescendantProjects
-                  ? 'No projects are linked to this initiative or its sub-initiatives.'
-                  : 'No projects are linked directly to this initiative.'}
+                  ? t('noProjectsAreLinkedTo')
+                  : t('noProjectsAreLinkedDirectly')}
             </p>
          )}
       </section>
@@ -216,6 +208,12 @@ function PropertyRow({ label, children }: { label: string; children: React.React
 }
 
 function Overview({ initiative }: { initiative: Initiative }) {
+   const tCatalog = useTranslations('catalog');
+   const { priorityLabel } = useCatalogLabels();
+   const { formatNumericDate } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: liveProjects = [] } = useProjects();
    const projectIndex = useMemo(() => indexProjects(liveProjects), [liveProjects]);
@@ -309,23 +307,25 @@ function Overview({ initiative }: { initiative: Initiative }) {
                   <div className="flex items-start justify-between gap-3">
                      <h1 className="text-2xl font-semibold">{initiative.name}</h1>
                      <Button size="sm" variant="outline" onClick={() => setIsEditOpen(true)}>
-                        Edit initiative
+                        {tCommon('editInitiative')}
                      </Button>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                     {initiative.description ?? 'Add a short summary…'}
+                     {initiative.description ?? t('addAShortSummary')}
                   </p>
                </div>
 
                <div className="flex items-center gap-3 flex-wrap text-sm">
-                  <span className="text-muted-foreground text-xs w-24">Properties</span>
+                  <span className="text-muted-foreground text-xs w-24">
+                     {tCommon('properties')}
+                  </span>
                   <span className="inline-flex items-center gap-1.5">
                      <InitiativeStatusIcon status={initiative.status} />
-                     {INITIATIVE_STATUS_META[initiative.status].label}
+                     {tCatalog(`initiativeStatus.${initiative.status}`)}
                   </span>
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                      {renderPriorityIcon(initiative.priority?.id, 'size-4')}
-                     {initiative.priority.name}
+                     {priorityLabel(initiative.priority)}
                   </span>
                   {initiative.owner ? (
                      <span className="inline-flex items-center gap-1.5">
@@ -342,7 +342,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                      </span>
                   ) : (
                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                        <UserRound className="size-4" /> Owner
+                        <UserRound className="size-4" /> {tCommon('owner')}
                      </span>
                   )}
                   {initiative.target && (
@@ -354,7 +354,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                </div>
 
                <div className="flex items-center gap-3 text-sm">
-                  <span className="text-muted-foreground text-xs w-24">Resources</span>
+                  <span className="text-muted-foreground text-xs w-24">{tCommon('resources')}</span>
                   {initiative.resources?.length ? (
                      <div className="flex flex-wrap gap-2">
                         {initiative.resources.map((resource) => (
@@ -370,7 +370,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                         ))}
                      </div>
                   ) : (
-                     <span className="text-muted-foreground">No resources</span>
+                     <span className="text-muted-foreground">{t('noResources')}</span>
                   )}
                </div>
 
@@ -382,7 +382,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                         autoFocus
                         value={updateText}
                         onChange={(event) => setUpdateText(event.target.value)}
-                        placeholder="Share an initiative update..."
+                        placeholder={t('shareAnInitiativeUpdate')}
                      />
                      <div className="flex items-center justify-between gap-2">
                         <select
@@ -392,10 +392,10 @@ function Overview({ initiative }: { initiative: Initiative }) {
                            }
                            className="h-8 rounded-md border bg-background px-2 text-xs"
                         >
-                           <option value="on-track">On track</option>
-                           <option value="at-risk">At risk</option>
-                           <option value="off-track">Off track</option>
-                           <option value="no-update">No update</option>
+                           <option value="on-track">{t('onTrack')}</option>
+                           <option value="at-risk">{t('atRisk')}</option>
+                           <option value="off-track">{t('offTrack')}</option>
+                           <option value="no-update">{t('noUpdate')}</option>
                         </select>
                         <div className="flex gap-2">
                            <Button
@@ -403,14 +403,14 @@ function Overview({ initiative }: { initiative: Initiative }) {
                               size="sm"
                               onClick={() => setIsUpdateEditorOpen(false)}
                            >
-                              Cancel
+                              {tCommon('cancel')}
                            </Button>
                            <Button
                               size="sm"
                               disabled={postUpdate.isPending || !updateText.trim()}
                               onClick={submitUpdate}
                            >
-                              {postUpdate.isPending ? 'Posting...' : 'Post update'}
+                              {postUpdate.isPending ? t('posting') : t('postUpdate')}
                            </Button>
                         </div>
                      </div>
@@ -421,21 +421,22 @@ function Overview({ initiative }: { initiative: Initiative }) {
                      className="flex items-center justify-center gap-2 rounded-lg border py-4 text-sm text-muted-foreground hover:bg-accent/40 transition-colors"
                   >
                      <FilePenLine className="size-4" />
-                     Write initiative update
+                     {t('writeInitiativeUpdate')}
                   </button>
                )}
 
                {initiative.updates?.length ? (
                   <div className="space-y-2">
-                     <h2 className="text-sm font-medium">Recent updates</h2>
+                     <h2 className="text-sm font-medium">{t('recentUpdates')}</h2>
                      {initiative.updates.slice(0, 3).map((update) => (
                         <div key={update.id} className="rounded-lg border p-3 text-sm">
                            <div className="flex items-center justify-between text-xs text-muted-foreground">
                               <span>
-                                 {update.author?.name ?? 'Member'} · {update.health}
+                                 {update.author?.name ?? t('member')} ·{' '}
+                                 {tCatalog(`updateHealth.${update.health}`)}
                               </span>
                               <div className="flex items-center gap-2">
-                                 <span>{new Date(update.createdAt).toLocaleDateString()}</span>
+                                 <span>{formatNumericDate(new Date(update.createdAt))}</span>
                                  {currentUser?.id === (update.authorId ?? update.author?.id) && (
                                     <DropdownMenu>
                                        <DropdownMenuTrigger asChild>
@@ -443,20 +444,20 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                              variant="ghost"
                                              size="icon"
                                              className="size-7"
-                                             aria-label="Initiative update actions"
+                                             aria-label={t('initiativeUpdateActions')}
                                           >
                                              <Ellipsis className="size-3.5" />
                                           </Button>
                                        </DropdownMenuTrigger>
                                        <DropdownMenuContent align="end">
                                           <DropdownMenuItem onClick={() => beginEditUpdate(update)}>
-                                             Edit update
+                                             {t('editUpdate')}
                                           </DropdownMenuItem>
                                           <DropdownMenuItem
                                              className="text-destructive"
                                              onClick={() => {
                                                 if (
-                                                   window.confirm('Delete this initiative update?')
+                                                   window.confirm(t('deleteThisInitiativeUpdate'))
                                                 ) {
                                                    deleteInitiativeUpdate.mutate({
                                                       initiativeId: initiative.id,
@@ -465,7 +466,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                                 }
                                              }}
                                           >
-                                             Delete update
+                                             {t('deleteUpdate')}
                                           </DropdownMenuItem>
                                        </DropdownMenuContent>
                                     </DropdownMenu>
@@ -489,10 +490,10 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                        }
                                        className="h-8 rounded-md border bg-background px-2 text-xs"
                                     >
-                                       <option value="on-track">On track</option>
-                                       <option value="at-risk">At risk</option>
-                                       <option value="off-track">Off track</option>
-                                       <option value="no-update">No update</option>
+                                       <option value="on-track">{t('onTrack')}</option>
+                                       <option value="at-risk">{t('atRisk')}</option>
+                                       <option value="off-track">{t('offTrack')}</option>
+                                       <option value="no-update">{t('noUpdate')}</option>
                                     </select>
                                     <div className="flex gap-2">
                                        <Button
@@ -500,7 +501,7 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                           size="sm"
                                           onClick={() => setEditingUpdateId(null)}
                                        >
-                                          Cancel
+                                          {tCommon('cancel')}
                                        </Button>
                                        <Button
                                           size="sm"
@@ -510,7 +511,9 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                           }
                                           onClick={() => saveEditedUpdate(update.id)}
                                        >
-                                          {updateInitiativeUpdate.isPending ? 'Saving...' : 'Save'}
+                                          {updateInitiativeUpdate.isPending
+                                             ? tCommon('saving')
+                                             : tCommon('save')}
                                        </Button>
                                     </div>
                                  </div>
@@ -546,7 +549,11 @@ function Overview({ initiative }: { initiative: Initiative }) {
                                           !currentUser?.id
                                        }
                                        className={`rounded-full border px-2 py-0.5 text-xs transition-colors ${reacted ? 'border-primary bg-primary/10' : 'hover:bg-accent'}`}
-                                       aria-label={`${reacted ? 'Remove' : 'Add'} ${emoji} reaction`}
+                                       aria-label={
+                                          reacted
+                                             ? t('removeReaction', { emoji })
+                                             : t('addReaction', { emoji })
+                                       }
                                     >
                                        {emoji} {reaction?.count ? reaction.count : ''}
                                     </button>
@@ -559,9 +566,9 @@ function Overview({ initiative }: { initiative: Initiative }) {
                ) : null}
 
                <div className="flex flex-col gap-2">
-                  <h2 className="text-sm font-medium">Description</h2>
+                  <h2 className="text-sm font-medium">{tCommon('description')}</h2>
                   <p className="text-sm text-muted-foreground">
-                     {initiative.description ?? 'Add description…'}
+                     {initiative.description ?? t('addDescription')}
                   </p>
                </div>
 
@@ -576,20 +583,20 @@ function Overview({ initiative }: { initiative: Initiative }) {
 
          <aside className="hidden lg:flex flex-col w-80 shrink-0 border-l h-full overflow-y-auto p-5 gap-6 bg-container">
             <div className="flex flex-col gap-3">
-               <span className="text-sm font-medium">Properties</span>
-               <PropertyRow label="Status">
+               <span className="text-sm font-medium">{tCommon('properties')}</span>
+               <PropertyRow label={tCommon('status')}>
                   <span className="inline-flex items-center gap-1.5">
                      <InitiativeStatusIcon status={initiative.status} />
-                     {INITIATIVE_STATUS_META[initiative.status].label}
+                     {tCatalog(`initiativeStatus.${initiative.status}`)}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Priority">
+               <PropertyRow label={tCommon('priority')}>
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                      {renderPriorityIcon(initiative.priority?.id, 'size-4')}
-                     {initiative.priority.name}
+                     {priorityLabel(initiative.priority)}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Owner">
+               <PropertyRow label={tCommon('owner')}>
                   {initiative.owner ? (
                      <span className="inline-flex items-center gap-1.5">
                         <Avatar className="size-4">
@@ -605,17 +612,17 @@ function Overview({ initiative }: { initiative: Initiative }) {
                      </span>
                   ) : (
                      <span className="text-muted-foreground inline-flex items-center gap-1.5">
-                        <UserRound className="size-4" /> Add owner
+                        <UserRound className="size-4" /> {t('addOwner')}
                      </span>
                   )}
                </PropertyRow>
-               <PropertyRow label="Target date">
+               <PropertyRow label={t('targetDate')}>
                   <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                      <CalendarRange className="size-4" />
-                     {initiative.target ?? 'Add target date'}
+                     {initiative.target ?? t('addTargetDate')}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Labels">
+               <PropertyRow label={tCommon('labels')}>
                   {initiative.labels?.length ? (
                      <div className="flex flex-wrap gap-1.5">
                         {initiative.labels.map((label) => (
@@ -633,13 +640,13 @@ function Overview({ initiative }: { initiative: Initiative }) {
                      </div>
                   ) : (
                      <span className="text-muted-foreground inline-flex items-center gap-1.5">
-                        <Tag className="size-4" /> No labels
+                        <Tag className="size-4" /> {t('noLabels')}
                      </span>
                   )}
                </PropertyRow>
-               <PropertyRow label="Projects">
+               <PropertyRow label={tCommon('projects')}>
                   <span className="text-muted-foreground text-xs">
-                     {completed} / {total} completed
+                     {t('completedTotalCompleted', { completed, total })}
                   </span>
                </PropertyRow>
             </div>
@@ -648,23 +655,26 @@ function Overview({ initiative }: { initiative: Initiative }) {
 
             <div className="flex flex-col gap-3">
                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium">Activity</span>
+                  <span className="text-sm font-medium">{tCommon('activity')}</span>
                   <Link
                      href={`/${orgId}/initiative/${initiative.id}?tab=activity`}
                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
-                     See all
+                     {t('seeAll')}
                   </Link>
                </div>
                <div className="flex flex-col gap-2 text-xs text-muted-foreground">
                   {initiative.activity?.slice(0, 3).map((event) => (
                      <span key={event.id} className="flex items-start gap-2">
                         <FileText className="size-3.5 mt-px shrink-0" />
-                        {event.actor?.name ?? 'Unknown member'} {event.event} this initiative ·{' '}
-                        {new Date(event.createdAt).toLocaleDateString()}
+                        {t('actorEventThisInitiative', {
+                           actor: event.actor?.name ?? tCommon('unknownMember'),
+                           event: event.event,
+                        })}{' '}
+                        · {formatNumericDate(new Date(event.createdAt))}
                      </span>
                   ))}
-                  {!initiative.activity?.length && <span>No activity yet.</span>}
+                  {!initiative.activity?.length && <span>{tCommon('noActivityYet')}</span>}
                </div>
             </div>
          </aside>
@@ -675,9 +685,13 @@ function Overview({ initiative }: { initiative: Initiative }) {
 /* ------------------------------- activity tab ----------------------------- */
 
 function Activity({ initiative }: { initiative: Initiative }) {
+   const t = useTranslations('projects');
+   const { formatNumericDate } = useFormatters();
+   const tCommon = useTranslations('common');
+
    return (
       <div className="max-w-2xl mx-auto px-8 py-10 flex flex-col gap-4 w-full">
-         <h2 className="text-lg font-medium">Activity</h2>
+         <h2 className="text-lg font-medium">{tCommon('activity')}</h2>
          <div className="flex flex-col">
             {initiative.activity?.length ? (
                initiative.activity.map((event) => (
@@ -687,15 +701,18 @@ function Activity({ initiative }: { initiative: Initiative }) {
                   >
                      <FileText className="size-4 text-muted-foreground shrink-0" />
                      <span className="flex-1">
-                        {event.actor?.name ?? 'Unknown member'} {event.event} this initiative
+                        {t('actorEventThisInitiative', {
+                           actor: event.actor?.name ?? tCommon('unknownMember'),
+                           event: event.event,
+                        })}
                      </span>
                      <span className="text-xs text-muted-foreground">
-                        {new Date(event.createdAt).toLocaleDateString()}
+                        {formatNumericDate(new Date(event.createdAt))}
                      </span>
                   </div>
                ))
             ) : (
-               <p className="py-4 text-sm text-muted-foreground">No activity yet.</p>
+               <p className="py-4 text-sm text-muted-foreground">{tCommon('noActivityYet')}</p>
             )}
          </div>
       </div>
@@ -704,6 +721,9 @@ function Activity({ initiative }: { initiative: Initiative }) {
 
 import { useInitiative } from '@/hooks/queries/use-initiatives-query';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
+import { useFormatters } from '@/i18n/use-formatters';
+import type { MessageKey } from '@/i18n/types';
 
 function InitiativeSkeleton() {
    return (
@@ -733,6 +753,9 @@ function InitiativeSkeleton() {
 
 /** Initiative detail page: Overview / Activity / Projects tabs. */
 export default function InitiativeDetails({ initiativeId }: { initiativeId: string }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+
    const [tab] = useQueryState('tab', parseAsStringLiteral(TABS).withDefault('overview'));
    const {
       data: fetchedInitiative,
@@ -770,7 +793,7 @@ export default function InitiativeDetails({ initiativeId }: { initiativeId: stri
    if (isInitiativeError) {
       return (
          <QueryErrorState
-            subject="initiative"
+            subject={tCatalog('subject.initiative')}
             error={initiativeError}
             onRetry={refetchInitiative}
          />
@@ -780,7 +803,7 @@ export default function InitiativeDetails({ initiativeId }: { initiativeId: stri
    if (isProjectsError) {
       return (
          <QueryErrorState
-            subject="initiative projects"
+            subject={tCatalog('subject.initiativeProjects')}
             error={projectsError}
             onRetry={refetchProjects}
          />
@@ -790,15 +813,13 @@ export default function InitiativeDetails({ initiativeId }: { initiativeId: stri
    if (!initiative) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Initiative not found</p>
-            <p className="text-xs text-muted-foreground">
-               This initiative does not exist or has been removed.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('initiativeNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisInitiativeDoesNotExist')}</p>
             <Link
                href={`/${orgId ?? ''}/initiatives`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to initiatives
+               {t('backToInitiatives')}
             </Link>
          </div>
       );

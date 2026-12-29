@@ -23,10 +23,12 @@ import {
 } from '@/components/ui/select';
 import { useCreateCost, useUpdateCost } from '@/hooks/queries/use-costs-query';
 import { useProjects } from '@/hooks/queries/use-projects-query';
-import { COST_KIND_LABELS, formatMonth, parseAmount, SHARED_COSTS } from '@/lib/cost-report';
+import { COST_KINDS, parseAmount, SHARED_COSTS } from '@/lib/cost-report';
 import type { CostItem, CostKind } from '@/services/costs.service';
 import { AmountFields, EMPTY_AMOUNT } from './amount-fields';
 import { MonthSelect } from './month-select';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 interface CostFormDialogProps {
    workspaceId: string;
@@ -51,6 +53,11 @@ export function CostFormDialog({
    isStopping = false,
    onClose,
 }: CostFormDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const { formatMonth } = useCostFormatters();
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { data: projects = [] } = useProjects(undefined, workspaceId);
    const create = useCreateCost();
    const update = useUpdateCost();
@@ -97,35 +104,33 @@ export function CostFormDialog({
             <form onSubmit={handleSubmit} className="space-y-4">
                <DialogHeader>
                   <DialogTitle>
-                     {item ? (isStopping ? 'End cost' : 'Edit cost') : 'Add cost'}
+                     {item ? (isStopping ? t('endCost') : t('editCost')) : t('addCost')}
                   </DialogTitle>
                   <DialogDescription>
-                     {item
-                        ? 'Months up to the last month keep their amounts.'
-                        : 'A monthly cost is counted every month until you end it.'}
+                     {item ? t('monthsUpToTheLast') : t('aMonthlyCostIsCounted')}
                   </DialogDescription>
                </DialogHeader>
                <div className="space-y-2">
-                  <Label htmlFor="cost-name">Name</Label>
+                  <Label htmlFor="cost-name">{tCommon('name')}</Label>
                   <Input
                      id="cost-name"
                      value={name}
                      onChange={(event) => setName(event.target.value)}
-                     placeholder="VPS, domain, AWS"
+                     placeholder={t('vpsDomainAws')}
                      maxLength={255}
                      disabled={isPending}
                   />
                </div>
                <div className="space-y-2">
-                  <Label htmlFor="cost-project">Project</Label>
+                  <Label htmlFor="cost-project">{tCommon('project')}</Label>
                   <Select value={owner} onValueChange={setOwner} disabled={isPending}>
                      <SelectTrigger id="cost-project">
-                        <SelectValue placeholder="Select a project" />
+                        <SelectValue placeholder={t('selectAProject')} />
                      </SelectTrigger>
                      <SelectContent>
                         {canManageShared && (
                            <SelectItem value={SHARED_COSTS}>
-                              Shared cost (visible to owners and admins only)
+                              {t('sharedCostVisibleToOwners')}
                            </SelectItem>
                         )}
                         {projects.map((project) => (
@@ -139,7 +144,7 @@ export function CostFormDialog({
                {!item && (
                   <>
                      <div className="space-y-2">
-                        <Label htmlFor="cost-kind">Type</Label>
+                        <Label htmlFor="cost-kind">{t('type')}</Label>
                         <Select
                            value={kind}
                            onValueChange={(value) => setKind(value as CostKind)}
@@ -149,7 +154,10 @@ export function CostFormDialog({
                               <SelectValue />
                            </SelectTrigger>
                            <SelectContent>
-                              {Object.entries(COST_KIND_LABELS).map(([value, label]) => (
+                              {COST_KINDS.map((kind) => ({
+                                 value: kind,
+                                 label: tCatalog(`costKind.${kind}`),
+                              })).map(({ value, label }) => (
                                  <SelectItem key={value} value={value}>
                                     {label}
                                  </SelectItem>
@@ -160,11 +168,11 @@ export function CostFormDialog({
                      <AmountFields draft={draft} onChange={setDraft} disabled={isPending} />
                      <div className="space-y-2">
                         <Label htmlFor="cost-month">
-                           {isMonthly ? 'First month' : 'Month paid'}
+                           {isMonthly ? t('firstMonth') : t('monthPaid')}
                         </Label>
                         <MonthSelect
                            id="cost-month"
-                           label={isMonthly ? 'First month' : 'Month paid'}
+                           label={isMonthly ? t('firstMonth') : t('monthPaid')}
                            value={month}
                            onChange={setMonth}
                            disabled={isPending}
@@ -181,13 +189,13 @@ export function CostFormDialog({
                            onCheckedChange={(checked) => setHasEnd(checked === true)}
                            disabled={isPending}
                         />
-                        <Label htmlFor="cost-has-end">Has a last month</Label>
+                        <Label htmlFor="cost-has-end">{t('hasALastMonth')}</Label>
                      </div>
                      {hasEnd && (
                         <>
                            <MonthSelect
                               id="cost-end-month"
-                              label="Last month"
+                              label={t('lastMonth')}
                               value={endMonth}
                               onChange={setEndMonth}
                               disabled={isPending}
@@ -200,8 +208,10 @@ export function CostFormDialog({
                               }
                            >
                               {endsTooEarly
-                                 ? `Cannot be before the first month, ${formatMonth(month)}.`
-                                 : `Counted through ${formatMonth(endMonth)}, then it stops.`}
+                                 ? t('cannotBeBeforeTheFirst', { month: formatMonth(month) })
+                                 : t('countedThroughEndMonthThen', {
+                                      endMonth: formatMonth(endMonth),
+                                   })}
                            </p>
                         </>
                      )}
@@ -209,11 +219,11 @@ export function CostFormDialog({
                )}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button type="submit" disabled={!canSubmit}>
                      {isPending && <Loader2 className="size-3.5 animate-spin" />}
-                     Save
+                     {tCommon('save')}
                   </Button>
                </DialogFooter>
             </form>

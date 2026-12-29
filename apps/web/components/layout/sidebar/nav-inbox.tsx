@@ -19,10 +19,12 @@ import { useParams, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { FolderKanban, Inbox, LucideIcon } from 'lucide-react';
 import { ROUTES } from '@/constants/routes';
+import type { MessageKey } from '@/i18n/types';
+import { useTranslations } from 'use-intl';
 
 interface PersonalNavItem {
    key: SidebarItemKey;
-   name: string;
+   nameKey: MessageKey<'layout'>;
    icon: LucideIcon;
    getUrl: (orgId: string) => string;
 }
@@ -30,19 +32,20 @@ interface PersonalNavItem {
 const PERSONAL_NAV: PersonalNavItem[] = [
    {
       key: 'inbox',
-      name: 'Inbox',
+      nameKey: 'inbox',
       icon: Inbox,
       getUrl: (orgId) => ROUTES.WORKSPACE.INBOX(orgId),
    },
    {
       key: 'my-issues',
-      name: 'My issues',
+      nameKey: 'myIssues',
       icon: FolderKanban,
       getUrl: (orgId) => ROUTES.WORKSPACE.MY_ISSUES(orgId),
    },
 ];
 
 export function NavInbox() {
+   const t = useTranslations('layout');
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
    const { visibility, badgeStyle, order } = useSidebarPrefsStore();
@@ -75,7 +78,7 @@ export function NavInbox() {
                   <SidebarMenuButton asChild isActive={pathname === item.getUrl(orgId)}>
                      <Link href={item.getUrl(orgId)}>
                         <item.icon />
-                        <span>{item.name}</span>
+                        <span>{t(item.nameKey)}</span>
                      </Link>
                   </SidebarMenuButton>
                   {mounted && item.key === 'inbox' && unread > 0 && (

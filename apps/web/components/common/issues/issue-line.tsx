@@ -3,8 +3,6 @@
 import type { Issue } from '@/mock-data/issues';
 import { useCycles } from '@/hooks/queries/use-cycles-query';
 import { useDisplaySettingsStore } from '@/store/display-settings-store';
-import { format } from 'date-fns';
-import { formatTimeInStatus } from '@/lib/issue-time-labels';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { AssigneeUser } from './assignee-user';
@@ -18,6 +16,8 @@ import { cn } from '@/lib/utils';
 
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import { IssueContextMenu } from './issue-context-menu';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface IssueLineProps {
    issue: Issue;
@@ -38,6 +38,10 @@ export function IssueLine({
    onToggleSelection,
    onFocusIssue,
 }: IssueLineProps) {
+   const { formatDate, formatTimeInStatus } = useFormatters();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { displayProperties } = useDisplaySettingsStore();
    const { data: cycles = [] } = useCycles(issue.teamId, { requireTeamId: true });
@@ -65,7 +69,7 @@ export function IssueLine({
                      type="button"
                      role="checkbox"
                      aria-checked={isSelected}
-                     aria-label={`Select ${issue.identifier}`}
+                     aria-label={t('selectIdentifier', { identifier: issue.identifier })}
                      disabled={selectionDisabled}
                      onMouseDown={(event) => event.stopPropagation()}
                      onClick={(event) => {
@@ -119,13 +123,16 @@ export function IssueLine({
                   )}
                   {displayProperties.dueDate && issue.dueDate && (
                      <span className="text-xs text-orange-400 shrink-0 hidden sm:inline-block">
-                        Due {format(new Date(issue.dueDate), 'MMM dd')}
+                        {t('due', { value: formatDate(new Date(issue.dueDate), 'MMM dd') })}
                      </span>
                   )}
                   {displayProperties.timeInStatus && formatTimeInStatus(issue.statusChangedAt) && (
                      <span
                         className="text-xs text-muted-foreground shrink-0 hidden sm:inline-block"
-                        title={`In ${issue.status.name} for ${formatTimeInStatus(issue.statusChangedAt)}`}
+                        title={t('inNameForStatusChanged', {
+                           name: issue.status.name,
+                           statusChangedAt: formatTimeInStatus(issue.statusChangedAt) ?? '',
+                        })}
                      >
                         {formatTimeInStatus(issue.statusChangedAt)}
                      </span>
@@ -133,14 +140,14 @@ export function IssueLine({
                   {displayProperties.updated && issue.updatedAt && (
                      <span
                         className="text-xs text-muted-foreground shrink-0 hidden sm:inline-block"
-                        title="Updated"
+                        title={tCommon('updated')}
                      >
-                        {format(new Date(issue.updatedAt), 'MMM dd')}
+                        {formatDate(new Date(issue.updatedAt), 'MMM dd')}
                      </span>
                   )}
                   {displayProperties.created && (
                      <span className="text-xs text-muted-foreground shrink-0 hidden sm:inline-block">
-                        {format(new Date(issue.createdAt), 'MMM dd')}
+                        {formatDate(new Date(issue.createdAt), 'MMM dd')}
                      </span>
                   )}
                   {displayProperties.assignee && (

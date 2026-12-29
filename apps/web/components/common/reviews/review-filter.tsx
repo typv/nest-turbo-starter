@@ -15,14 +15,19 @@ import { useReviewsFilterStore } from '@/store/reviews-filter-store';
 import { ReviewStatus } from '@/types/review';
 import { Check, ChevronRight, GitPullRequest, ListFilter } from 'lucide-react';
 import { PrIcon } from './review-shared';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const STATUS_OPTIONS: { id: ReviewStatus; label: string }[] = [
-   { id: 'open', label: 'Open' },
-   { id: 'merged', label: 'Merged' },
-   { id: 'closed', label: 'Closed' },
+const STATUS_OPTIONS: { id: ReviewStatus; labelKey: MessageKey<'workspace'> }[] = [
+   { id: 'open', labelKey: 'open' },
+   { id: 'merged', labelKey: 'merged' },
+   { id: 'closed', labelKey: 'closed' },
 ];
 
 export function ReviewFilter() {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = React.useState(false);
    const [activeSection, setActiveSection] = React.useState<'status' | 'author' | null>(null);
    const { statuses, toggleStatus, clearFilters, getActiveCount } = useReviewsFilterStore();
@@ -48,14 +53,14 @@ export function ReviewFilter() {
          </PopoverTrigger>
          <PopoverContent align="end" className="w-56 p-0">
             <Command>
-               <CommandInput placeholder={activeSection ? 'Filter...' : 'Add filter...'} />
+               <CommandInput placeholder={activeSection ? t('filter') : t('addFilter')} />
                <CommandList>
-                  <CommandEmpty>No results.</CommandEmpty>
+                  <CommandEmpty>{t('noResults')}</CommandEmpty>
                   {!activeSection && (
                      <CommandGroup>
                         <CommandItem onSelect={() => setActiveSection('status')}>
                            <GitPullRequest className="size-4 text-muted-foreground" />
-                           Status
+                           {tCommon('status')}
                            <ChevronRight className="ml-auto size-3.5 text-muted-foreground" />
                         </CommandItem>
                         {count > 0 && (
@@ -63,7 +68,7 @@ export function ReviewFilter() {
                               onSelect={() => clearFilters()}
                               className="text-destructive font-medium"
                            >
-                              Clear all filters
+                              {tCommon('clearAllFilters')}
                            </CommandItem>
                         )}
                      </CommandGroup>
@@ -74,7 +79,7 @@ export function ReviewFilter() {
                         {STATUS_OPTIONS.map((opt) => (
                            <CommandItem key={opt.id} onSelect={() => toggleStatus(opt.id)}>
                               <PrIcon status={opt.id} />
-                              <span>{opt.label}</span>
+                              <span>{t(opt.labelKey)}</span>
                               {statuses.includes(opt.id) && <Check className="ml-auto size-3.5" />}
                            </CommandItem>
                         ))}

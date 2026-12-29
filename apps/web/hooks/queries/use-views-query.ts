@@ -4,6 +4,7 @@ import { viewKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export type { View, CustomView };
 
@@ -38,21 +39,25 @@ export function useView(id: string, enabled = true) {
 }
 
 export function useCreateView() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: CreateViewPayload) => viewsService.createView(payload),
       onSuccess: (newView) => {
          queryClient.invalidateQueries({ queryKey: viewKeys.lists() });
-         toast.success(`View "${newView.name}" created`);
+         toast.success(t('viewNameCreated', { name: newView.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create view');
+         toast.error(error.message || t('failedToCreateView'));
       },
    });
 }
 
 export function useUpdateView() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -61,15 +66,17 @@ export function useUpdateView() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: viewKeys.lists() });
          queryClient.invalidateQueries({ queryKey: viewKeys.detail(updated.id) });
-         toast.success('View updated');
+         toast.success(t('viewUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update view');
+         toast.error(error.message || t('failedToUpdateView'));
       },
    });
 }
 
 export function useDeleteView() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -77,10 +84,10 @@ export function useDeleteView() {
       onSuccess: (_, id) => {
          queryClient.invalidateQueries({ queryKey: viewKeys.lists() });
          queryClient.removeQueries({ queryKey: viewKeys.detail(id) });
-         toast.success('View deleted');
+         toast.success(t('viewDeleted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete view');
+         toast.error(error.message || t('failedToDeleteView'));
       },
    });
 }

@@ -20,20 +20,17 @@ import {
    SelectValue,
 } from '@/components/ui/select';
 import { useRemoveCostPrice, useSetCostPrice } from '@/hooks/queries/use-costs-query';
-import {
-   formatMonth,
-   formatOriginal,
-   formatVnd,
-   nextPriceMonth,
-   parseAmount,
-   priceInEffect,
-   toVnd,
-} from '@/lib/cost-report';
+import { nextPriceMonth, parseAmount, priceInEffect, toVnd } from '@/lib/cost-report';
 import type { CostItem, CostPriceScope } from '@/services/costs.service';
 import { AmountFields, toAmountDraft } from './amount-fields';
 import { MonthSelect } from './month-select';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean }) {
+   const { formatMonth, formatVnd, formatOriginal } = useCostFormatters();
+   const t = useTranslations('workspace');
+
    const removePrice = useRemoveCostPrice();
    /** Without its first price, a cost must not start after its last month. */
    const canRemove = (index: number) => {
@@ -42,11 +39,13 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
    };
    return (
       <div className="space-y-2">
-         <h3 className="text-sm font-medium">Price history</h3>
+         <h3 className="text-sm font-medium">{t('priceHistory')}</h3>
          <ul className="max-h-40 divide-y overflow-y-auto rounded-md border text-sm">
             {item.prices.map((price, index) => (
                <li key={price.month} className="flex items-center gap-2 px-3 py-1.5">
-                  <span className="text-muted-foreground">From {formatMonth(price.month)}</span>
+                  <span className="text-muted-foreground">
+                     {t('fromMonth', { month: formatMonth(price.month) })}
+                  </span>
                   <span className="ml-auto text-right tabular-nums">
                      {formatVnd(toVnd(price))}
                      {price.currency === 'USD' && (
@@ -58,7 +57,7 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
                      variant="ghost"
                      size="icon"
                      className="size-7 text-muted-foreground hover:text-destructive"
-                     aria-label={`Remove price from ${formatMonth(price.month)}`}
+                     aria-label={t('removePriceFromMonth', { month: formatMonth(price.month) })}
                      disabled={disabled || removePrice.isPending || !canRemove(index)}
                      onClick={() => removePrice.mutate({ id: item.id, month: price.month })}
                   >
@@ -79,6 +78,10 @@ interface CostPriceDialogProps {
 
 /** Mounted only while open, so its fields always start from the initial values. */
 export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialogProps) {
+   const { formatMonth } = useCostFormatters();
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const isMonthly = item.kind === 'monthly';
    const setPrice = useSetCostPrice();
    const initialMonth = !isMonthly
@@ -97,16 +100,16 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
    const isAfterEnd = isMonthly && item.endMonth !== null && month > item.endMonth;
    const isSingleBeforeStart = isMonthly && scope === 'month' && month < item.startMonth;
    const problem = isAfterEnd
-      ? `This cost ended after ${formatMonth(item.endMonth!)}.`
+      ? t('thisCostEndedAfterEnd', { endMonth: formatMonth(item.endMonth!) })
       : isSingleBeforeStart
-        ? `This cost starts in ${formatMonth(item.startMonth)}. Choose “From this month on” to start it earlier.`
+        ? t('thisCostStartsInStart', { startMonth: formatMonth(item.startMonth) })
         : null;
    const hint =
       scope === 'month'
-         ? 'The current price applies again from the next month.'
+         ? t('theCurrentPriceAppliesAgain')
          : next
-           ? `Applies until ${formatMonth(next)}, which already has its own price.`
-           : 'Earlier months stay the same.';
+           ? t('appliesUntilNextWhichAlready', { next: formatMonth(next) })
+           : t('earlierMonthsStayTheSame');
 
    const handleSubmit = (event: FormEvent) => {
       event.preventDefault();
@@ -119,14 +122,16 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
          <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-md">
             <form onSubmit={handleSubmit} className="space-y-4">
                <DialogHeader>
-                  <DialogTitle>{isMonthly ? 'Change price' : 'Change amount or month'}</DialogTitle>
+                  <DialogTitle>
+                     {isMonthly ? t('changePrice') : t('changeAmountOrMonth')}
+                  </DialogTitle>
                   <DialogDescription className="break-words">{item.name}</DialogDescription>
                </DialogHeader>
                <div className="space-y-2">
-                  <Label htmlFor="price-month">{isMonthly ? 'Month' : 'Month paid'}</Label>
+                  <Label htmlFor="price-month">{isMonthly ? t('month') : t('monthPaid')}</Label>
                   <MonthSelect
                      id="price-month"
-                     label={isMonthly ? 'Month' : 'Month paid'}
+                     label={isMonthly ? t('month') : t('monthPaid')}
                      value={month}
                      onChange={setMonth}
                      disabled={setPrice.isPending}
@@ -135,7 +140,7 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                <AmountFields draft={draft} onChange={setDraft} disabled={setPrice.isPending} />
                {isMonthly && (
                   <div className="space-y-2">
-                     <Label htmlFor="price-scope">Applies to</Label>
+                     <Label htmlFor="price-scope">{t('appliesTo')}</Label>
                      <Select
                         value={scope}
                         onValueChange={(value) => setScope(value as CostPriceScope)}
@@ -145,8 +150,8 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="onward">From this month on</SelectItem>
-                           <SelectItem value="month">This month only</SelectItem>
+                           <SelectItem value="onward">{t('fromThisMonthOn')}</SelectItem>
+                           <SelectItem value="month">{t('thisMonthOnly')}</SelectItem>
                         </SelectContent>
                      </Select>
                      <p
@@ -163,14 +168,14 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                {isMonthly && <PriceHistory item={item} disabled={setPrice.isPending} />}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
                      disabled={!amount || Boolean(problem) || setPrice.isPending}
                   >
                      {setPrice.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                     Save
+                     {tCommon('save')}
                   </Button>
                </DialogFooter>
             </form>

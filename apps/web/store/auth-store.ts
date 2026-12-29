@@ -12,6 +12,7 @@ import {
 } from '@/lib/api/auth';
 import { getCookie, removeCookie, setCookie } from '@/lib/utils/cookies';
 import { clearActiveWorkspace } from '@/lib/utils/workspace-persistence';
+import { storeText } from '@/i18n/store-text';
 
 interface AuthState {
    user: AuthUser | null;
@@ -72,7 +73,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       try {
          const res = await apiLogin(payload);
          if (!res.user) {
-            throw new Error('Login response is missing user data');
+            throw new Error(storeText('loginResponseIncomplete'));
          }
          const user = res.user;
 
@@ -103,7 +104,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       try {
          const res = await apiSignUp(payload);
          if (!res.user) {
-            throw new Error('Sign up response is missing user data');
+            throw new Error(storeText('signUpResponseIncomplete'));
          }
          const user = res.user;
 
@@ -134,7 +135,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       try {
          const res = await apiLoginWithGoogle(payload);
          if (!res.user) {
-            throw new Error('Google login response is missing user data');
+            throw new Error(storeText('googleLoginResponseIncomplete'));
          }
          const user = res.user;
 

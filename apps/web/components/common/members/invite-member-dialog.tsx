@@ -27,6 +27,7 @@ import { Check, Loader2, Plus, Search, UserPlus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 
 interface InviteMemberDialogProps {
    trigger?: React.ReactNode;
@@ -39,6 +40,10 @@ export function InviteMemberDialog({
    open: controlledOpen,
    onOpenChange: setControlledOpen,
 }: InviteMemberDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const translate = useTranslations('workspace');
+   const translateCommon = useTranslations('common');
+
    const [internalOpen, setInternalOpen] = React.useState(false);
    const isControlled = controlledOpen !== undefined;
    const open = isControlled ? controlledOpen : internalOpen;
@@ -80,18 +85,18 @@ export function InviteMemberDialog({
       if (optionError) return;
       const trimmedEmail = email.trim();
       if (!trimmedEmail) {
-         toast.error('Please enter an email address');
+         toast.error(translate('pleaseEnterAnEmailAddress'));
          return;
       }
       // Simple email validation regex
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-         toast.error('Please enter a valid email address');
+         toast.error(translate('pleaseEnterAValidEmail'));
          return;
       }
 
       const displayName = name.trim();
       if (!displayName) {
-         toast.error("Please enter the invitee's full name");
+         toast.error(translate('pleaseEnterTheInviteesFull'));
          return;
       }
 
@@ -108,13 +113,13 @@ export function InviteMemberDialog({
          if (invitation.inviteUrl) {
             try {
                await navigator.clipboard.writeText(invitation.inviteUrl);
-               toast.success(`Invitation sent and secure link copied for ${trimmedEmail}`);
+               toast.success(translate('invitationSentAndSecureLink', { trimmedEmail }));
             } catch {
-               toast.success(`Invitation sent to ${trimmedEmail}`);
-               toast.info('The secure invitation link could not be copied automatically.');
+               toast.success(translate('invitationSentToTrimmedEmail', { trimmedEmail }));
+               toast.info(translate('theSecureInvitationLinkCould'));
             }
          } else {
-            toast.success(`Invitation sent to ${trimmedEmail}`);
+            toast.success(translate('invitationSentToTrimmedEmail', { trimmedEmail }));
          }
          setEmail('');
          setName('');
@@ -123,7 +128,8 @@ export function InviteMemberDialog({
          setOpen(false);
       } catch (err: unknown) {
          console.error('Failed to invite member:', err);
-         const errorMessage = err instanceof Error ? err.message : 'Could not send invitation';
+         const errorMessage =
+            err instanceof Error ? err.message : translate('couldNotSendInvitation');
          toast.error(errorMessage);
       } finally {
          setIsSubmitting(false);
@@ -138,7 +144,7 @@ export function InviteMemberDialog({
             <DialogTrigger asChild>
                <Button className="relative" size="xs" variant="secondary">
                   <Plus className="size-4 mr-1" />
-                  Invite
+                  {translate('invite')}
                </Button>
             </DialogTrigger>
          )}
@@ -151,10 +157,10 @@ export function InviteMemberDialog({
                      </div>
                      <div>
                         <DialogTitle className="text-base font-semibold">
-                           Invite to workspace
+                           {translate('inviteToWorkspace')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                           Invite new colleagues to collaborate on issues, cycles, and projects.
+                           {translate('inviteNewColleaguesToCollaborate')}
                         </DialogDescription>
                      </div>
                   </div>
@@ -163,7 +169,7 @@ export function InviteMemberDialog({
                <div className="p-5 space-y-4">
                   {optionError && (
                      <QueryErrorState
-                        subject="workspace teams"
+                        subject={tCatalog('subject.workspaceTeams')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -172,12 +178,13 @@ export function InviteMemberDialog({
                   {/* Email field */}
                   <div className="space-y-1.5">
                      <Label htmlFor="invite-email" className="text-xs font-medium">
-                        Email address <span className="text-destructive">*</span>
+                        {translateCommon('emailAddress')}{' '}
+                        <span className="text-destructive">*</span>
                      </Label>
                      <Input
                         id="invite-email"
                         type="email"
-                        placeholder="colleague@company.com"
+                        placeholder={translate('colleagueCompanyCom')}
                         value={email}
                         onChange={handleEmailChange}
                         disabled={isSubmitting}
@@ -190,11 +197,11 @@ export function InviteMemberDialog({
                   {/* Name field */}
                   <div className="space-y-1.5">
                      <Label htmlFor="invite-name" className="text-xs font-medium">
-                        Full name <span className="text-destructive">*</span>
+                        {translate('fullName')} <span className="text-destructive">*</span>
                      </Label>
                      <Input
                         id="invite-name"
-                        placeholder="Alex Morgan"
+                        placeholder={translate('alexMorgan')}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isSubmitting}
@@ -205,7 +212,7 @@ export function InviteMemberDialog({
                   {/* Role selector */}
                   <div className="space-y-1.5">
                      <Label htmlFor="invite-role" className="text-xs font-medium">
-                        Role
+                        {translate('role')}
                      </Label>
                      <Select
                         value={role}
@@ -213,30 +220,30 @@ export function InviteMemberDialog({
                         disabled={isSubmitting}
                      >
                         <SelectTrigger id="invite-role" className="h-9 text-sm">
-                           <SelectValue placeholder="Select a role" />
+                           <SelectValue placeholder={translate('selectARole')} />
                         </SelectTrigger>
                         <SelectContent className="bg-popover border-border/60">
                            <SelectItem value="Member">
                               <div className="flex flex-col text-left py-0.5">
-                                 <span className="font-medium text-sm">Member</span>
+                                 <span className="font-medium text-sm">{translate('member')}</span>
                                  <span className="text-xs text-muted-foreground">
-                                    Can view, create and edit all workspace items
+                                    {translate('canViewCreateAndEdit')}
                                  </span>
                               </div>
                            </SelectItem>
                            <SelectItem value="Admin">
                               <div className="flex flex-col text-left py-0.5">
-                                 <span className="font-medium text-sm">Admin</span>
+                                 <span className="font-medium text-sm">{translate('admin')}</span>
                                  <span className="text-xs text-muted-foreground">
-                                    Full workspace and member management permissions
+                                    {translate('fullWorkspaceAndMemberManagement')}
                                  </span>
                               </div>
                            </SelectItem>
                            <SelectItem value="Guest">
                               <div className="flex flex-col text-left py-0.5">
-                                 <span className="font-medium text-sm">Guest</span>
+                                 <span className="font-medium text-sm">{translate('guest')}</span>
                                  <span className="text-xs text-muted-foreground">
-                                    Limited access to specific assigned teams and projects
+                                    {translate('limitedAccessToSpecificAssigned')}
                                  </span>
                               </div>
                            </SelectItem>
@@ -248,9 +255,11 @@ export function InviteMemberDialog({
                   {teams.length > 0 && (
                      <div className="space-y-2 pt-1">
                         <div className="flex items-center justify-between">
-                           <Label className="text-xs font-medium">Assign to teams</Label>
+                           <Label className="text-xs font-medium">
+                              {translate('assignToTeams')}
+                           </Label>
                            <span className="text-[11px] text-muted-foreground font-normal">
-                              {selectedTeamIds.length} selected
+                              {translate('countSelected', { count: selectedTeamIds.length })}
                            </span>
                         </div>
 
@@ -259,7 +268,7 @@ export function InviteMemberDialog({
                            <div className="relative">
                               <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                               <Input
-                                 placeholder="Search teams by name..."
+                                 placeholder={translate('searchTeamsByName')}
                                  value={teamSearch}
                                  onChange={(e) => setTeamSearch(e.target.value)}
                                  disabled={isSubmitting}
@@ -302,7 +311,7 @@ export function InviteMemberDialog({
                            })}
                            {filteredTeams.length === 0 && (
                               <div className="col-span-2 py-4 text-center text-xs text-muted-foreground">
-                                 No teams found matching &ldquo;{teamSearch}&rdquo;
+                                 {translate('noTeamsFoundMatchingTeam', { teamSearch })}
                               </div>
                            )}
                         </div>
@@ -312,7 +321,7 @@ export function InviteMemberDialog({
 
                <DialogFooter className="p-4 bg-muted/20 border-t border-border/40 flex items-center justify-between sm:justify-between">
                   <span className="text-[11px] text-muted-foreground">
-                     The secure invitation link is copied after the invite is sent.
+                     {translate('theSecureInvitationLinkIs')}
                   </span>
 
                   <div className="flex items-center gap-2">
@@ -324,7 +333,7 @@ export function InviteMemberDialog({
                         disabled={isSubmitting}
                         className="h-8 text-xs"
                      >
-                        Cancel
+                        {translateCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
@@ -335,10 +344,10 @@ export function InviteMemberDialog({
                         {isSubmitting ? (
                            <>
                               <Loader2 className="size-3.5 animate-spin" />
-                              Sending...
+                              {translate('sending')}
                            </>
                         ) : (
-                           'Send invite'
+                           translate('sendInvite')
                         )}
                      </Button>
                   </div>

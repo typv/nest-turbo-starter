@@ -2,15 +2,16 @@
 
 import type { Issue } from '@/mock-data/issues';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
+import type { MessageKey } from '@/i18n/types';
 
 export const MY_ISSUES_TABS = ['assigned', 'created', 'subscribed', 'activity'] as const;
 export type MyIssuesTab = (typeof MY_ISSUES_TABS)[number];
 
-export const MY_ISSUES_TAB_ITEMS: { label: string; value: MyIssuesTab }[] = [
-   { label: 'Assigned', value: 'assigned' },
-   { label: 'Created', value: 'created' },
-   { label: 'Subscribed', value: 'subscribed' },
-   { label: 'Activity', value: 'activity' },
+export const MY_ISSUES_TAB_ITEMS: { labelKey: MessageKey<'issues'>; value: MyIssuesTab }[] = [
+   { labelKey: 'assigned', value: 'assigned' },
+   { labelKey: 'created', value: 'created' },
+   { labelKey: 'subscribed', value: 'subscribed' },
+   { labelKey: 'activity', value: 'activity' },
 ];
 
 /** Shared tab state (URL-backed) between the header and the page body. */

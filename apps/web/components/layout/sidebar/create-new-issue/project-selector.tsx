@@ -16,6 +16,7 @@ import type { Project } from '@/mock-data/projects';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { Box, CheckIcon, FolderIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface ProjectSelectorProps {
    project: Project | undefined;
@@ -32,6 +33,9 @@ export function ProjectSelector({
    onInteractionStart,
    onChange,
 }: ProjectSelectorProps) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string | undefined>(project?.id);
@@ -85,7 +89,9 @@ export function ProjectSelector({
                   ) : (
                      <Box className="size-4" />
                   )}
-                  <span>{value && selectedProject ? selectedProject.name : 'No project'}</span>
+                  <span>
+                     {value && selectedProject ? selectedProject.name : tCommon('noProject')}
+                  </span>
                </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -94,9 +100,9 @@ export function ProjectSelector({
                onPointerDownCapture={() => onInteractionStart?.()}
             >
                <Command>
-                  <CommandInput placeholder="Set project..." />
+                  <CommandInput placeholder={t('setProject')} />
                   <CommandList>
-                     <CommandEmpty>No projects found.</CommandEmpty>
+                     <CommandEmpty>{t('noProjectsFound')}</CommandEmpty>
                      <CommandGroup>
                         <CommandItem
                            value="no-project"
@@ -105,7 +111,7 @@ export function ProjectSelector({
                         >
                            <div className="flex items-center gap-2">
                               <FolderIcon className="size-4" />
-                              No Project
+                              {t('noProject')}
                            </div>
                            {value === undefined && <CheckIcon size={16} className="ml-auto" />}
                         </CommandItem>

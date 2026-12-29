@@ -6,9 +6,12 @@ import { FileCode2 } from 'lucide-react';
 import { useMemo } from 'react';
 import { DiffView } from './diff-view';
 import { DiffStat, InlineText, PrIcon } from './review-shared';
+import { useTranslations } from 'use-intl';
 
 /** Guide tab: narrated walk-through sections next to the relevant diff. */
 export function ReviewGuide({ review }: { review: Review }) {
+   const t = useTranslations('workspace');
+
    const sections = useMemo(() => review.guideSections, [review.guideSections]);
    const diffsByFile = useMemo(
       () => new Map(review.fileDiffs.map((diff) => [`${diff.path}/${diff.name}`, diff])),
@@ -56,7 +59,7 @@ export function ReviewGuide({ review }: { review: Review }) {
                            {String(sections.length).padStart(2, '0')}
                            <label className="inline-flex items-center gap-1.5 cursor-pointer">
                               <Checkbox className="size-3.5" />
-                              Reviewed
+                              {t('reviewed')}
                            </label>
                         </div>
                         {section.paragraphs.map((paragraph, pIndex) => (
@@ -87,7 +90,7 @@ export function ReviewGuide({ review }: { review: Review }) {
                            <DiffView diff={diff} />
                         ) : (
                            <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-                              No persisted diff is available for this guide section.
+                              {t('noPersistedDiffIsAvailableForThis')}
                            </div>
                         )}
                      </div>
@@ -96,14 +99,14 @@ export function ReviewGuide({ review }: { review: Review }) {
             })}
             {sections.length === 0 && (
                <div className="rounded-lg border p-6 text-sm text-muted-foreground">
-                  This review has no persisted guide sections.
+                  {t('thisReviewHasNoPersistedGuideSections')}
                </div>
             )}
          </div>
 
          <div className="sticky bottom-4 flex justify-center pointer-events-none">
             <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full border bg-container shadow-sm px-4 py-1.5 text-xs text-muted-foreground">
-               {review.files.length} files changed
+               {t('countFilesChanged', { count: review.files.length })}
                <DiffStat additions={review.additions} deletions={review.deletions} />
             </span>
          </div>

@@ -37,8 +37,11 @@ import { useWorkspaces } from '@/hooks/queries';
 import { CreateOrJoinWorkspaceDialog } from '@/components/common/workspaces/create-or-join-workspace-dialog';
 import { ROUTES } from '@/constants/routes';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
+import { useTranslations } from 'use-intl';
 
 export function OrgSwitcher() {
+   const t = useTranslations('layout');
+
    const router = useRouter();
    const params = useParams<{ orgId?: string }>();
    const currentOrgId = params?.orgId;
@@ -66,7 +69,7 @@ export function OrgSwitcher() {
                   className="text-destructive"
                >
                   <AlertCircle className="size-4" />
-                  <span>Workspace unavailable — retry</span>
+                  <span>{t('workspaceUnavailableRetry')}</span>
                </SidebarMenuButton>
             </SidebarMenuItem>
          </SidebarMenu>
@@ -138,13 +141,13 @@ export function OrgSwitcher() {
                         <DropdownMenuItem asChild>
                            <Link href={ROUTES.WORKSPACE.SETTINGS(currentOrgId)}>
                               <Settings className="size-4 mr-2" />
-                              Settings
+                              {t('settings')}
                            </Link>
                         </DropdownMenuItem>
                         <DropdownMenuItem asChild>
                            <Link href={ROUTES.WORKSPACE.MEMBERS(currentOrgId)}>
                               <UserPlus className="size-4 mr-2" />
-                              Invite and manage members
+                              {t('inviteAndManageMembers')}
                            </Link>
                         </DropdownMenuItem>
                      </DropdownMenuGroup>
@@ -152,12 +155,12 @@ export function OrgSwitcher() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <Sparkles className="size-4 mr-2 text-orange-500" />
-                           Switch Workspace
+                           {t('switchWorkspace')}
                         </DropdownMenuSubTrigger>
                         <DropdownMenuPortal>
                            <DropdownMenuSubContent className="min-w-56">
                               <DropdownMenuLabel className="text-xs text-muted-foreground font-normal truncate">
-                                 {user?.email || 'workspace@circle.internal'}
+                                 {user?.email || t('workspaceCircleInternal')}
                               </DropdownMenuLabel>
                               <DropdownMenuSeparator />
 
@@ -193,7 +196,7 @@ export function OrgSwitcher() {
                                  })
                               ) : (
                                  <div className="px-2 py-1.5 text-xs text-muted-foreground">
-                                    {isLoading ? 'Loading workspaces...' : 'No workspaces found'}
+                                    {isLoading ? t('loadingWorkspaces') : t('noWorkspacesFound')}
                                  </div>
                               )}
 
@@ -203,7 +206,7 @@ export function OrgSwitcher() {
                                  className="cursor-pointer text-xs font-medium text-primary focus:text-primary"
                               >
                                  <Plus className="size-3.5 mr-2" />
-                                 Create or join workspace
+                                 {t('createOrJoinWorkspace')}
                               </DropdownMenuItem>
                            </DropdownMenuSubContent>
                         </DropdownMenuPortal>
@@ -214,7 +217,7 @@ export function OrgSwitcher() {
                         className="text-destructive focus:text-destructive focus:bg-destructive/10 cursor-pointer"
                      >
                         <LogOut className="size-4 mr-2" />
-                        Log out
+                        {t('logOut')}
                      </DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>

@@ -18,16 +18,23 @@ import { ROUTES } from '@/constants/routes';
 import { useJoinWorkspace } from '@/hooks/queries';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import { buildInvitationAuthUrl, readWorkspaceInvitation } from '@/lib/workspace-invitation';
+import { useTranslations } from 'use-intl';
+import type { Translator } from '@/i18n/types';
+import { LanguageSelect } from '@/components/layout/language-select';
 
-const signupSchema = z.object({
-   name: z.string().min(2, 'Name must be at least 2 characters'),
-   email: z.string().email('Please enter a valid email address'),
-   password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+const createSignupSchema = (t: Translator<'auth'>) =>
+   z.object({
+      name: z.string().min(2, t('nameTooShort')),
+      email: z.string().email(t('enterAValidEmailAddress')),
+      password: z.string().min(6, t('passwordTooShort')),
+   });
 
-type SignupFormValues = z.infer<typeof signupSchema>;
+type SignupFormValues = z.infer<ReturnType<typeof createSignupSchema>>;
 
 function SignUpForm() {
+   const t = useTranslations('auth');
+   const tCommon = useTranslations('common');
+
    const router = useRouter();
    const searchParams = useSearchParams();
    const inviteEmail = searchParams.get('email') || '';
@@ -37,12 +44,13 @@ function SignUpForm() {
    const [showPassword, setShowPassword] = React.useState(false);
    const hasAcceptedInvitation = React.useRef(false);
 
+   const schema = React.useMemo(() => createSignupSchema(t), [t]);
    const {
       register,
       handleSubmit,
       formState: { errors },
    } = useForm<SignupFormValues>({
-      resolver: zodResolver(signupSchema),
+      resolver: zodResolver(schema),
       defaultValues: {
          name: '',
          email: inviteEmail,
@@ -84,7 +92,7 @@ function SignUpForm() {
             return;
          }
 
-         toast.success("Account created! Let's set up your workspace.");
+         toast.success(t('accountCreatedLetsSetUp'));
          router.push(ROUTES.ONBOARDING);
          setTimeout(() => {
             if (typeof window !== 'undefined' && window.location.pathname === ROUTES.AUTH.SIGNUP) {
@@ -92,7 +100,7 @@ function SignUpForm() {
             }
          }, 100);
       } catch (err: unknown) {
-         const message = err instanceof Error ? err.message : 'Could not create account';
+         const message = err instanceof Error ? err.message : t('couldNotCreateAccount');
          toast.error(message);
       }
    };
@@ -113,7 +121,7 @@ function SignUpForm() {
                   <path d="M12 7v5l3 3" />
                </svg>
             </div>
-            <span className="font-semibold text-lg tracking-tight">Circle</span>
+            <span className="font-semibold text-lg tracking-tight">{tCommon('circle')}</span>
             <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">
                v2.0
             </span>
@@ -122,15 +130,15 @@ function SignUpForm() {
          {/* Auth Card */}
          <div className="w-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl p-7 shadow-2xl shadow-black/40">
             <div className="mb-6 text-center">
-               <h1 className="text-xl font-semibold tracking-tight">Create an account</h1>
+               <h1 className="text-xl font-semibold tracking-tight">{t('createAnAccount')}</h1>
                <p className="text-xs text-muted-foreground mt-1.5">
-                  Join Circle and start managing your workspace
+                  {t('joinCircleAndStartManaging')}
                </p>
             </div>
 
             {/* Google Sign-up Button */}
             <div className="mb-4">
-               <GoogleLoginButton text="Sign up with Google" />
+               <GoogleLoginButton text={t('signUpWithGoogle')} />
             </div>
 
             {/* Divider */}
@@ -139,7 +147,7 @@ function SignUpForm() {
                   <div className="w-full border-t border-border/60" />
                </div>
                <span className="relative bg-card px-2 text-[10px] uppercase tracking-wider text-muted-foreground font-mono">
-                  or
+                  {t('or')}
                </span>
             </div>
 
@@ -147,13 +155,13 @@ function SignUpForm() {
                {/* Name */}
                <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-xs font-medium">
-                     Full Name
+                     {t('fullName')}
                   </Label>
                   <div className="relative">
                      <User className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                      <Input
                         id="name"
-                        placeholder="Leonel Ngoya"
+                        placeholder={t('leonelNgoya')}
                         className="pl-9 h-9 text-sm bg-background/50 border-input"
                         autoComplete="name"
                         {...register('name')}
@@ -167,14 +175,14 @@ function SignUpForm() {
                {/* Email */}
                <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-xs font-medium">
-                     Work Email
+                     {t('workEmail')}
                   </Label>
                   <div className="relative">
                      <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                      <Input
                         id="email"
                         type="email"
-                        placeholder="name@company.com"
+                        placeholder={t('nameCompanyCom')}
                         className="pl-9 h-9 text-sm bg-background/50 border-input"
                         autoComplete="email"
                         {...register('email')}
@@ -188,7 +196,7 @@ function SignUpForm() {
                {/* Password */}
                <div className="space-y-1.5">
                   <Label htmlFor="password" className="text-xs font-medium">
-                     Password
+                     {t('password')}
                   </Label>
                   <div className="relative">
                      <Lock className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -223,7 +231,7 @@ function SignUpForm() {
                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
                   ) : (
                      <>
-                        Create Workspace Account
+                        {t('createWorkspaceAccount')}
                         <ArrowRight className="size-3.5 ml-1.5" />
                      </>
                   )}
@@ -233,28 +241,36 @@ function SignUpForm() {
 
          {/* Bottom link */}
          <p className="text-xs text-muted-foreground mt-6 text-center">
-            Already have an account?{' '}
-            <Link
-               href={
-                  invitation
-                     ? buildInvitationAuthUrl(ROUTES.AUTH.LOGIN, invitation, inviteEmail)
-                     : ROUTES.AUTH.LOGIN
-               }
-               className="font-medium text-foreground hover:underline transition-all"
-            >
-               Log in
-            </Link>
+            {t.rich('alreadyHaveAnAccountLog', {
+               link: (chunks) => (
+                  <Link
+                     href={
+                        invitation
+                           ? buildInvitationAuthUrl(ROUTES.AUTH.LOGIN, invitation, inviteEmail)
+                           : ROUTES.AUTH.LOGIN
+                     }
+                     className="font-medium text-foreground hover:underline transition-all"
+                  >
+                     {chunks}
+                  </Link>
+               ),
+            })}
          </p>
       </div>
    );
 }
 
 export default function SignUpPage() {
+   const tCommon = useTranslations('common');
+
    return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative overflow-hidden">
+         <LanguageSelect className="absolute top-4 right-4 z-20" />
          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-b from-indigo-500/10 via-purple-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
 
-         <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
+         <React.Suspense
+            fallback={<div className="text-sm text-muted-foreground">{tCommon('loading')}</div>}
+         >
             <SignUpForm />
          </React.Suspense>
       </div>

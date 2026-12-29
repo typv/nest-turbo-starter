@@ -31,6 +31,7 @@ import type { View, ViewType } from '@/services/views.service';
 import { StatusCategory } from '@/lib/workflow-status';
 import { renderPriorityIcon } from '@/lib/priority-utils';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface CreateViewDialogProps {
    trigger?: React.ReactNode;
@@ -63,20 +64,14 @@ const VIEW_EMOJIS = [
 ];
 
 const STATUS_CATEGORIES = [
-   { id: 'backlog', label: 'Backlog' },
-   { id: 'unstarted', label: 'Unstarted / Planned' },
-   { id: 'started', label: 'In Progress' },
-   { id: 'completed', label: 'Completed' },
-   { id: 'canceled', label: 'Canceled' },
-];
+   { id: 'backlog', labelKey: 'backlog' },
+   { id: 'unstarted', labelKey: 'unstartedPlanned' },
+   { id: 'started', labelKey: 'inProgress' },
+   { id: 'completed', labelKey: 'completed2' },
+   { id: 'canceled', labelKey: 'canceled' },
+] as const;
 
-const PRIORITIES = [
-   { id: 'urgent', name: 'Urgent' },
-   { id: 'high', name: 'High' },
-   { id: 'medium', name: 'Medium' },
-   { id: 'low', name: 'Low' },
-   { id: 'no-priority', name: 'No priority' },
-];
+const PRIORITIES = ['urgent', 'high', 'medium', 'low', 'no-priority'] as const;
 
 export function CreateViewDialog({
    trigger,
@@ -85,6 +80,10 @@ export function CreateViewDialog({
    defaultTeamId,
    editingView,
 }: CreateViewDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const translate = useTranslations('issues');
+   const translateCommon = useTranslations('common');
+
    const [internalOpen, setInternalOpen] = React.useState(false);
    const isControlled = controlledOpen !== undefined;
    const open = isControlled ? controlledOpen : internalOpen;
@@ -156,7 +155,7 @@ export function CreateViewDialog({
       e.preventDefault();
       const trimmedName = name.trim();
       if (!trimmedName) {
-         toast.error('Please enter a view name');
+         toast.error(translate('pleaseEnterAViewName'));
          return;
       }
 
@@ -186,7 +185,7 @@ export function CreateViewDialog({
          } else {
             const viewId = trimmedName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
             await createViewMutation.mutateAsync({ id: viewId, ...payload });
-            toast.success(`View "${trimmedName}" created successfully`);
+            toast.success(translate('viewTrimmedNameCreatedSuccessfully', { trimmedName }));
             setName('');
             setDescription('');
             setSelectedCategories(['started']);
@@ -202,7 +201,9 @@ export function CreateViewDialog({
          const errorMessage =
             err instanceof Error
                ? err.message
-               : `Could not ${isEditing ? 'update' : 'create'} view`;
+               : isEditing
+                 ? translate('couldNotUpdateView')
+                 : translate('couldNotCreateView');
          toast.error(errorMessage);
       } finally {
          setIsSubmitting(false);
@@ -217,7 +218,7 @@ export function CreateViewDialog({
             <DialogTrigger asChild>
                <Button className="relative" size="xs" variant="secondary">
                   <Plus className="size-4 mr-1" />
-                  Create view
+                  {translate('createView')}
                </Button>
             </DialogTrigger>
          ) : null}
@@ -230,10 +231,10 @@ export function CreateViewDialog({
                      </div>
                      <div>
                         <DialogTitle className="text-base font-semibold">
-                           {isEditing ? 'Edit view' : 'Create custom view'}
+                           {isEditing ? translate('editView') : translate('createCustomView')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                           Save custom filters across issues and projects for fast daily access.
+                           {translate('saveCustomFiltersAcrossIssues')}
                         </DialogDescription>
                      </div>
                   </div>
@@ -242,7 +243,7 @@ export function CreateViewDialog({
                <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
                   {optionError && (
                      <QueryErrorState
-                        subject="view options"
+                        subject={tCatalog('subject.viewOptions')}
                         error={optionError.error}
                         compact
                         onRetry={() => void optionError.refetch()}
@@ -252,11 +253,11 @@ export function CreateViewDialog({
                   {/* Name & Type */}
                   <div className="space-y-1.5">
                      <Label htmlFor="view-name" className="text-xs font-medium">
-                        View name <span className="text-destructive">*</span>
+                        {translateCommon('viewName')} <span className="text-destructive">*</span>
                      </Label>
                      <Input
                         id="view-name"
-                        placeholder="e.g. Active High-Priority Blockers"
+                        placeholder={translate('eGActiveHighPriority')}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isSubmitting}
@@ -269,7 +270,7 @@ export function CreateViewDialog({
                   <div className="grid grid-cols-2 gap-3">
                      {/* View Type */}
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Type</Label>
+                        <Label className="text-xs font-medium">{translate('type')}</Label>
                         <Select
                            value={viewType}
                            onValueChange={(v: ViewType) => setViewType(v)}
@@ -280,10 +281,10 @@ export function CreateViewDialog({
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               <SelectItem value="issue" className="text-xs">
-                                 Issues View
+                                 {translate('issuesView')}
                               </SelectItem>
                               <SelectItem value="project" className="text-xs">
-                                 Projects View
+                                 {translate('projectsView')}
                               </SelectItem>
                            </SelectContent>
                         </Select>
@@ -291,7 +292,7 @@ export function CreateViewDialog({
 
                      {/* Scope / Team */}
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Scope</Label>
+                        <Label className="text-xs font-medium">{translateCommon('scope')}</Label>
                         <Select
                            value={teamScope}
                            onValueChange={setTeamScope}
@@ -302,7 +303,7 @@ export function CreateViewDialog({
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               <SelectItem value="all" className="text-xs">
-                                 All workspace
+                                 {translate('allWorkspace')}
                               </SelectItem>
                               {teams.map((t) => (
                                  <SelectItem key={t.id} value={t.id} className="text-xs">
@@ -316,7 +317,7 @@ export function CreateViewDialog({
 
                   {/* Icon grid */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Icon</Label>
+                     <Label className="text-xs font-medium">{translateCommon('icon')}</Label>
                      <div className="flex flex-wrap gap-1.5 p-2 rounded-lg border border-border/40 bg-background/50">
                         {VIEW_EMOJIS.map((emoji) => (
                            <button
@@ -338,7 +339,9 @@ export function CreateViewDialog({
 
                   {/* Status categories filter */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Filter by status category</Label>
+                     <Label className="text-xs font-medium">
+                        {translate('filterByStatusCategory')}
+                     </Label>
                      <div className="flex flex-wrap gap-1.5">
                         {STATUS_CATEGORIES.map((cat) => {
                            const isSelected = selectedCategories.includes(cat.id);
@@ -354,7 +357,7 @@ export function CreateViewDialog({
                                        : 'border-border/40 hover:bg-sidebar/50 text-muted-foreground'
                                  )}
                               >
-                                 <span>{cat.label}</span>
+                                 <span>{translate(cat.labelKey)}</span>
                                  {isSelected && <Check className="size-3 text-primary" />}
                               </button>
                            );
@@ -364,15 +367,15 @@ export function CreateViewDialog({
 
                   {/* Priority filter */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Filter by priority</Label>
+                     <Label className="text-xs font-medium">{translate('filterByPriority')}</Label>
                      <div className="flex flex-wrap gap-1.5">
                         {PRIORITIES.map((p) => {
-                           const isSelected = selectedPriorities.includes(p.id);
+                           const isSelected = selectedPriorities.includes(p);
                            return (
                               <button
-                                 key={p.id}
+                                 key={p}
                                  type="button"
-                                 onClick={() => togglePriority(p.id)}
+                                 onClick={() => togglePriority(p)}
                                  className={cn(
                                     'flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-all',
                                     isSelected
@@ -380,8 +383,8 @@ export function CreateViewDialog({
                                        : 'border-border/40 hover:bg-sidebar/50 text-muted-foreground'
                                  )}
                               >
-                                 {renderPriorityIcon(p.id, 'size-3.5')}
-                                 <span>{p.name}</span>
+                                 {renderPriorityIcon(p, 'size-3.5')}
+                                 <span>{tCatalog(`priority.${p}`)}</span>
                                  {isSelected && <Check className="size-3 text-primary" />}
                               </button>
                            );
@@ -392,7 +395,7 @@ export function CreateViewDialog({
                   {/* Labels (for issue views) */}
                   {viewType === 'issue' && labels.length > 0 && (
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Filter by labels</Label>
+                        <Label className="text-xs font-medium">{translate('filterByLabels')}</Label>
                         <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                            {labels.map((lbl) => {
                               const isSelected = selectedLabelIds.includes(lbl.id);
@@ -430,7 +433,7 @@ export function CreateViewDialog({
                            onChange={(e) => setHasProjectOnly(e.target.checked)}
                            className="rounded border-border"
                         />
-                        Has project only
+                        {translate('hasProjectOnly')}
                      </label>
                      {viewType === 'issue' && (
                         <>
@@ -444,7 +447,7 @@ export function CreateViewDialog({
                                  }}
                                  className="rounded border-border"
                               />
-                              Assigned to me
+                              {translateCommon('assignedToMe')}
                            </label>
                            <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
                               <input
@@ -456,7 +459,7 @@ export function CreateViewDialog({
                                  }}
                                  className="rounded border-border"
                               />
-                              Unassigned only
+                              {translate('unassignedOnly')}
                            </label>
                         </>
                      )}
@@ -465,11 +468,11 @@ export function CreateViewDialog({
                   {/* Description */}
                   <div className="space-y-1.5">
                      <Label htmlFor="view-desc" className="text-xs font-medium">
-                        Description (optional)
+                        {translateCommon('descriptionOptional')}
                      </Label>
                      <Textarea
                         id="view-desc"
-                        placeholder="Purpose of this view..."
+                        placeholder={translate('purposeOfThisView')}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         disabled={isSubmitting}
@@ -488,7 +491,7 @@ export function CreateViewDialog({
                      disabled={isSubmitting}
                      className="h-8 text-xs"
                   >
-                     Cancel
+                     {translateCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -499,12 +502,12 @@ export function CreateViewDialog({
                      {isSubmitting ? (
                         <>
                            <Loader2 className="size-3.5 animate-spin" />
-                           {isEditing ? 'Saving...' : 'Creating...'}
+                           {isEditing ? translateCommon('saving') : translateCommon('creating')}
                         </>
                      ) : isEditing ? (
-                        'Save changes'
+                        translateCommon('saveChanges')
                      ) : (
-                        'Create view'
+                        translate('createView')
                      )}
                   </Button>
                </DialogFooter>

@@ -7,6 +7,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAddMilestone } from '@/hooks/queries/use-projects-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface AddMilestonePopoverProps {
    projectId: string;
@@ -14,6 +15,9 @@ interface AddMilestonePopoverProps {
 
 /** Small popover to add a milestone (name + optional target date) to a project. */
 export function AddMilestonePopover({ projectId }: AddMilestonePopoverProps) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [name, setName] = useState('');
    const [description, setDescription] = useState('');
@@ -52,21 +56,21 @@ export function AddMilestonePopover({ projectId }: AddMilestonePopoverProps) {
          </PopoverTrigger>
          <PopoverContent className="w-64 p-3 flex flex-col gap-2" align="end">
             <Input
-               placeholder="Milestone name"
+               placeholder={t('milestoneName')}
                value={name}
                onChange={(e) => setName(e.target.value)}
                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
                autoFocus
             />
             <Textarea
-               aria-label="Milestone description"
-               placeholder="Description"
+               aria-label={t('milestoneDescription')}
+               placeholder={tCommon('description')}
                value={description}
                onChange={(e) => setDescription(e.target.value)}
             />
             <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
             <Button size="sm" onClick={handleSubmit} disabled={!name.trim() || isPending}>
-               Add milestone
+               {t('addMilestone')}
             </Button>
          </PopoverContent>
       </Popover>

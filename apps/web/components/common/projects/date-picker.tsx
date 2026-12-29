@@ -1,11 +1,12 @@
 'use client';
 
 import * as React from 'react';
-import { format } from 'date-fns';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface DatePickerProps {
    date: Date | undefined;
@@ -13,6 +14,9 @@ interface DatePickerProps {
 }
 
 export function DatePicker({ date, onDateChange }: DatePickerProps) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('projects');
+
    const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(date);
    const [open, setOpen] = React.useState<boolean>(false);
 
@@ -39,11 +43,11 @@ export function DatePicker({ date, onDateChange }: DatePickerProps) {
                <CalendarIcon className="h-4 w-4 md:mr-0.5" />
                {selectedDate ? (
                   <span className="text-xs hidden xl:inline mt-[1px]">
-                     {format(selectedDate, 'MMM dd, yyyy')}
+                     {formatDate(selectedDate, 'MMM dd, yyyy')}
                   </span>
                ) : (
                   <span className="text-xs text-muted-foreground hidden xl:inline mt-[1px]">
-                     No date
+                     {t('noDate')}
                   </span>
                )}
             </Button>

@@ -7,6 +7,7 @@ import {
 } from '@/services/workspaces.service';
 import { workspaceKeys } from './keys';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 export function useWorkspaces() {
    return useQuery({
@@ -24,31 +25,35 @@ export function useWorkspace(idOrSlug: string, enabled = true) {
 }
 
 export function useCreateWorkspace() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: CreateWorkspacePayload) => workspacesService.createWorkspace(payload),
       onSuccess: (newWorkspace) => {
          queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-         toast.success(`Workspace "${newWorkspace.name}" created successfully`);
+         toast.success(t('workspaceNameCreatedSuccessfully', { name: newWorkspace.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create workspace');
+         toast.error(error.message || t('failedToCreateWorkspace'));
       },
    });
 }
 
 export function useJoinWorkspace() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: JoinWorkspacePayload) => workspacesService.joinWorkspace(payload),
       onSuccess: (joinedWorkspace) => {
          queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-         toast.success(`Joined workspace "${joinedWorkspace.name}"`);
+         toast.success(t('joinedWorkspaceName', { name: joinedWorkspace.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to join workspace');
+         toast.error(error.message || t('failedToJoinWorkspace'));
       },
    });
 }

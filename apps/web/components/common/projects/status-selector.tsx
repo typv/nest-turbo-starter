@@ -15,6 +15,7 @@ import { getProjectStatusOptions, renderProjectStatusIcon } from '@/lib/project-
 import { useProjectStatuses } from '@/hooks/queries/use-project-statuses-query';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface StatusSelectorProps {
    status: ProjectStatusView;
@@ -23,6 +24,8 @@ interface StatusSelectorProps {
 
 /** Name-displaying project status dropdown (overview/panel); see `StatusWithPercent` for the list-row variant. */
 export function StatusSelector({ status, onStatusChange }: StatusSelectorProps) {
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(status.id);
@@ -61,9 +64,9 @@ export function StatusSelector({ status, onStatusChange }: StatusSelectorProps) 
          </PopoverTrigger>
          <PopoverContent className="border-input w-48 p-0" align="start">
             <Command>
-               <CommandInput placeholder="Set status..." />
+               <CommandInput placeholder={tCommon('setStatus')} />
                <CommandList>
-                  <CommandEmpty>No status found.</CommandEmpty>
+                  <CommandEmpty>{tCommon('noStatusFound')}</CommandEmpty>
                   <CommandGroup>
                      {allStatus.map((item) => {
                         return (

@@ -4,6 +4,7 @@ import { teamKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export function useTeams(workspaceId?: string) {
    const { orgId } = useParams<{ orgId?: string }>();
@@ -28,21 +29,25 @@ export function useTeam(id: string, enabled = true) {
 }
 
 export function useCreateTeam() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (data: Partial<Team>) => teamsService.createTeam(data),
       onSuccess: (newTeam) => {
          queryClient.invalidateQueries({ queryKey: teamKeys.lists() });
-         toast.success(`Team "${newTeam.name}" created`);
+         toast.success(t('teamNameCreated', { name: newTeam.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create team');
+         toast.error(error.message || t('failedToCreateTeam'));
       },
    });
 }
 
 export function useUpdateTeam() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -51,10 +56,10 @@ export function useUpdateTeam() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: teamKeys.lists() });
          queryClient.invalidateQueries({ queryKey: teamKeys.detail(updated.id) });
-         toast.success('Team settings saved');
+         toast.success(t('teamSettingsSaved'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update team');
+         toast.error(error.message || t('failedToUpdateTeam'));
       },
    });
 }
@@ -74,6 +79,8 @@ export function useToggleJoinTeam() {
 }
 
 export function useDeleteTeam() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -81,15 +88,17 @@ export function useDeleteTeam() {
       onSuccess: (_, id) => {
          queryClient.invalidateQueries({ queryKey: teamKeys.lists() });
          queryClient.removeQueries({ queryKey: teamKeys.detail(id) });
-         toast.success('Team deleted');
+         toast.success(t('teamDeleted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete team');
+         toast.error(error.message || t('failedToDeleteTeam'));
       },
    });
 }
 
 export function useAddTeamMember() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -98,15 +107,17 @@ export function useAddTeamMember() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: teamKeys.lists() });
          queryClient.invalidateQueries({ queryKey: teamKeys.detail(updated.id) });
-         toast.success('Member added');
+         toast.success(t('memberAdded'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to add member');
+         toast.error(error.message || t('failedToAddMember'));
       },
    });
 }
 
 export function useRemoveTeamMember() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -115,10 +126,10 @@ export function useRemoveTeamMember() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: teamKeys.lists() });
          queryClient.invalidateQueries({ queryKey: teamKeys.detail(updated.id) });
-         toast.success('Member removed');
+         toast.success(t('memberRemoved'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to remove member');
+         toast.error(error.message || t('failedToRemoveMember'));
       },
    });
 }

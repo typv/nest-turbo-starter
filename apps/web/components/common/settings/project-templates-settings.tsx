@@ -38,14 +38,9 @@ import type { ProjectTemplate, ProjectTemplateConfig } from '@/services/project-
 import { useParams } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
-const priorities = [
-   ['no-priority', 'No priority'],
-   ['urgent', 'Urgent'],
-   ['high', 'High'],
-   ['medium', 'Medium'],
-   ['low', 'Low'],
-];
+const PRIORITIES = ['no-priority', 'urgent', 'high', 'medium', 'low'] as const;
 const lines = (value: string) =>
    value
       .split('\n')
@@ -102,6 +97,10 @@ function TemplateEditor({
    onCreate,
    onUpdate,
 }: any) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const [name, setName] = useState('');
    const [description, setDescription] = useState('');
    const [scope, setScope] = useState<'workspace' | 'team'>('workspace');
@@ -169,14 +168,12 @@ function TemplateEditor({
             <form onSubmit={submit}>
                <DialogHeader>
                   <DialogTitle>
-                     {template ? 'Edit project template' : 'New project template'}
+                     {template ? t('editProjectTemplate') : t('newProjectTemplate')}
                   </DialogTitle>
-                  <DialogDescription>
-                     Reusable project setup with milestones and issues.
-                  </DialogDescription>
+                  <DialogDescription>{t('reusableProjectSetupWithMilestones')}</DialogDescription>
                   {optionError && (
                      <QueryErrorState
-                        subject="project template options"
+                        subject={t('projectTemplateOptions')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -185,14 +182,14 @@ function TemplateEditor({
                </DialogHeader>
                <div className="space-y-4 py-4">
                   <Input
-                     placeholder="Template name"
+                     placeholder={t('templateName')}
                      value={name}
                      onChange={(event) => setName(event.target.value)}
                      required
                      autoFocus
                   />
                   <Textarea
-                     placeholder="Description"
+                     placeholder={tCommon('description')}
                      value={description}
                      onChange={(event) => setDescription(event.target.value)}
                   />
@@ -208,14 +205,14 @@ function TemplateEditor({
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="workspace">Workspace</SelectItem>
-                           <SelectItem value="team">Team</SelectItem>
+                           <SelectItem value="workspace">{tCommon('workspace')}</SelectItem>
+                           <SelectItem value="team">{tCommon('team')}</SelectItem>
                         </SelectContent>
                      </Select>
                      {scope === 'team' && (
                         <Select value={teamId} onValueChange={setTeamId}>
                            <SelectTrigger>
-                              <SelectValue placeholder="Team" />
+                              <SelectValue placeholder={tCommon('team')} />
                            </SelectTrigger>
                            <SelectContent>
                               {teams.map((team: any) => (
@@ -237,10 +234,10 @@ function TemplateEditor({
                         />
                         <div className="space-y-1">
                            <Label htmlFor="project-template-default" className="text-sm">
-                              Make this the team’s default project template
+                              {t('makeThisTheTeamsDefault')}
                            </Label>
                            <p className="text-xs text-muted-foreground">
-                              It will be preselected when creating a project for this team.
+                              {t('itWillBePreselectedWhen')}
                            </p>
                         </div>
                      </div>
@@ -248,9 +245,9 @@ function TemplateEditor({
                   {scope === 'workspace' && (
                      <div>
                         <div className="flex items-center justify-between mb-2">
-                           <p className="text-sm font-medium">Project teams</p>
+                           <p className="text-sm font-medium">{t('projectTeams')}</p>
                            <span className="text-xs text-muted-foreground">
-                              {teamIds.length} selected
+                              {t('countSelected', { count: teamIds.length })}
                            </span>
                         </div>
                         <div className="flex flex-wrap gap-2">
@@ -277,7 +274,7 @@ function TemplateEditor({
                            })}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1.5">
-                           Workspace templates can be used by any selected team.
+                           {t('workspaceTemplatesCanBeUsed')}
                         </p>
                      </div>
                   )}
@@ -299,9 +296,9 @@ function TemplateEditor({
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           {priorities.map(([id, label]) => (
+                           {PRIORITIES.map((id) => (
                               <SelectItem key={id} value={id}>
-                                 {label}
+                                 {tCatalog(`priority.${id}`)}
                               </SelectItem>
                            ))}
                         </SelectContent>
@@ -311,10 +308,10 @@ function TemplateEditor({
                         onValueChange={(value) => setLeadId(value === 'none' ? '' : value)}
                      >
                         <SelectTrigger>
-                           <SelectValue placeholder="Lead" />
+                           <SelectValue placeholder={tCommon('lead')} />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="none">No lead</SelectItem>
+                           <SelectItem value="none">{tCommon('noLead')}</SelectItem>
                            {members.map((member: any) => (
                               <SelectItem key={member.id} value={member.id}>
                                  {member.name}
@@ -325,10 +322,10 @@ function TemplateEditor({
                   </div>
                   <Select value={initiativeId} onValueChange={setInitiativeId}>
                      <SelectTrigger>
-                        <SelectValue placeholder="Initiative" />
+                        <SelectValue placeholder={t('initiative')} />
                      </SelectTrigger>
                      <SelectContent>
-                        <SelectItem value="none">No initiative</SelectItem>
+                        <SelectItem value="none">{tCommon('noInitiative')}</SelectItem>
                         {initiatives.map((item: any) => (
                            <SelectItem key={item.id} value={item.id}>
                               {item.name}
@@ -337,7 +334,7 @@ function TemplateEditor({
                      </SelectContent>
                   </Select>
                   <div>
-                     <p className="text-sm font-medium mb-2">Project members</p>
+                     <p className="text-sm font-medium mb-2">{t('projectMembers')}</p>
                      <div className="flex flex-wrap gap-2">
                         {members.map((member: any) => (
                            <Button
@@ -359,17 +356,17 @@ function TemplateEditor({
                      </div>
                   </div>
                   <div>
-                     <p className="text-sm font-medium mb-1">Milestones</p>
+                     <p className="text-sm font-medium mb-1">{tCommon('milestones')}</p>
                      <Textarea
-                        placeholder="One milestone per line"
+                        placeholder={t('oneMilestonePerLine')}
                         value={milestones}
                         onChange={(event) => setMilestones(event.target.value)}
                      />
                   </div>
                   <div>
-                     <p className="text-sm font-medium mb-1">Issues</p>
+                     <p className="text-sm font-medium mb-1">{tCommon('issues2')}</p>
                      <Textarea
-                        placeholder="key | issue title | parentKey (optional), one per line"
+                        placeholder={t('keyIssueTitleParentkeyOptional')}
                         value={issues}
                         onChange={(event) => setIssues(event.target.value)}
                      />
@@ -377,7 +374,7 @@ function TemplateEditor({
                </div>
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={() => onClose(false)}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -388,7 +385,7 @@ function TemplateEditor({
                         !statusOptions.some((status: any) => status.id === statusId)
                      }
                   >
-                     {template ? 'Save changes' : 'Create template'}
+                     {template ? tCommon('saveChanges') : t('createTemplate')}
                   </Button>
                </DialogFooter>
             </form>
@@ -398,6 +395,10 @@ function TemplateEditor({
 }
 
 export default function ProjectTemplatesSettings() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: templates = [], isLoading, isError, error, refetch } = useProjectTemplates(orgId);
    const teamsQuery = useTeams();
@@ -425,14 +426,14 @@ export default function ProjectTemplatesSettings() {
    return (
       <div className="w-full overflow-y-auto h-full">
          <div className="max-w-5xl mx-auto px-6 py-10 pb-20">
-            <h1 className="text-2xl font-medium mb-2">Project templates</h1>
+            <h1 className="text-2xl font-medium mb-2">{t('projectTemplates')}</h1>
             <p className="text-sm text-muted-foreground mb-6">
-               Create repeatable projects with predefined issues and milestones.
+               {t('createRepeatableProjectsWithPredefined')}
             </p>
             <div className="flex justify-between gap-3 mb-6">
                <Input
                   className="w-64 h-8"
-                  placeholder="Filter by name..."
+                  placeholder={t('filterByName')}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                />
@@ -444,22 +445,26 @@ export default function ProjectTemplatesSettings() {
                      setOpen(true);
                   }}
                >
-                  New template
+                  {t('newTemplate')}
                </Button>
             </div>
             {optionError && (
                <QueryErrorState
-                  subject="project template options"
+                  subject={t('projectTemplateOptions')}
                   error={optionError.error}
                   onRetry={() => void optionError.refetch()}
                   compact
                />
             )}
             {isError && (
-               <QueryErrorState subject="project templates" error={error} onRetry={refetch} />
+               <QueryErrorState
+                  subject={tCatalog('subject.projectTemplates')}
+                  error={error}
+                  onRetry={refetch}
+               />
             )}
             {isLoading && (
-               <p className="text-sm text-muted-foreground py-6">Loading templates...</p>
+               <p className="text-sm text-muted-foreground py-6">{t('loadingTemplates')}</p>
             )}
             {!isLoading && !isError && (
                <div className="space-y-6">
@@ -468,7 +473,7 @@ export default function ProjectTemplatesSettings() {
                      return (
                         <section key={scope}>
                            <h2 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
-                              {scope === 'workspace' ? 'Workspace templates' : 'Team templates'}
+                              {scope === 'workspace' ? t('workspaceTemplates') : t('teamTemplates')}
                            </h2>
                            <div className="border rounded-lg overflow-hidden">
                               {scoped.map((item) => (
@@ -481,12 +486,12 @@ export default function ProjectTemplatesSettings() {
                                           {item.name}
                                           {item.isDefault && (
                                              <span className="ml-2 text-xs text-primary">
-                                                Default
+                                                {t('default')}
                                              </span>
                                           )}
                                        </div>
                                        <div className="text-xs text-muted-foreground truncate">
-                                          {item.description || 'No description'}
+                                          {item.description || t('noDescription')}
                                           {item.scope === 'team' &&
                                              ` · ${teams.find((team) => team.id === item.teamId)?.name ?? item.teamId}`}
                                        </div>
@@ -499,31 +504,35 @@ export default function ProjectTemplatesSettings() {
                                           setOpen(true);
                                        }}
                                     >
-                                       Edit
+                                       {tCommon('edit')}
                                     </Button>
                                     <Button
                                        size="xs"
                                        variant="ghost"
                                        onClick={() => duplicate.mutate(item.id)}
                                     >
-                                       Duplicate
+                                       {t('duplicate')}
                                     </Button>
                                     <Button
                                        size="xs"
                                        variant="ghost"
                                        className="text-destructive"
                                        onClick={() => {
-                                          if (window.confirm(`Delete template "${item.name}"?`))
+                                          if (
+                                             window.confirm(
+                                                t('deleteTemplateName', { name: item.name })
+                                             )
+                                          )
                                              remove.mutate(item.id);
                                        }}
                                     >
-                                       Delete
+                                       {tCommon('delete')}
                                     </Button>
                                  </div>
                               ))}
                               {scoped.length === 0 && (
                                  <p className="text-sm text-muted-foreground px-3 py-5">
-                                    No {scope} templates.
+                                    {t('noScopeTemplates', { scope })}
                                  </p>
                               )}
                            </div>

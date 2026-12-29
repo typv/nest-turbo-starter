@@ -7,9 +7,13 @@ import { useUpdateMember } from '@/hooks/queries/use-members-query';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { SettingsCard, SettingsRow, SettingsSection, SettingsShell } from './shared';
+import { useTranslations } from 'use-intl';
 
 /** Personal "Profile" settings. */
 export default function Profile() {
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const authUser = useAuthStore((s) => s.user);
    const setUser = useAuthStore((s) => s.setUser);
    const updateMember = useUpdateMember();
@@ -22,11 +26,11 @@ export default function Profile() {
 
    if (!me) {
       return (
-         <SettingsShell title="Profile">
+         <SettingsShell title={t('profile')}>
             <SettingsSection>
                <SettingsCard>
                   <p className="p-4 text-sm text-muted-foreground">
-                     Your profile is unavailable until the authenticated member record loads.
+                     {t('yourProfileIsUnavailableUntil')}
                   </p>
                </SettingsCard>
             </SettingsSection>
@@ -45,18 +49,18 @@ export default function Profile() {
          {
             onSuccess: () => {
                setUser({ ...me, name: trimmed });
-               toast.success('Name updated');
+               toast.success(t('nameUpdated'));
             },
          }
       );
    };
 
    return (
-      <SettingsShell title="Profile">
+      <SettingsShell title={t('profile')}>
          <SettingsSection>
             <SettingsCard>
                <SettingsRow
-                  title="Profile picture"
+                  title={t('profilePicture')}
                   trailing={
                      <Avatar className="size-9">
                         <AvatarImage src={me.avatarUrl} alt={me.name} />
@@ -65,12 +69,12 @@ export default function Profile() {
                   }
                />
                <SettingsRow
-                  title="Email"
-                  description="Email changes are not configured in this deployment."
+                  title={tCommon('email')}
+                  description={t('emailChangesAreNotConfigured')}
                   trailing={<span className="text-foreground">{me.email}</span>}
                />
                <SettingsRow
-                  title="Full name"
+                  title={t('fullName')}
                   trailing={
                      <Input
                         value={name}
@@ -85,24 +89,30 @@ export default function Profile() {
                   }
                />
                <SettingsRow
-                  title="Title"
-                  description="Job-title persistence is not configured in this deployment."
-                  trailing={<span className="text-xs text-muted-foreground">Unavailable</span>}
+                  title={tCommon('title')}
+                  description={t('jobTitlePersistenceIsNot')}
+                  trailing={
+                     <span className="text-xs text-muted-foreground">{tCommon('unavailable')}</span>
+                  }
                />
                <SettingsRow
-                  title="Username"
-                  description="Username persistence is not configured in this deployment."
-                  trailing={<span className="text-xs text-muted-foreground">Unavailable</span>}
+                  title={t('username')}
+                  description={t('usernamePersistenceIsNotConfigured')}
+                  trailing={
+                     <span className="text-xs text-muted-foreground">{tCommon('unavailable')}</span>
+                  }
                />
             </SettingsCard>
          </SettingsSection>
 
-         <SettingsSection title="Workspace access">
+         <SettingsSection title={t('workspaceAccess')}>
             <SettingsCard>
                <SettingsRow
-                  title="Remove yourself from workspace"
-                  description="Workspace membership changes require an explicit membership contract."
-                  trailing={<span className="text-xs text-muted-foreground">Unavailable</span>}
+                  title={t('removeYourselfFromWorkspace')}
+                  description={t('workspaceMembershipChangesRequireAn')}
+                  trailing={
+                     <span className="text-xs text-muted-foreground">{tCommon('unavailable')}</span>
+                  }
                />
             </SettingsCard>
          </SettingsSection>

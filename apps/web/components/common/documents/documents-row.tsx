@@ -2,10 +2,11 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Pin } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
+import { useFormatters } from '@/i18n/use-formatters';
 import { cn } from '@/lib/utils';
 import type { DriveEntry } from '@/services/documents.service';
 import { EntryActions, EntryContextMenu, EntryMenuButton } from './documents-item-menu';
@@ -13,8 +14,6 @@ import { DropHandlers, useDragEntry, useDropTarget } from './use-document-drag-d
 
 export const ROW_GRID =
    'grid grid-cols-[1fr_32px] md:grid-cols-[1fr_110px_110px_32px_32px] items-center gap-2 px-6';
-
-const day = (value: string) => format(parseISO(value), 'MMM d, yyyy');
 
 interface DocumentsRowProps {
    target: DriveEntry;
@@ -26,6 +25,8 @@ interface DocumentsRowProps {
 }
 
 export function DocumentsRow({ target, href, onOpen, actions, drop }: DocumentsRowProps) {
+   const { formatDate } = useFormatters();
+   const day = (value: string) => formatDate(parseISO(value), 'MMM d, yyyy');
    const { entry } = target;
    const pinned = target.type === 'document' && target.entry.pinned;
    const isFolder = target.type === 'folder';

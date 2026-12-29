@@ -15,6 +15,7 @@ import type { ProjectResource } from '@/mock-data/project-details';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 interface ProjectResourcesEditorProps {
    projectId: string;
@@ -22,6 +23,9 @@ interface ProjectResourcesEditorProps {
 }
 
 export function ProjectResourcesEditor({ projectId, resources }: ProjectResourcesEditorProps) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [label, setLabel] = useState('');
    const [url, setUrl] = useState('');
@@ -41,20 +45,20 @@ export function ProjectResourcesEditor({ projectId, resources }: ProjectResource
       const trimmedLabel = label.trim();
       const trimmedUrl = url.trim();
       if (!trimmedLabel || !trimmedUrl) {
-         toast.error('Resource name and URL are required');
+         toast.error(t('resourceNameAndUrlAre'));
          return;
       }
       try {
          const parsed = new URL(trimmedUrl);
          if (!['http:', 'https:'].includes(parsed.protocol)) {
-            throw new Error('Only HTTP(S) resource URLs are supported');
+            throw new Error(t('onlyHttpResources'));
          }
          await saveResources([...resources, { label: trimmedLabel, url: trimmedUrl }]);
          setLabel('');
          setUrl('');
          setOpen(false);
       } catch (error) {
-         toast.error(error instanceof Error ? error.message : 'Could not add resource');
+         toast.error(error instanceof Error ? error.message : t('couldNotAddResource'));
       }
    };
 
@@ -84,8 +88,8 @@ export function ProjectResourcesEditor({ projectId, resources }: ProjectResource
                   </a>
                   <button
                      type="button"
-                     aria-label={`Remove ${resource.label}`}
-                     title={`Remove ${resource.label}`}
+                     aria-label={t('removeLabel', { label: resource.label })}
+                     title={t('removeLabel', { label: resource.label })}
                      className="text-muted-foreground hover:text-destructive"
                      onClick={() => void handleRemove(index)}
                      disabled={updateProject.isPending}
@@ -99,8 +103,8 @@ export function ProjectResourcesEditor({ projectId, resources }: ProjectResource
                variant="ghost"
                size="icon"
                className="size-7"
-               aria-label="Add project resource"
-               title="Add project resource"
+               aria-label={t('addProjectResource')}
+               title={t('addProjectResource')}
                onClick={() => setOpen(true)}
                disabled={updateProject.isPending}
             >
@@ -112,34 +116,32 @@ export function ProjectResourcesEditor({ projectId, resources }: ProjectResource
             <DialogContent>
                <form onSubmit={handleAdd}>
                   <DialogHeader>
-                     <DialogTitle>Add project resource</DialogTitle>
-                     <DialogDescription>
-                        Save a link to a document, design, dashboard, or other project resource.
-                     </DialogDescription>
+                     <DialogTitle>{t('addProjectResource')}</DialogTitle>
+                     <DialogDescription>{t('saveALinkToA')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-3 py-4">
                      <Input
                         value={label}
                         onChange={(event) => setLabel(event.target.value)}
-                        placeholder="Resource name"
+                        placeholder={t('resourceName')}
                         autoFocus
                         disabled={updateProject.isPending}
                      />
                      <Input
                         value={url}
                         onChange={(event) => setUrl(event.target.value)}
-                        placeholder="https://example.com"
+                        placeholder={t('httpsExampleCom')}
                         type="url"
                         disabled={updateProject.isPending}
                      />
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button type="submit" disabled={updateProject.isPending}>
                         {updateProject.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                        Add resource
+                        {t('addResource')}
                      </Button>
                   </DialogFooter>
                </form>

@@ -9,21 +9,25 @@ import { toast } from 'sonner';
 import { SettingsCard, SettingsRow, SettingsSection, SettingsShell, SelectMenu } from './shared';
 import { ThemePreferences } from './theme-preferences';
 import { WorkflowAutomationPreferences } from './workflow-automation-preferences';
+import { useTranslations } from 'use-intl';
+import { LanguageSelect } from '@/components/layout/language-select';
 
 function UnavailablePreferences() {
+   const t = useTranslations('settings');
+
    return (
       <div className="rounded-lg border border-dashed border-border/70 p-5">
-         <p className="text-sm font-medium">Additional personal preferences are unavailable</p>
-         <p className="mt-1 text-xs text-muted-foreground">
-            Home view, display-name, editor, and desktop preferences do not have a persisted backend
-            contract in this deployment, so no local-only switches are shown.
-         </p>
+         <p className="text-sm font-medium">{t('additionalPersonalPreferencesAreUnavailable')}</p>
+         <p className="mt-1 text-xs text-muted-foreground">{t('homeViewDisplayNameEditor')}</p>
       </div>
    );
 }
 
 /** Personal settings backed by real client behavior; unsupported preferences stay explicit. */
 export default function Preferences() {
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const [customizeOpen, setCustomizeOpen] = useState(false);
    const { data: workspaces, isLoading: workspacesLoading } = useWorkspaces();
    const [defaultWorkspaceSlug, setDefaultWorkspaceSlug] = useState('');
@@ -38,19 +42,19 @@ export default function Preferences() {
       setDefaultWorkspaceSlug(slug);
       saveActiveWorkspace(slug);
       const wsName = workspaces?.find((workspace) => workspace.slug === slug)?.name || slug;
-      toast.success(`Default workspace set to "${wsName}"`);
+      toast.success(t('defaultWorkspaceSetToWs', { wsName }));
    };
 
    return (
-      <SettingsShell title="Preferences">
-         <SettingsSection title="General">
+      <SettingsShell title={t('preferences')}>
+         <SettingsSection title={t('general')}>
             <SettingsCard>
                <SettingsRow
-                  title="Default workspace"
-                  description="Select which workspace to open by default when launching the app"
+                  title={t('defaultWorkspace')}
+                  description={t('selectWhichWorkspaceToOpen')}
                   trailing={
                      workspacesLoading ? (
-                        <span className="text-xs text-muted-foreground">Loading...</span>
+                        <span className="text-xs text-muted-foreground">{tCommon('loading')}</span>
                      ) : workspaces && workspaces.length > 0 ? (
                         <SelectMenu
                            value={defaultWorkspaceSlug || workspaces[0]?.slug}
@@ -61,21 +65,26 @@ export default function Preferences() {
                            onChange={handleDefaultWorkspaceChange}
                         />
                      ) : (
-                        <span className="text-xs text-muted-foreground">No workspaces</span>
+                        <span className="text-xs text-muted-foreground">{t('noWorkspaces')}</span>
                      )
                   }
+               />
+               <SettingsRow
+                  title={tCommon('language')}
+                  description={t('chooseLanguage')}
+                  trailing={<LanguageSelect />}
                />
             </SettingsCard>
          </SettingsSection>
 
-         <SettingsSection title="Interface and theme">
+         <SettingsSection title={t('interfaceAndTheme')}>
             <SettingsCard>
                <SettingsRow
-                  title="App sidebar"
-                  description="Customize sidebar item visibility, ordering, and badge style"
+                  title={t('appSidebar')}
+                  description={t('customizeSidebarItemVisibilityOrdering')}
                   trailing={
                      <Button size="xs" variant="ghost" onClick={() => setCustomizeOpen(true)}>
-                        Customize
+                        {t('customize')}
                      </Button>
                   }
                />
@@ -83,11 +92,11 @@ export default function Preferences() {
             <ThemePreferences />
          </SettingsSection>
 
-         <SettingsSection title="Automations and workflows">
+         <SettingsSection title={t('automationsAndWorkflows')}>
             <WorkflowAutomationPreferences />
          </SettingsSection>
 
-         <SettingsSection title="Other preferences">
+         <SettingsSection title={t('otherPreferences')}>
             <UnavailablePreferences />
          </SettingsSection>
 

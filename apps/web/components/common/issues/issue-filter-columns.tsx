@@ -14,11 +14,12 @@ import {
    optionFilterFn,
    textFilterFn,
 } from '@/components/data-table-filter/lib/filter-fns';
-import { cycleStatusLabel } from '@/lib/cycle-utils';
 import type { Cycle } from '@/services/cycles.service';
 import type { Issue } from '@/mock-data/issues';
-import { priorities } from '@/lib/priority-catalog';
-import { status, Status, StatusCategory } from '@/lib/workflow-status';
+import { getPriorityById } from '@/lib/priority-utils';
+import { ISSUE_STATUS_TYPES } from '@/lib/issue-grouping';
+import type { Translator } from '@/i18n/types';
+import { status, Status } from '@/lib/workflow-status';
 import type { Project } from '@/mock-data/projects';
 import type { ProjectMilestone } from '@/mock-data/project-details';
 import { renderProjectIcon } from '@/lib/project-utils';
@@ -49,26 +50,24 @@ const statusOptionsFor = (statuses: Status[]) =>
       icon: <item.icon />,
    }));
 
-const STATUS_TYPES: { id: StatusCategory; name: string }[] = [
-   { id: 'triage', name: 'Triage' },
-   { id: 'backlog', name: 'Backlog' },
-   { id: 'unstarted', name: 'Unstarted' },
-   { id: 'started', name: 'Started' },
-   { id: 'completed', name: 'Completed' },
-   { id: 'canceled', name: 'Canceled' },
-];
+const statusTypeOptions = (t: Translator<'catalog'>): ColumnOption[] =>
+   ISSUE_STATUS_TYPES.map((type) => ({
+      value: type,
+      label: t(`issueStatusType.${type}`),
+      icon: <CircleDashed className="size-4 text-muted-foreground" />,
+   }));
 
-const statusTypeOptions: ColumnOption[] = STATUS_TYPES.map((item) => ({
-   value: item.id,
-   label: item.name,
-   icon: <CircleDashed className="size-4 text-muted-foreground" />,
-}));
+const PRIORITY_IDS = ['no-priority', 'urgent', 'high', 'medium', 'low'] as const;
 
-const priorityOptions: ColumnOption[] = priorities.map((priority) => ({
-   value: priority.id,
-   label: priority.name,
-   icon: <priority.icon className="size-4 text-muted-foreground" />,
-}));
+const priorityOptions = (t: Translator<'catalog'>): ColumnOption[] =>
+   PRIORITY_IDS.map((id) => {
+      const Icon = getPriorityById(id).icon;
+      return {
+         value: id,
+         label: t(`priority.${id}`),
+         icon: <Icon className="size-4 text-muted-foreground" />,
+      };
+   });
 
 function buildLabelOptions(labels: LabelItem[]): ColumnOption[] {
    return labels.map((label) => ({
@@ -78,11 +77,11 @@ function buildLabelOptions(labels: LabelItem[]): ColumnOption[] {
    }));
 }
 
-function buildAssigneeOptions(members: Member[]): ColumnOption[] {
+function buildAssigneeOptions(members: Member[], t: Translator<'catalog'>): ColumnOption[] {
    return [
       {
          value: 'unassigned',
-         label: 'Unassigned',
+         label: t('issueFilter.unassigned'),
          icon: <CircleUserRound className="size-4 text-muted-foreground" />,
       },
       ...members.map((member) => ({
@@ -98,11 +97,11 @@ function buildAssigneeOptions(members: Member[]): ColumnOption[] {
    ];
 }
 
-function buildProjectOptions(projects: Project[]): ColumnOption[] {
+function buildProjectOptions(projects: Project[], t: Translator<'catalog'>): ColumnOption[] {
    return [
       {
          value: 'no-project',
-         label: 'No project',
+         label: t('issueFilter.noProject'),
          icon: <Folder className="size-4 text-muted-foreground" />,
       },
       ...projects.map((project) => ({
@@ -113,26 +112,29 @@ function buildProjectOptions(projects: Project[]): ColumnOption[] {
    ];
 }
 
-function buildCycleOptions(cycles: Cycle[]): ColumnOption[] {
+function buildCycleOptions(cycles: Cycle[], t: Translator<'catalog'>): ColumnOption[] {
    return [
       {
          value: 'no-cycle',
-         label: 'No cycle',
+         label: t('issueFilter.noCycle'),
          icon: <RefreshCcw className="size-4 text-muted-foreground" />,
       },
       ...cycles.map((cycle) => ({
          value: cycle.id,
-         label: `${cycle.name} (${cycleStatusLabel[cycle.status]})`,
+         label: `${cycle.name} (${t(`cycleStatus.${cycle.status}`)})`,
          icon: <RefreshCcw className="size-4 text-muted-foreground" />,
       })),
    ];
 }
 
-function buildMilestoneOptions(milestones: ProjectMilestone[]): ColumnOption[] {
+function buildMilestoneOptions(
+   milestones: ProjectMilestone[],
+   t: Translator<'catalog'>
+): ColumnOption[] {
    return [
       {
          value: 'no-milestone',
-         label: 'No milestone',
+         label: t('issueFilter.noMilestone'),
          icon: <Diamond className="size-4 text-muted-foreground" />,
       },
       ...milestones.map((milestone) => ({
@@ -147,6 +149,23 @@ function buildMilestoneOptions(milestones: ProjectMilestone[]): ColumnOption[] {
 /*                              Column definitions                            */
 /* -------------------------------------------------------------------------- */
 
+/** What each filter compares, by column id. */
+const ACCESSORS = {
+   title: (issue: Issue) => issue.title,
+   identifier: (issue: Issue) => issue.identifier,
+   status: (issue: Issue) => issue.status.id,
+   statusType: (issue: Issue) => issue.status.category,
+   assignee: (issue: Issue) => issue.assignee?.id ?? 'unassigned',
+   priority: (issue: Issue) => issue.priority.id,
+   estimate: (issue: Issue) => issue.estimate ?? Number.NaN,
+   labels: (issue: Issue) => issue.labels.map((label) => label.id),
+   project: (issue: Issue) => issue.project?.id ?? '',
+   milestone: (issue: Issue) => issue.milestone ?? 'no-milestone',
+   cycle: (issue: Issue) => (issue.cycleId === '' ? 'no-cycle' : issue.cycleId),
+   dueDate: (issue: Issue) => new Date(issue.dueDate ?? 'invalid'),
+   createdAt: (issue: Issue) => new Date(issue.createdAt),
+};
+
 const dtf = createColumnConfigHelper<Issue>();
 
 /**
@@ -156,6 +175,7 @@ const dtf = createColumnConfigHelper<Issue>();
  * cycles to populate those with real data.
  */
 export function buildIssueFilterColumns(
+   t: Translator<'catalog'>,
    members: Member[] = [],
    projects: Project[] = [],
    cycles: Cycle[] = [],
@@ -167,72 +187,72 @@ export function buildIssueFilterColumns(
       dtf
          .text()
          .id('title')
-         .accessor((issue: Issue) => issue.title)
-         .displayName('Title')
+         .accessor(ACCESSORS.title)
+         .displayName(t('issueFilter.title'))
          .icon(FileText)
          .build(),
       dtf
          .text()
          .id('identifier')
-         .accessor((issue: Issue) => issue.identifier)
-         .displayName('ID')
+         .accessor(ACCESSORS.identifier)
+         .displayName(t('issueFilter.id'))
          .icon(FileText)
          .build(),
       dtf
          .option()
          .id('status')
-         .accessor((issue: Issue) => issue.status.id)
-         .displayName('Status')
+         .accessor(ACCESSORS.status)
+         .displayName(t('issueFilter.status'))
          .icon(CircleCheck)
          .options(statusOptionsFor(statuses))
          .build(),
       dtf
          .option()
          .id('statusType')
-         .accessor((issue: Issue) => issue.status.category)
-         .displayName('Status type')
+         .accessor(ACCESSORS.statusType)
+         .displayName(t('issueFilter.statusType'))
          .icon(CircleDashed)
-         .options(statusTypeOptions)
+         .options(statusTypeOptions(t))
          .build(),
       dtf
          .option()
          .id('assignee')
-         .accessor((issue: Issue) => issue.assignee?.id ?? 'unassigned')
-         .displayName('Assignee')
+         .accessor(ACCESSORS.assignee)
+         .displayName(t('issueFilter.assignee'))
          .icon(CircleUserRound)
-         .options(buildAssigneeOptions(members))
+         .options(buildAssigneeOptions(members, t))
          .build(),
       dtf
          .option()
          .id('priority')
-         .accessor((issue: Issue) => issue.priority.id)
-         .displayName('Priority')
+         .accessor(ACCESSORS.priority)
+         .displayName(t('issueFilter.priority'))
          .icon(BarChart3)
-         .options(priorityOptions)
+         .options(priorityOptions(t))
          .build(),
       dtf
          .number()
          .id('estimate')
-         .accessor((issue: Issue) => issue.estimate ?? Number.NaN)
-         .displayName('Estimate')
+         .accessor(ACCESSORS.estimate)
+         .displayName(t('issueFilter.estimate'))
          .icon(Calculator)
          .min(0)
          .build(),
       dtf
          .multiOption()
          .id('labels')
-         .accessor((issue: Issue) => issue.labels.map((label) => label.id))
-         .displayName('Labels')
+         .accessor(ACCESSORS.labels)
+         .displayName(t('issueFilter.labels'))
          .icon(Tag)
          .options(buildLabelOptions(labels))
          .build(),
       dtf
          .option()
          .id('project')
-         .accessor((issue: Issue) => issue.project?.id ?? '')
-         .displayName('Project')
+         .accessor(ACCESSORS.project)
+         .displayName(t('issueFilter.project'))
          .icon(Folder)
-         .options(buildProjectOptions(projects))
+         .options(buildProjectOptions(projects, t))
          .build(),
       ...(milestones === undefined
          ? []
@@ -240,38 +260,42 @@ export function buildIssueFilterColumns(
               dtf
                  .option()
                  .id('milestone')
-                 .accessor((issue: Issue) => issue.milestone ?? 'no-milestone')
-                 .displayName('Milestone')
+                 .accessor(ACCESSORS.milestone)
+                 .displayName(t('issueFilter.milestone'))
                  .icon(Diamond)
-                 .options(buildMilestoneOptions(milestones))
+                 .options(buildMilestoneOptions(milestones, t))
                  .build(),
            ]),
       dtf
          .option()
          .id('cycle')
-         .accessor((issue: Issue) => (issue.cycleId === '' ? 'no-cycle' : issue.cycleId))
-         .displayName('Cycle')
+         .accessor(ACCESSORS.cycle)
+         .displayName(t('issueFilter.cycle'))
          .icon(RefreshCcw)
-         .options(buildCycleOptions(cycles))
+         .options(buildCycleOptions(cycles, t))
          .build(),
       dtf
          .date()
          .id('dueDate')
-         .accessor((issue: Issue) => new Date(issue.dueDate ?? 'invalid'))
-         .displayName('Due date')
+         .accessor(ACCESSORS.dueDate)
+         .displayName(t('issueFilter.dueDate'))
          .icon(CalendarClock)
          .build(),
       dtf
          .date()
          .id('createdAt')
-         .accessor((issue: Issue) => new Date(issue.createdAt))
-         .displayName('Created date')
+         .accessor(ACCESSORS.createdAt)
+         .displayName(t('issueFilter.createdDate'))
          .icon(CalendarClock)
          .build(),
    ] as const;
 }
 
-export const issueFilterColumns = buildIssueFilterColumns();
+/** How the values of a column of the quick filter menu are compared. */
+export function issueFilterType(columnId: string) {
+   if (columnId === 'labels') return 'multiOption';
+   return columnId === 'dueDate' ? 'date' : 'option';
+}
 
 /**
  * Applies a bazza/ui FiltersState to a list of issues, honoring the
@@ -283,20 +307,12 @@ export function applyIssueFilters(
    milestones?: ProjectMilestone[]
 ): Issue[] {
    if (filters.length === 0) return issues;
-   const columns =
-      milestones === undefined
-         ? issueFilterColumns
-         : buildIssueFilterColumns([], [], [], [], status, milestones);
-   const columnById = new Map<string, (typeof columns)[number]>(
-      columns.map((column) => [column.id, column])
-   );
-
    return issues.filter((issue) =>
       filters.every((filter) => {
-         const column = columnById.get(filter.columnId);
-         if (!column) return true;
+         if (!Object.hasOwn(ACCESSORS, filter.columnId)) return true;
+         if (filter.columnId === 'milestone' && milestones === undefined) return true;
 
-         const value = column.accessor(issue);
+         const value = ACCESSORS[filter.columnId as keyof typeof ACCESSORS](issue);
          switch (filter.type) {
             case 'option':
                return optionFilterFn(String(value ?? ''), filter) ?? true;

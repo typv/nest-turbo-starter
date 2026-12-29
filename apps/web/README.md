@@ -38,6 +38,17 @@ pnpm install
 pnpm dev
 ```
 
+## 🌐 Languages
+
+The interface is available in English (default) and Vietnamese. The choice is stored in the `locale` cookie; URLs do not change. Text written by the backend (issue history, notifications, API errors, emails) and workspace data are not translated.
+
+To add text to a screen:
+
+1. Add the same key to `messages/en/<area>.json` and `messages/vi/<area>.json`.
+2. Read it with `const t = useTranslations('<area>')` from `use-intl` in a client component, or `await getTranslator('<area>')` from `i18n/server.ts` in a server component. Stores use `storeText`.
+3. Format dates with `useFormatters()` and money with `useCostFormatters()` from `i18n/use-formatters.ts`.
+4. Run `pnpm test`. It fails when a key or placeholder is missing in one language, or when text is hardcoded in a component.
+
 ## Star History
 
 <a href="https://www.star-history.com/#ln-dev7/circle&Date">

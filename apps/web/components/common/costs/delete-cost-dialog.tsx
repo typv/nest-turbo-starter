@@ -12,24 +12,28 @@ import {
 } from '@/components/ui/alert-dialog';
 import { useRemoveCost } from '@/hooks/queries/use-costs-query';
 import type { CostItem } from '@/services/costs.service';
+import { useTranslations } from 'use-intl';
 
 export function DeleteCostDialog({ item, onClose }: { item: CostItem; onClose: () => void }) {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const removeCost = useRemoveCost();
    return (
       <AlertDialog open onOpenChange={(open) => !open && onClose()}>
          <AlertDialogContent>
             <AlertDialogHeader>
-               <AlertDialogTitle className="break-words">Delete “{item.name}”?</AlertDialogTitle>
+               <AlertDialogTitle className="break-words">
+                  {t('deleteName', { name: item.name })}
+               </AlertDialogTitle>
                <AlertDialogDescription>
-                  This removes the cost from every month, including past ones. It cannot be undone.
-                  {item.kind === 'monthly' &&
-                     ' To stop counting it from now on, choose “End” instead.'}
+                  {item.kind === 'monthly' ? t('deleteMonthlyCostWarning') : t('deleteCostWarning')}
                </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-               <AlertDialogCancel>Cancel</AlertDialogCancel>
+               <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                <AlertDialogAction onClick={() => removeCost.mutate(item.id)}>
-                  Delete
+                  {tCommon('delete')}
                </AlertDialogAction>
             </AlertDialogFooter>
          </AlertDialogContent>

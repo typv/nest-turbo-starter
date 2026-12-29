@@ -15,10 +15,10 @@ import QueryErrorState from '@/components/common/query-error-state';
 
 export type ReviewSection = 'overview' | 'guide' | 'diff';
 
-const SECTION_TABS: { key: ReviewSection; label: string; path: string }[] = [
-   { key: 'overview', label: 'Overview', path: '' },
-   { key: 'guide', label: 'Guide', path: '/review' },
-   { key: 'diff', label: 'Diff', path: '/changes' },
+const SECTION_TABS: { key: ReviewSection; labelKey: MessageKey<'workspace'>; path: string }[] = [
+   { key: 'overview', labelKey: 'overview', path: '' },
+   { key: 'guide', labelKey: 'guide', path: '/review' },
+   { key: 'diff', labelKey: 'diff', path: '/changes' },
 ];
 
 function ReviewSkeleton() {
@@ -44,9 +44,14 @@ function ReviewSkeleton() {
 }
 
 import { useReview } from '@/hooks/queries/use-reviews-query';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 /** Right pane of the Reviews split view: breadcrumb, tabs and section body. */
 export function ReviewDetail({ reviewId, section }: { reviewId: string; section: ReviewSection }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: review, isLoading, isError, error, refetch } = useReview(reviewId);
 
@@ -55,21 +60,25 @@ export function ReviewDetail({ reviewId, section }: { reviewId: string; section:
    }
 
    if (isError) {
-      return <QueryErrorState subject="review" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.review')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
 
    if (!review) {
       return (
          <div className="h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Review not found</p>
-            <p className="text-xs text-muted-foreground">
-               This review does not exist or has been removed.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('reviewNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisReviewDoesNotExist')}</p>
             <Link
                href={`/${orgId ?? ''}/reviews`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to reviews
+               {t('backToReviews')}
             </Link>
          </div>
       );
@@ -107,14 +116,14 @@ export function ReviewDetail({ reviewId, section }: { reviewId: string; section:
                            : 'text-muted-foreground hover:bg-accent/50'
                      )}
                   >
-                     {tab.label}
+                     {t(tab.labelKey)}
                   </Link>
                ))}
             </div>
             <div className="flex items-center gap-1">
                <Button size="xs" variant="ghost">
                   <Eye className="size-3.5" />
-                  Preview
+                  {t('preview')}
                </Button>
                <Play className="size-3.5 text-muted-foreground" />
             </div>

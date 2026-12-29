@@ -28,6 +28,8 @@ import { Loader2 } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { SelectMenu } from './shared';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 /** Matches the color names already used by existing labels (label.color is a CSS color keyword). */
 const LABEL_COLOR_OPTIONS = [
@@ -44,13 +46,15 @@ const LABEL_COLOR_OPTIONS = [
    'gray',
 ];
 
-const formatDate = (value?: string) => (value ? new Date(value).toLocaleDateString() : '—');
-
 const formatCount = (count: number) =>
    count >= 1000 ? `${(count / 1000).toFixed(1)}K` : String(count);
 
 /** Workspace "Issue labels" settings: filterable table of every label. */
 export default function IssueLabelsSettings() {
+   const { formatNumericDate } = useFormatters();
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const [query, setQuery] = useState('');
    const { data: issues = [] } = useIssues();
    const { data: teams = [] } = useTeams();
@@ -124,21 +128,21 @@ export default function IssueLabelsSettings() {
    return (
       <div className="w-full overflow-y-auto h-full">
          <div className="max-w-5xl mx-auto px-6 py-10 pb-20">
-            <h1 className="text-2xl font-medium mb-6">Issue labels</h1>
+            <h1 className="text-2xl font-medium mb-6">{t('issueLabels')}</h1>
 
             <div className="flex items-center justify-between gap-3 mb-6">
                <div className="flex items-center gap-2">
                   <Input
-                     placeholder="Filter by name..."
+                     placeholder={t('filterByName')}
                      value={query}
                      onChange={(event) => setQuery(event.target.value)}
                      className="w-64 h-8"
                   />
                   <SelectMenu
                      options={[
-                        { label: 'All labels', value: 'all' },
+                        { label: t('allLabels'), value: 'all' },
                         ...teams.map((team) => ({
-                           label: `${team.name} + workspace labels`,
+                           label: t('teamAndWorkspaceLabels', { team: team.name }),
                            value: team.id,
                         })),
                      ]}
@@ -148,10 +152,10 @@ export default function IssueLabelsSettings() {
                </div>
                <div className="flex items-center gap-2">
                   <Button size="xs" variant="secondary" onClick={() => setIsGroupOpen(true)}>
-                     New group
+                     {t('newGroup')}
                   </Button>
                   <Button size="xs" onClick={() => setIsCreateOpen(true)}>
-                     New label
+                     {t('newLabel')}
                   </Button>
                </div>
             </div>
@@ -165,7 +169,7 @@ export default function IssueLabelsSettings() {
                      >
                         <span>{group.name}</span>
                         {group.mutuallyExclusive && (
-                           <span className="text-muted-foreground">exclusive</span>
+                           <span className="text-muted-foreground">{t('exclusive')}</span>
                         )}
                         <button
                            type="button"
@@ -176,18 +180,18 @@ export default function IssueLabelsSettings() {
                               setEditGroupMutuallyExclusive(group.mutuallyExclusive);
                            }}
                         >
-                           Edit
+                           {tCommon('edit')}
                         </button>
                         <button
                            type="button"
                            className="text-destructive hover:text-destructive/80"
                            onClick={() => {
-                              if (window.confirm(`Delete label group "${group.name}"?`)) {
+                              if (window.confirm(t('deleteLabelGroupName', { name: group.name }))) {
                                  deleteLabelGroup.mutate(group.id);
                               }
                            }}
                         >
-                           Delete
+                           {tCommon('delete')}
                         </button>
                      </div>
                   ))}
@@ -196,11 +200,11 @@ export default function IssueLabelsSettings() {
 
             {/* Header */}
             <div className="flex items-center px-2 py-1.5 text-xs text-muted-foreground border-b">
-               <div className="flex-1 min-w-0">Name ↓</div>
-               <div className="hidden md:block w-[260px]">Description</div>
-               <div className="w-[70px]">Issues</div>
-               <div className="hidden sm:block w-[110px]">Last applied</div>
-               <div className="w-[80px]">Created</div>
+               <div className="flex-1 min-w-0">{t('name')}</div>
+               <div className="hidden md:block w-[260px]">{tCommon('description')}</div>
+               <div className="w-[70px]">{tCommon('issues2')}</div>
+               <div className="hidden sm:block w-[110px]">{t('lastApplied')}</div>
+               <div className="w-[80px]">{tCommon('created')}</div>
             </div>
 
             {rows.map((label, index) => (
@@ -223,14 +227,14 @@ export default function IssueLabelsSettings() {
                         <span className="truncate">{label.name}</span>
                         {label.archivedAt && (
                            <span className="text-[11px] text-muted-foreground shrink-0">
-                              Archived
+                              {t('archived')}
                            </span>
                         )}
                         <span className="text-[11px] text-muted-foreground shrink-0">
                            {label.teamId
                               ? (teams.find((team) => team.id === label.teamId)?.name ??
                                 label.teamId)
-                              : 'Workspace'}
+                              : tCommon('workspace')}
                         </span>
                      </div>
                      <div className="hidden md:block w-[260px] text-xs text-muted-foreground truncate pr-4">
@@ -240,10 +244,10 @@ export default function IssueLabelsSettings() {
                         {label.issues > 0 && formatCount(label.issues)}
                      </div>
                      <div className="hidden sm:block w-[110px] text-xs text-muted-foreground">
-                        {label.issues > 0 ? 'Tracked' : '—'}
+                        {label.issues > 0 ? t('tracked') : '—'}
                      </div>
                      <div className="w-[80px] text-xs text-muted-foreground">
-                        {formatDate(label.createdAt)}
+                        {label.createdAt ? formatNumericDate(new Date(label.createdAt)) : '—'}
                      </div>
                      <div className="flex items-center gap-1 ml-3">
                         <Button
@@ -258,7 +262,7 @@ export default function IssueLabelsSettings() {
                               setEditLabelTeamId(label.teamId ?? 'workspace');
                            }}
                         >
-                           Edit
+                           {tCommon('edit')}
                         </Button>
                         <Button
                            type="button"
@@ -272,7 +276,7 @@ export default function IssueLabelsSettings() {
                               })
                            }
                         >
-                           {label.archivedAt ? 'Restore' : 'Archive'}
+                           {label.archivedAt ? tCommon('restore') : t('archive')}
                         </Button>
                         <Button
                            type="button"
@@ -281,19 +285,19 @@ export default function IssueLabelsSettings() {
                            className="text-destructive"
                            disabled={deleteLabel.isPending}
                            onClick={() => {
-                              if (window.confirm(`Delete label "${label.name}"?`)) {
+                              if (window.confirm(t('deleteLabelName', { name: label.name }))) {
                                  deleteLabel.mutate(label.id);
                               }
                            }}
                         >
-                           Delete
+                           {tCommon('delete')}
                         </Button>
                      </div>
                   </div>
                </div>
             ))}
             {rows.length === 0 && (
-               <p className="text-sm text-muted-foreground py-6">No labels match your filter.</p>
+               <p className="text-sm text-muted-foreground py-6">{t('noLabelsMatchYourFilter')}</p>
             )}
          </div>
 
@@ -320,12 +324,12 @@ export default function IssueLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>Edit issue label</DialogTitle>
-                     <DialogDescription>Update the label and reassign its group.</DialogDescription>
+                     <DialogTitle>{t('editIssueLabel')}</DialogTitle>
+                     <DialogDescription>{t('updateTheLabelAndReassign')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-issue-label-name">Name</FormLabel>
+                        <FormLabel htmlFor="edit-issue-label-name">{tCommon('name')}</FormLabel>
                         <Input
                            id="edit-issue-label-name"
                            value={editLabelName}
@@ -336,7 +340,7 @@ export default function IssueLabelsSettings() {
                         />
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel>Color</FormLabel>
+                        <FormLabel>{t('color')}</FormLabel>
                         <div className="flex flex-wrap gap-2">
                            {LABEL_COLOR_OPTIONS.map((color) => (
                               <button
@@ -351,14 +355,14 @@ export default function IssueLabelsSettings() {
                         </div>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-issue-label-group">Group</FormLabel>
+                        <FormLabel htmlFor="edit-issue-label-group">{t('group')}</FormLabel>
                         <select
                            id="edit-issue-label-group"
                            value={editLabelGroupId}
                            onChange={(event) => setEditLabelGroupId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="">No group</option>
+                           <option value="">{t('noGroup')}</option>
                            {groups.map((group) => (
                               <option key={group.id} value={group.id}>
                                  {group.name}
@@ -367,14 +371,14 @@ export default function IssueLabelsSettings() {
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-issue-label-team">Team scope</FormLabel>
+                        <FormLabel htmlFor="edit-issue-label-team">{t('teamScope')}</FormLabel>
                         <select
                            id="edit-issue-label-team"
                            value={editLabelTeamId}
                            onChange={(event) => setEditLabelTeamId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="workspace">Workspace (all teams)</option>
+                           <option value="workspace">{t('workspaceAllTeams')}</option>
                            {teams.map((team) => (
                               <option key={team.id} value={team.id}>
                                  {team.name}
@@ -385,13 +389,13 @@ export default function IssueLabelsSettings() {
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setEditingLabel(null)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
                         disabled={updateLabel.isPending || !editLabelName.trim()}
                      >
-                        {updateLabel.isPending ? 'Saving...' : 'Save changes'}
+                        {updateLabel.isPending ? tCommon('saving') : tCommon('saveChanges')}
                      </Button>
                   </DialogFooter>
                </form>
@@ -419,13 +423,11 @@ export default function IssueLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>Edit issue label group</DialogTitle>
-                     <DialogDescription>
-                        Rename the group or change its selection rule.
-                     </DialogDescription>
+                     <DialogTitle>{t('editIssueLabelGroup')}</DialogTitle>
+                     <DialogDescription>{t('renameTheGroupOrChange')}</DialogDescription>
                   </DialogHeader>
                   <div className="py-4 space-y-3">
-                     <FormLabel htmlFor="edit-issue-label-group-name">Name</FormLabel>
+                     <FormLabel htmlFor="edit-issue-label-group-name">{tCommon('name')}</FormLabel>
                      <Input
                         id="edit-issue-label-group-name"
                         value={editGroupName}
@@ -440,18 +442,18 @@ export default function IssueLabelsSettings() {
                            checked={editGroupMutuallyExclusive}
                            onChange={(event) => setEditGroupMutuallyExclusive(event.target.checked)}
                         />
-                        Mutually exclusive
+                        {t('mutuallyExclusive')}
                      </label>
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setEditingGroup(null)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
                         disabled={updateLabelGroup.isPending || !editGroupName.trim()}
                      >
-                        {updateLabelGroup.isPending ? 'Saving...' : 'Save changes'}
+                        {updateLabelGroup.isPending ? tCommon('saving') : tCommon('saveChanges')}
                      </Button>
                   </DialogFooter>
                </form>
@@ -462,12 +464,12 @@ export default function IssueLabelsSettings() {
             <DialogContent className="sm:max-w-[420px]">
                <form onSubmit={handleCreateLabel}>
                   <DialogHeader>
-                     <DialogTitle>New label</DialogTitle>
-                     <DialogDescription>Create a label to organize issues.</DialogDescription>
+                     <DialogTitle>{t('newLabel')}</DialogTitle>
+                     <DialogDescription>{t('createALabelToOrganize')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-label-name">Name</FormLabel>
+                        <FormLabel htmlFor="new-label-name">{tCommon('name')}</FormLabel>
                         <Input
                            id="new-label-name"
                            value={newLabelName}
@@ -478,7 +480,7 @@ export default function IssueLabelsSettings() {
                         />
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel>Color</FormLabel>
+                        <FormLabel>{t('color')}</FormLabel>
                         <div className="flex flex-wrap gap-2">
                            {LABEL_COLOR_OPTIONS.map((color) => (
                               <button
@@ -497,14 +499,14 @@ export default function IssueLabelsSettings() {
                         </div>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-label-group">Group</FormLabel>
+                        <FormLabel htmlFor="new-label-group">{t('group')}</FormLabel>
                         <select
                            id="new-label-group"
                            value={newLabelGroupId}
                            onChange={(event) => setNewLabelGroupId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="">No group</option>
+                           <option value="">{t('noGroup')}</option>
                            {groups.map((group) => (
                               <option key={group.id} value={group.id}>
                                  {group.name}
@@ -513,14 +515,14 @@ export default function IssueLabelsSettings() {
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-label-team">Team scope</FormLabel>
+                        <FormLabel htmlFor="new-label-team">{t('teamScope')}</FormLabel>
                         <select
                            id="new-label-team"
                            value={newLabelTeamId}
                            onChange={(event) => setNewLabelTeamId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="workspace">Workspace (all teams)</option>
+                           <option value="workspace">{t('workspaceAllTeams')}</option>
                            {teams.map((team) => (
                               <option key={team.id} value={team.id}>
                                  {team.name}
@@ -536,7 +538,7 @@ export default function IssueLabelsSettings() {
                         size="sm"
                         onClick={() => setIsCreateOpen(false)}
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
@@ -546,7 +548,7 @@ export default function IssueLabelsSettings() {
                         {createLabel.isPending ? (
                            <Loader2 className="size-3.5 animate-spin" />
                         ) : (
-                           'Create label'
+                           t('createLabel')
                         )}
                      </Button>
                   </DialogFooter>
@@ -573,11 +575,11 @@ export default function IssueLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>New label group</DialogTitle>
-                     <DialogDescription>Group related issue labels together.</DialogDescription>
+                     <DialogTitle>{t('newLabelGroup')}</DialogTitle>
+                     <DialogDescription>{t('groupRelatedIssueLabelsTogether')}</DialogDescription>
                   </DialogHeader>
                   <div className="py-4 space-y-1.5">
-                     <FormLabel htmlFor="new-label-group-name">Name</FormLabel>
+                     <FormLabel htmlFor="new-label-group-name">{tCommon('name')}</FormLabel>
                      <Input
                         id="new-label-group-name"
                         value={newGroupName}
@@ -592,7 +594,7 @@ export default function IssueLabelsSettings() {
                            checked={newGroupMutuallyExclusive}
                            onChange={(event) => setNewGroupMutuallyExclusive(event.target.checked)}
                         />
-                        Mutually exclusive
+                        {t('mutuallyExclusive')}
                      </label>
                   </div>
                   <DialogFooter>
@@ -602,7 +604,7 @@ export default function IssueLabelsSettings() {
                         size="sm"
                         onClick={() => setIsGroupOpen(false)}
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
@@ -612,7 +614,7 @@ export default function IssueLabelsSettings() {
                         {createLabelGroup.isPending ? (
                            <Loader2 className="size-3.5 animate-spin" />
                         ) : (
-                           'Create group'
+                           t('createGroup')
                         )}
                      </Button>
                   </DialogFooter>

@@ -20,6 +20,7 @@ import QueryErrorState from '@/components/common/query-error-state';
 import type { Initiative, InitiativeStatus } from '@/services/initiatives.service';
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 type InitiativeHealth = 'no-update' | 'on-track' | 'at-risk' | 'off-track';
 
@@ -41,6 +42,10 @@ export function EditInitiativeDialog({
    open: boolean;
    onOpenChange: (open: boolean) => void;
 }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const updateInitiative = useUpdateInitiative();
    const membersQuery = useMembers();
    const projectsQuery = useProjects();
@@ -113,13 +118,11 @@ export function EditInitiativeDialog({
          <DialogContent className="sm:max-w-[620px] max-h-[90vh] overflow-y-auto">
             <form onSubmit={submit}>
                <DialogHeader>
-                  <DialogTitle>Edit initiative</DialogTitle>
-                  <DialogDescription>
-                     Update initiative properties and its live project, label, and resource links.
-                  </DialogDescription>
+                  <DialogTitle>{tCommon('editInitiative')}</DialogTitle>
+                  <DialogDescription>{t('updateInitiativePropertiesAndIts')}</DialogDescription>
                   {optionError && (
                      <QueryErrorState
-                        subject="initiative options"
+                        subject={tCatalog('subject.initiativeOptions')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -128,7 +131,7 @@ export function EditInitiativeDialog({
                </DialogHeader>
                <div className="space-y-4 py-4">
                   <div className="space-y-1.5">
-                     <Label htmlFor="edit-initiative-name">Name</Label>
+                     <Label htmlFor="edit-initiative-name">{tCommon('name')}</Label>
                      <Input
                         id="edit-initiative-name"
                         value={name}
@@ -140,19 +143,19 @@ export function EditInitiativeDialog({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-1.5">
-                        <Label>Status</Label>
+                        <Label>{tCommon('status')}</Label>
                         <select
                            value={status}
                            onChange={(event) => setStatus(event.target.value as InitiativeStatus)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="active">Active</option>
-                           <option value="planned">Planned</option>
-                           <option value="completed">Completed</option>
+                           <option value="active">{tCommon('active')}</option>
+                           <option value="planned">{t('planned')}</option>
+                           <option value="completed">{tCommon('completed')}</option>
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <Label>Priority</Label>
+                        <Label>{tCommon('priority')}</Label>
                         <select
                            value={priorityId}
                            onChange={(event) => setPriorityId(event.target.value)}
@@ -161,7 +164,7 @@ export function EditInitiativeDialog({
                            {['no-priority', 'urgent', 'high', 'medium', 'low'].map((id) => (
                               <option key={id} value={id}>
                                  {id === 'no-priority'
-                                    ? 'No priority'
+                                    ? tCommon('noPriority')
                                     : id[0].toUpperCase() + id.slice(1)}
                               </option>
                            ))}
@@ -170,26 +173,26 @@ export function EditInitiativeDialog({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-1.5">
-                        <Label>Health</Label>
+                        <Label>{tCommon('health')}</Label>
                         <select
                            value={healthId}
                            onChange={(event) => setHealthId(event.target.value as InitiativeHealth)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="on-track">On track</option>
-                           <option value="at-risk">At risk</option>
-                           <option value="off-track">Off track</option>
-                           <option value="no-update">No update</option>
+                           <option value="on-track">{t('onTrack')}</option>
+                           <option value="at-risk">{t('atRisk')}</option>
+                           <option value="off-track">{t('offTrack')}</option>
+                           <option value="no-update">{t('noUpdate')}</option>
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <Label>Owner</Label>
+                        <Label>{tCommon('owner')}</Label>
                         <select
                            value={ownerId}
                            onChange={(event) => setOwnerId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="none">No owner</option>
+                           <option value="none">{tCommon('noOwner')}</option>
                            {members.map((member) => (
                               <option key={member.id} value={member.id}>
                                  {member.name}
@@ -199,7 +202,7 @@ export function EditInitiativeDialog({
                      </div>
                   </div>
                   <div className="space-y-1.5">
-                     <Label htmlFor="edit-initiative-target">Target</Label>
+                     <Label htmlFor="edit-initiative-target">{t('target')}</Label>
                      <Input
                         id="edit-initiative-target"
                         value={target}
@@ -208,7 +211,7 @@ export function EditInitiativeDialog({
                      />
                   </div>
                   <div className="space-y-1.5">
-                     <Label htmlFor="edit-initiative-description">Description</Label>
+                     <Label htmlFor="edit-initiative-description">{tCommon('description')}</Label>
                      <Textarea
                         id="edit-initiative-description"
                         value={description}
@@ -217,7 +220,7 @@ export function EditInitiativeDialog({
                      />
                   </div>
                   <div className="space-y-1.5">
-                     <Label>Projects</Label>
+                     <Label>{tCommon('projects')}</Label>
                      <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
                         {projects.map((project) => (
                            <button
@@ -237,7 +240,7 @@ export function EditInitiativeDialog({
                      </div>
                   </div>
                   <div className="space-y-1.5">
-                     <Label>Labels</Label>
+                     <Label>{tCommon('labels')}</Label>
                      <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
                         {labels.map((label) => (
                            <button
@@ -261,28 +264,30 @@ export function EditInitiativeDialog({
                      </div>
                   </div>
                   <div className="space-y-1.5">
-                     <Label htmlFor="edit-initiative-resources">Resources</Label>
+                     <Label htmlFor="edit-initiative-resources">{tCommon('resources')}</Label>
                      <Textarea
                         id="edit-initiative-resources"
                         value={resourcesText}
                         onChange={(event) => setResourcesText(event.target.value)}
-                        placeholder="Brief | https://example.com/brief"
+                        placeholder={t('briefHttpsExampleComBrief')}
                         rows={3}
                      />
                      <p className="text-[11px] text-muted-foreground">
-                        One resource per line using <code>label | URL</code>.
+                        {t.rich('oneResourcePerLineUsing', {
+                           code: (chunks) => <code>{chunks}</code>,
+                        })}
                      </p>
                   </div>
                </div>
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
                      disabled={updateInitiative.isPending || !name.trim() || Boolean(optionError)}
                   >
-                     {updateInitiative.isPending ? 'Saving...' : 'Save changes'}
+                     {updateInitiative.isPending ? tCommon('saving') : tCommon('saveChanges')}
                   </Button>
                </DialogFooter>
             </form>

@@ -2,6 +2,7 @@ import { useDrag, useDrop } from 'react-dnd';
 import { NativeTypes } from 'react-dnd-html5-backend';
 import { toast } from 'sonner';
 import type { DriveEntry } from '@/services/documents.service';
+import { storeText } from '@/i18n/store-text';
 
 const ENTRY = 'drive-entry';
 
@@ -15,7 +16,7 @@ function readableFiles(data: DataTransfer | { files: File[]; items: DataTransfer
    const items = Array.from(data.items ?? []);
    const hasDirectory = items.some((item) => item.webkitGetAsEntry?.()?.isDirectory);
    if (hasDirectory) {
-      toast.error('Uploading a whole folder is not supported yet. Drop files instead.');
+      toast.error(storeText('folderUploadNotSupported'));
       return [];
    }
    return Array.from(data.files);

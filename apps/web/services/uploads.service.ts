@@ -1,4 +1,5 @@
 import { apiClient } from './api-client';
+import { storeText } from '@/i18n/store-text';
 
 export type UploadTarget =
    | { issueIdentifier: string; projectId?: never }
@@ -29,13 +30,13 @@ export const MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024;
 
 export function validateAttachment(file: File) {
    if (!file.name.trim()) {
-      throw new Error('A file name is required');
+      throw new Error(storeText('fileNameRequired'));
    }
    if (file.size < 1) {
-      throw new Error('Empty files cannot be uploaded');
+      throw new Error(storeText('emptyFilesCannotBeUploaded'));
    }
    if (file.size > MAX_ATTACHMENT_SIZE) {
-      throw new Error('Files must be 25 MB or smaller');
+      throw new Error(storeText('filesMustBeSmaller'));
    }
 }
 
@@ -71,7 +72,7 @@ export const uploadsService = {
       });
 
       if (!uploadResponse.ok) {
-         throw new Error(`File upload failed (${uploadResponse.status})`);
+         throw new Error(storeText('fileUploadFailedStatus', { status: uploadResponse.status }));
       }
 
       return apiClient<FileAttachment>(`/uploads/${presigned.id}/complete`, {

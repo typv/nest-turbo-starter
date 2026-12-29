@@ -36,6 +36,7 @@ import { UploadButton } from './upload-button';
 import { UploadQueuePanel } from './upload-queue-panel';
 import { useUploadQueue } from './use-upload-queue';
 import { DropHandlers, useDropTarget } from './use-document-drag-drop';
+import { useTranslations } from 'use-intl';
 
 type OpenDialog =
    | { kind: 'new-folder' }
@@ -80,6 +81,10 @@ export default function DocumentsBrowser({ drive }: { drive: Drive }) {
 }
 
 function DocumentsListing({ drive }: { drive: Drive }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const routes = driveRoutes(drive);
    const router = useRouter();
    const folderId = useSearchParams().get('folder') ?? undefined;
@@ -122,7 +127,13 @@ function DocumentsListing({ drive }: { drive: Drive }) {
 
    if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
    if (isError) {
-      return <QueryErrorState subject="documents" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.documents')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
 
    const folders = sortDocuments(data?.folders ?? [], ordering, false);
@@ -136,15 +147,15 @@ function DocumentsListing({ drive }: { drive: Drive }) {
             <div className="flex flex-wrap items-center gap-1">
                <Input
                   type="search"
-                  aria-label="Search documents by name"
-                  placeholder="Search by name"
+                  aria-label={t('searchDocumentsByName')}
+                  placeholder={t('searchByName')}
                   value={searchText}
                   onChange={(event) => setSearchText(event.target.value)}
                   className="h-7 w-44 text-xs"
                />
                <Button size="xs" variant="ghost" onClick={() => setDialog({ kind: 'new-folder' })}>
                   <FolderPlus className="size-4" />
-                  New folder
+                  {t('newFolder')}
                </Button>
                <UploadButton onFiles={(files) => uploads.add(files, folderId ?? null)} />
                <Button
@@ -153,13 +164,13 @@ function DocumentsListing({ drive }: { drive: Drive }) {
                   onClick={() => setDialog({ kind: 'new-page' })}
                >
                   <FilePlus className="size-4" />
-                  New document
+                  {t('newDocument')}
                </Button>
                <DocumentsDisplayOptions />
                <Button asChild size="xs" variant="ghost">
                   <Link href={routes.trash}>
                      <Trash2 className="size-4" />
-                     <span className="sr-only">Trash</span>
+                     <span className="sr-only">{t('trash')}</span>
                   </Link>
                </Button>
             </div>
@@ -180,9 +191,9 @@ function DocumentsListing({ drive }: { drive: Drive }) {
                <div
                   className={`${ROW_GRID} h-9 border-b border-border/50 text-xs text-muted-foreground`}
                >
-                  <span className="font-medium">Name</span>
-                  <span className="hidden md:block">Created</span>
-                  <span className="hidden md:block">Last edited</span>
+                  <span className="font-medium">{tCommon('name')}</span>
+                  <span className="hidden md:block">{tCommon('created')}</span>
+                  <span className="hidden md:block">{t('lastEdited')}</span>
                   <span className="hidden md:block" />
                   <span />
                </div>
@@ -196,7 +207,7 @@ function DocumentsListing({ drive }: { drive: Drive }) {
                      </div>
                   ) : isEmpty ? (
                      <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-                        This folder is empty. Drop files here to upload them.
+                        {t('thisFolderIsEmptyDrop')}
                      </p>
                   ) : (
                      <ul>
@@ -232,8 +243,8 @@ function DocumentsListing({ drive }: { drive: Drive }) {
          )}
          {dialog?.kind === 'new-folder' && (
             <NameDialog
-               title="New folder"
-               submitLabel="Create folder"
+               title={t('newFolder')}
+               submitLabel={t('createFolder')}
                initialIcon="📁"
                onClose={closeDialog}
                onSubmit={(values) =>
@@ -247,8 +258,8 @@ function DocumentsListing({ drive }: { drive: Drive }) {
          )}
          {dialog?.kind === 'new-page' && (
             <NameDialog
-               title="New document"
-               submitLabel="Create document"
+               title={t('newDocument')}
+               submitLabel={t('createDocument')}
                initialIcon="📄"
                onClose={closeDialog}
                onSubmit={async (values) => {
@@ -263,8 +274,8 @@ function DocumentsListing({ drive }: { drive: Drive }) {
          )}
          {dialog?.kind === 'rename' && (
             <NameDialog
-               title="Rename"
-               submitLabel="Save"
+               title={t('rename')}
+               submitLabel={tCommon('save')}
                initialName={dialog.target.entry.name}
                initialIcon={dialog.target.entry.icon}
                onClose={closeDialog}

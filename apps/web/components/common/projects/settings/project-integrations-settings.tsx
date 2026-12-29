@@ -13,9 +13,12 @@ import { Send } from 'lucide-react';
 import { useState } from 'react';
 import { ProjectTelegramLinkDialog } from './project-telegram-link-dialog';
 import { ProjectTelegramSubscriptionRow } from './project-telegram-subscription-row';
+import { useTranslations } from 'use-intl';
 
 /** Project settings tab: chat integrations (Telegram today). */
 export function ProjectIntegrationsSettings({ projectId }: { projectId: string }) {
+   const t = useTranslations('projects');
+
    const [linkOpen, setLinkOpen] = useState(false);
    const query = useQuery({
       queryKey: projectTelegramIntegrationKey(projectId),
@@ -24,15 +27,15 @@ export function ProjectIntegrationsSettings({ projectId }: { projectId: string }
    const data = query.data;
 
    return (
-      <SettingsShell title="Project settings">
+      <SettingsShell title={t('projectSettings')}>
          <SettingsSection
-            title="Telegram"
-            description="Post this project's activity to Telegram groups."
+            title={t('telegram')}
+            description={t('postThisProjectsActivityTo')}
             action={
                data?.canManage ? (
                   <Button type="button" size="sm" onClick={() => setLinkOpen(true)}>
                      <Send className="size-4" />
-                     Connect group
+                     {t('connectGroup')}
                   </Button>
                ) : undefined
             }
@@ -45,16 +48,15 @@ export function ProjectIntegrationsSettings({ projectId }: { projectId: string }
             )}
             {query.isError && (
                <QueryErrorState
-                  subject="Telegram groups"
+                  subject={t('telegramGroups')}
                   error={query.error}
                   onRetry={() => query.refetch()}
                />
             )}
             {data && data.subscriptions.length === 0 && (
                <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-                  No Telegram groups connected yet.
-                  {!data.canManage &&
-                     ' Ask a workspace admin, team lead, or the project lead to connect one.'}
+                  {t('noTelegramGroupsConnected')}
+                  {!data.canManage && ` ${t('askToConnectTelegram')}`}
                </p>
             )}
             {data && data.subscriptions.length > 0 && (

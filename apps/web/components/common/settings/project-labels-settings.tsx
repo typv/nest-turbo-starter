@@ -28,6 +28,7 @@ import { Loader2 } from 'lucide-react';
 import { FormEvent, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { SelectMenu } from './shared';
+import { useTranslations } from 'use-intl';
 
 const LABEL_COLOR_OPTIONS = [
    'red',
@@ -45,6 +46,9 @@ const LABEL_COLOR_OPTIONS = [
 
 /** Workspace project-label settings, mirroring Linear's label inventory view. */
 export default function ProjectLabelsSettings() {
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const [query, setQuery] = useState('');
    const { data: projects = [] } = useProjects();
    const { data: teams = [] } = useTeams();
@@ -114,24 +118,24 @@ export default function ProjectLabelsSettings() {
    return (
       <div className="w-full overflow-y-auto h-full">
          <div className="max-w-5xl mx-auto px-6 py-10 pb-20">
-            <h1 className="text-2xl font-medium mb-2">Project labels</h1>
+            <h1 className="text-2xl font-medium mb-2">{t('projectLabels')}</h1>
             <p className="text-sm text-muted-foreground mb-6">
-               Categorize projects with reusable labels and filter them across your workspace.
+               {t('categorizeProjectsWithReusableLabels')}
             </p>
 
             <div className="flex items-center justify-between gap-3 mb-6">
                <div className="flex items-center gap-2">
                   <Input
-                     placeholder="Filter by name..."
+                     placeholder={t('filterByName')}
                      value={query}
                      onChange={(event) => setQuery(event.target.value)}
                      className="w-64 h-8"
                   />
                   <SelectMenu
                      options={[
-                        { label: 'All labels', value: 'all' },
+                        { label: t('allLabels'), value: 'all' },
                         ...teams.map((team) => ({
-                           label: `${team.name} + workspace labels`,
+                           label: t('teamAndWorkspaceLabels', { team: team.name }),
                            value: team.id,
                         })),
                      ]}
@@ -141,17 +145,17 @@ export default function ProjectLabelsSettings() {
                </div>
                <div className="flex items-center gap-2">
                   <Button size="xs" variant="secondary" onClick={() => setIsGroupOpen(true)}>
-                     New group
+                     {t('newGroup')}
                   </Button>
                   <Button size="xs" onClick={() => setIsCreateOpen(true)}>
-                     New label
+                     {t('newLabel')}
                   </Button>
                </div>
             </div>
 
             <div className="flex items-center px-2 py-1.5 text-xs text-muted-foreground border-b">
-               <div className="flex-1 min-w-0">Name</div>
-               <div className="w-[100px]">Projects</div>
+               <div className="flex-1 min-w-0">{tCommon('name')}</div>
+               <div className="w-[100px]">{tCommon('projects')}</div>
             </div>
             {groups.length > 0 && (
                <div className="flex flex-wrap gap-2 py-3 border-b">
@@ -162,7 +166,7 @@ export default function ProjectLabelsSettings() {
                      >
                         <span>{group.name}</span>
                         {group.mutuallyExclusive && (
-                           <span className="text-muted-foreground">exclusive</span>
+                           <span className="text-muted-foreground">{t('exclusive')}</span>
                         )}
                         <button
                            type="button"
@@ -173,18 +177,18 @@ export default function ProjectLabelsSettings() {
                               setEditGroupMutuallyExclusive(group.mutuallyExclusive);
                            }}
                         >
-                           Edit
+                           {tCommon('edit')}
                         </button>
                         <button
                            type="button"
                            className="text-destructive hover:text-destructive/80"
                            onClick={() => {
-                              if (window.confirm(`Delete label group "${group.name}"?`)) {
+                              if (window.confirm(t('deleteLabelGroupName', { name: group.name }))) {
                                  deleteLabelGroup.mutate(group.id);
                               }
                            }}
                         >
-                           Delete
+                           {tCommon('delete')}
                         </button>
                      </div>
                   ))}
@@ -210,14 +214,14 @@ export default function ProjectLabelsSettings() {
                         <span className="truncate">{label.name}</span>
                         {label.archivedAt && (
                            <span className="text-[11px] text-muted-foreground shrink-0">
-                              Archived
+                              {t('archived')}
                            </span>
                         )}
                         <span className="text-[11px] text-muted-foreground shrink-0">
                            {label.teamId
                               ? (teams.find((team) => team.id === label.teamId)?.name ??
                                 label.teamId)
-                              : 'Workspace'}
+                              : tCommon('workspace')}
                         </span>
                      </div>
                      <div className="w-[100px] text-xs text-muted-foreground">
@@ -236,7 +240,7 @@ export default function ProjectLabelsSettings() {
                               setEditLabelTeamId(label.teamId ?? 'workspace');
                            }}
                         >
-                           Edit
+                           {tCommon('edit')}
                         </Button>
                         <Button
                            type="button"
@@ -250,7 +254,7 @@ export default function ProjectLabelsSettings() {
                               })
                            }
                         >
-                           {label.archivedAt ? 'Restore' : 'Archive'}
+                           {label.archivedAt ? tCommon('restore') : t('archive')}
                         </Button>
                         <Button
                            type="button"
@@ -259,19 +263,19 @@ export default function ProjectLabelsSettings() {
                            className="text-destructive"
                            disabled={deleteLabel.isPending}
                            onClick={() => {
-                              if (window.confirm(`Delete label "${label.name}"?`)) {
+                              if (window.confirm(t('deleteLabelName', { name: label.name }))) {
                                  deleteLabel.mutate(label.id);
                               }
                            }}
                         >
-                           Delete
+                           {tCommon('delete')}
                         </Button>
                      </div>
                   </div>
                </div>
             ))}
             {rows.length === 0 && (
-               <p className="text-sm text-muted-foreground py-6">No labels match your filter.</p>
+               <p className="text-sm text-muted-foreground py-6">{t('noLabelsMatchYourFilter')}</p>
             )}
          </div>
 
@@ -298,12 +302,12 @@ export default function ProjectLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>Edit project label</DialogTitle>
-                     <DialogDescription>Update the label and reassign its group.</DialogDescription>
+                     <DialogTitle>{t('editProjectLabel')}</DialogTitle>
+                     <DialogDescription>{t('updateTheLabelAndReassign')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-project-label-name">Name</FormLabel>
+                        <FormLabel htmlFor="edit-project-label-name">{tCommon('name')}</FormLabel>
                         <Input
                            id="edit-project-label-name"
                            value={editLabelName}
@@ -314,7 +318,7 @@ export default function ProjectLabelsSettings() {
                         />
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel>Color</FormLabel>
+                        <FormLabel>{t('color')}</FormLabel>
                         <div className="flex flex-wrap gap-2">
                            {LABEL_COLOR_OPTIONS.map((color) => (
                               <button
@@ -329,14 +333,14 @@ export default function ProjectLabelsSettings() {
                         </div>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-project-label-group">Group</FormLabel>
+                        <FormLabel htmlFor="edit-project-label-group">{t('group')}</FormLabel>
                         <select
                            id="edit-project-label-group"
                            value={editLabelGroupId}
                            onChange={(event) => setEditLabelGroupId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="">No group</option>
+                           <option value="">{t('noGroup')}</option>
                            {groups.map((group) => (
                               <option key={group.id} value={group.id}>
                                  {group.name}
@@ -345,14 +349,14 @@ export default function ProjectLabelsSettings() {
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="edit-project-label-team">Team scope</FormLabel>
+                        <FormLabel htmlFor="edit-project-label-team">{t('teamScope')}</FormLabel>
                         <select
                            id="edit-project-label-team"
                            value={editLabelTeamId}
                            onChange={(event) => setEditLabelTeamId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="workspace">Workspace (all teams)</option>
+                           <option value="workspace">{t('workspaceAllTeams')}</option>
                            {teams.map((team) => (
                               <option key={team.id} value={team.id}>
                                  {team.name}
@@ -363,13 +367,13 @@ export default function ProjectLabelsSettings() {
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setEditingLabel(null)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
                         disabled={updateLabel.isPending || !editLabelName.trim()}
                      >
-                        {updateLabel.isPending ? 'Saving...' : 'Save changes'}
+                        {updateLabel.isPending ? tCommon('saving') : tCommon('saveChanges')}
                      </Button>
                   </DialogFooter>
                </form>
@@ -397,13 +401,13 @@ export default function ProjectLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>Edit project label group</DialogTitle>
-                     <DialogDescription>
-                        Rename the group or change its selection rule.
-                     </DialogDescription>
+                     <DialogTitle>{t('editProjectLabelGroup')}</DialogTitle>
+                     <DialogDescription>{t('renameTheGroupOrChange')}</DialogDescription>
                   </DialogHeader>
                   <div className="py-4 space-y-3">
-                     <FormLabel htmlFor="edit-project-label-group-name">Name</FormLabel>
+                     <FormLabel htmlFor="edit-project-label-group-name">
+                        {tCommon('name')}
+                     </FormLabel>
                      <Input
                         id="edit-project-label-group-name"
                         value={editGroupName}
@@ -418,18 +422,18 @@ export default function ProjectLabelsSettings() {
                            checked={editGroupMutuallyExclusive}
                            onChange={(event) => setEditGroupMutuallyExclusive(event.target.checked)}
                         />
-                        Mutually exclusive
+                        {t('mutuallyExclusive')}
                      </label>
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setEditingGroup(null)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
                         disabled={updateLabelGroup.isPending || !editGroupName.trim()}
                      >
-                        {updateLabelGroup.isPending ? 'Saving...' : 'Save changes'}
+                        {updateLabelGroup.isPending ? tCommon('saving') : tCommon('saveChanges')}
                      </Button>
                   </DialogFooter>
                </form>
@@ -440,12 +444,12 @@ export default function ProjectLabelsSettings() {
             <DialogContent className="sm:max-w-[420px]">
                <form onSubmit={handleCreateLabel}>
                   <DialogHeader>
-                     <DialogTitle>New project label</DialogTitle>
-                     <DialogDescription>Create a reusable label for projects.</DialogDescription>
+                     <DialogTitle>{t('newProjectLabel')}</DialogTitle>
+                     <DialogDescription>{t('createAReusableLabelFor')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-project-label-name">Name</FormLabel>
+                        <FormLabel htmlFor="new-project-label-name">{tCommon('name')}</FormLabel>
                         <Input
                            id="new-project-label-name"
                            value={newLabelName}
@@ -456,7 +460,7 @@ export default function ProjectLabelsSettings() {
                         />
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel>Color</FormLabel>
+                        <FormLabel>{t('color')}</FormLabel>
                         <div className="flex flex-wrap gap-2">
                            {LABEL_COLOR_OPTIONS.map((color) => (
                               <button
@@ -475,14 +479,14 @@ export default function ProjectLabelsSettings() {
                         </div>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-project-label-group">Group</FormLabel>
+                        <FormLabel htmlFor="new-project-label-group">{t('group')}</FormLabel>
                         <select
                            id="new-project-label-group"
                            value={newLabelGroupId}
                            onChange={(event) => setNewLabelGroupId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="">No group</option>
+                           <option value="">{t('noGroup')}</option>
                            {groups.map((group) => (
                               <option key={group.id} value={group.id}>
                                  {group.name}
@@ -491,14 +495,14 @@ export default function ProjectLabelsSettings() {
                         </select>
                      </div>
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-project-label-team">Team scope</FormLabel>
+                        <FormLabel htmlFor="new-project-label-team">{t('teamScope')}</FormLabel>
                         <select
                            id="new-project-label-team"
                            value={newLabelTeamId}
                            onChange={(event) => setNewLabelTeamId(event.target.value)}
                            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
                         >
-                           <option value="workspace">Workspace (all teams)</option>
+                           <option value="workspace">{t('workspaceAllTeams')}</option>
                            {teams.map((team) => (
                               <option key={team.id} value={team.id}>
                                  {team.name}
@@ -514,7 +518,7 @@ export default function ProjectLabelsSettings() {
                         size="sm"
                         onClick={() => setIsCreateOpen(false)}
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
@@ -524,7 +528,7 @@ export default function ProjectLabelsSettings() {
                         {createLabel.isPending ? (
                            <Loader2 className="size-3.5 animate-spin" />
                         ) : (
-                           'Create label'
+                           t('createLabel')
                         )}
                      </Button>
                   </DialogFooter>
@@ -551,14 +555,14 @@ export default function ProjectLabelsSettings() {
                   }}
                >
                   <DialogHeader>
-                     <DialogTitle>New project label group</DialogTitle>
-                     <DialogDescription>
-                        Group project labels and optionally allow only one label from the group.
-                     </DialogDescription>
+                     <DialogTitle>{t('newProjectLabelGroup')}</DialogTitle>
+                     <DialogDescription>{t('groupProjectLabelsAndOptionally')}</DialogDescription>
                   </DialogHeader>
                   <div className="py-4 space-y-3">
                      <div className="space-y-1.5">
-                        <FormLabel htmlFor="new-project-label-group-name">Name</FormLabel>
+                        <FormLabel htmlFor="new-project-label-group-name">
+                           {tCommon('name')}
+                        </FormLabel>
                         <Input
                            id="new-project-label-group-name"
                            value={newGroupName}
@@ -574,7 +578,7 @@ export default function ProjectLabelsSettings() {
                            checked={newGroupMutuallyExclusive}
                            onChange={(event) => setNewGroupMutuallyExclusive(event.target.checked)}
                         />
-                        Mutually exclusive
+                        {t('mutuallyExclusive')}
                      </label>
                   </div>
                   <DialogFooter>
@@ -584,7 +588,7 @@ export default function ProjectLabelsSettings() {
                         size="sm"
                         onClick={() => setIsGroupOpen(false)}
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         type="submit"
@@ -594,7 +598,7 @@ export default function ProjectLabelsSettings() {
                         {createLabelGroup.isPending ? (
                            <Loader2 className="size-3.5 animate-spin" />
                         ) : (
-                           'Create group'
+                           t('createGroup')
                         )}
                      </Button>
                   </DialogFooter>

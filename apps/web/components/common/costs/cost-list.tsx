@@ -8,16 +8,11 @@ import {
    DropdownMenuItem,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-   COST_KIND_LABELS,
-   formatMonth,
-   formatOriginal,
-   formatVnd,
-   priceInEffect,
-   projectLabel,
-   toVnd,
-} from '@/lib/cost-report';
+import { priceInEffect, projectLabel, toVnd } from '@/lib/cost-report';
 import type { CostItem } from '@/services/costs.service';
+import { useTranslations } from 'use-intl';
+import type { Translator } from '@/i18n/types';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 export interface CostActions {
    edit: (item: CostItem) => void;
@@ -27,6 +22,9 @@ export interface CostActions {
 }
 
 function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const isMonthly = item.kind === 'monthly';
    // Non-modal: a modal menu that opens a dialog leaves the page unclickable.
    return (
@@ -34,27 +32,27 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
          <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-7 shrink-0">
                <MoreHorizontal className="size-4" />
-               <span className="sr-only">Actions for {item.name}</span>
+               <span className="sr-only">{t('actionsForName', { name: item.name })}</span>
             </Button>
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => actions.edit(item)}>
                <Pencil className="size-4" />
-               Edit
+               {tCommon('edit')}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => actions.changePrice(item)}>
                <CircleDollarSign className="size-4" />
-               {isMonthly ? 'Change price' : 'Change amount or month'}
+               {isMonthly ? t('changePrice') : t('changeAmountOrMonth')}
             </DropdownMenuItem>
             {isMonthly && !item.endMonth && (
                <DropdownMenuItem onSelect={() => actions.stop(item)}>
                   <CircleStop className="size-4" />
-                  End
+                  {t('end')}
                </DropdownMenuItem>
             )}
             <DropdownMenuItem variant="destructive" onSelect={() => actions.remove(item)}>
                <Trash2 className="size-4" />
-               Delete
+               {tCommon('delete')}
             </DropdownMenuItem>
          </DropdownMenuContent>
       </DropdownMenu>
@@ -62,14 +60,22 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
 }
 
 /** Where a monthly cost stands, so an outdated price is easy to notice. */
-function timing(item: CostItem, currentMonth: string) {
+function timing(
+   item: CostItem,
+   currentMonth: string,
+   t: Translator<'workspace'>,
+   formatMonth: (month: string) => string
+) {
    if (item.kind === 'one_time') return formatMonth(item.startMonth);
-   if (item.startMonth > currentMonth) return `Starts ${formatMonth(item.startMonth)}`;
-   const since = `Price since ${formatMonth(priceInEffect(item, currentMonth).month)}`;
+   if (item.startMonth > currentMonth)
+      return t('costStarts', { month: formatMonth(item.startMonth) });
+   const since = t('costPriceSince', {
+      month: formatMonth(priceInEffect(item, currentMonth).month),
+   });
    if (!item.endMonth) return since;
    return item.endMonth < currentMonth
-      ? `Ended after ${formatMonth(item.endMonth)}`
-      : `${since} · Until ${formatMonth(item.endMonth)}`;
+      ? t('costEndedAfter', { month: formatMonth(item.endMonth) })
+      : `${since} · ${t('costUntil', { month: formatMonth(item.endMonth) })}`;
 }
 
 interface CostListProps {
@@ -80,6 +86,9 @@ interface CostListProps {
 }
 
 export function CostList({ items, currentMonth, showProject, actions }: CostListProps) {
+   const t = useTranslations('workspace');
+   const tCatalog = useTranslations('catalog');
+   const { formatMonth, formatVnd, formatOriginal } = useCostFormatters();
    return (
       <ul className="divide-y rounded-lg border">
          {items.map((item) => {
@@ -92,9 +101,9 @@ export function CostList({ items, currentMonth, showProject, actions }: CostList
                      </div>
                      <div className="text-xs text-muted-foreground break-words">
                         {[
-                           showProject && projectLabel(item.project),
-                           COST_KIND_LABELS[item.kind],
-                           timing(item, currentMonth),
+                           showProject && projectLabel(item.project, tCatalog),
+                           tCatalog(`costKind.${item.kind}`),
+                           timing(item, currentMonth, t, formatMonth),
                         ]
                            .filter(Boolean)
                            .join(' · ')}

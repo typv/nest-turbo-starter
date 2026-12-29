@@ -14,14 +14,14 @@ export type TeamDisplayPropertyKey =
    | 'updated'
    | 'members';
 
-export const TEAM_DISPLAY_PROPERTIES: { key: TeamDisplayPropertyKey; label: string }[] = [
-   { key: 'membership', label: 'Membership' },
-   { key: 'owners', label: 'Owners' },
-   { key: 'projects', label: 'Projects' },
-   { key: 'cycle', label: 'Cycle' },
-   { key: 'created', label: 'Created' },
-   { key: 'updated', label: 'Updated' },
-   { key: 'members', label: 'Members' },
+export const TEAM_DISPLAY_PROPERTIES: TeamDisplayPropertyKey[] = [
+   'membership',
+   'owners',
+   'projects',
+   'cycle',
+   'created',
+   'updated',
+   'members',
 ];
 
 const DEFAULT_PROPERTIES: Record<TeamDisplayPropertyKey, boolean> = {

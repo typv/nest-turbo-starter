@@ -32,21 +32,21 @@ export type ProjectDisplayPropertyKey =
    | 'updated'
    | 'completed';
 
-export const PROJECT_DISPLAY_PROPERTIES: { key: ProjectDisplayPropertyKey; label: string }[] = [
-   { key: 'milestones', label: 'Milestones' },
-   { key: 'priority', label: 'Priority' },
-   { key: 'status', label: 'Status' },
-   { key: 'health', label: 'Health' },
-   { key: 'lead', label: 'Lead' },
-   { key: 'members', label: 'Members' },
-   { key: 'startDate', label: 'Start date' },
-   { key: 'targetDate', label: 'Target date' },
-   { key: 'issues', label: 'Issues' },
-   { key: 'labels', label: 'Labels' },
-   { key: 'dependencies', label: 'Dependencies' },
-   { key: 'created', label: 'Created' },
-   { key: 'updated', label: 'Updated' },
-   { key: 'completed', label: 'Completed' },
+export const PROJECT_DISPLAY_PROPERTIES: ProjectDisplayPropertyKey[] = [
+   'milestones',
+   'priority',
+   'status',
+   'health',
+   'lead',
+   'members',
+   'startDate',
+   'targetDate',
+   'issues',
+   'labels',
+   'dependencies',
+   'created',
+   'updated',
+   'completed',
 ];
 
 const DEFAULT_PROPERTIES: Record<ProjectDisplayPropertyKey, boolean> = {
@@ -145,7 +145,7 @@ export const useProjectsDisplayStore = create<ProjectsDisplayState>()(
 
 /** Read-only timestamp columns shown in the project list when enabled. */
 export const PROJECT_TIMESTAMP_COLUMNS = [
-   { key: 'created', label: 'Created', field: 'createdAt' },
-   { key: 'updated', label: 'Updated', field: 'updatedAt' },
-   { key: 'completed', label: 'Completed', field: 'completedAt' },
+   { key: 'created', field: 'createdAt' },
+   { key: 'updated', field: 'updatedAt' },
+   { key: 'completed', field: 'completedAt' },
 ] as const;

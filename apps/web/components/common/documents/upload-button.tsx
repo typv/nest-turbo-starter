@@ -4,8 +4,11 @@ import * as React from 'react';
 import { Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useTranslations } from 'use-intl';
 
 export function UploadButton({ onFiles }: { onFiles: (files: File[]) => void }) {
+   const t = useTranslations('workspace');
+
    const inputRef = React.useRef<HTMLInputElement>(null);
 
    return (
@@ -25,7 +28,7 @@ export function UploadButton({ onFiles }: { onFiles: (files: File[]) => void }) 
          />
          <Button size="xs" variant="ghost" onClick={() => inputRef.current?.click()}>
             <Upload className="size-4" />
-            Upload
+            {t('upload')}
          </Button>
       </>
    );

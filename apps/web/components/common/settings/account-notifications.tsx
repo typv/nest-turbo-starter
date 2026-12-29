@@ -10,54 +10,66 @@ import {
    type NotificationPreferencesPatch,
 } from '@/lib/api/inbox';
 import { SelectMenu, SettingsCard, SettingsRow, SettingsSection, SettingsShell } from './shared';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 type PreferenceKey = keyof NotificationPreferences['channels'];
 type CategoryKey = keyof NotificationPreferences['categories'];
 
-const channelRows: Array<{ key: PreferenceKey; title: string; description: string }> = [
+const channelRows: Array<{
+   key: PreferenceKey;
+   titleKey: MessageKey<'settings'>;
+   descriptionKey: MessageKey<'settings'>;
+}> = [
    {
       key: 'desktop',
-      title: 'Desktop',
-      description: 'Real-time notifications in this browser or desktop app',
+      titleKey: 'desktop',
+      descriptionKey: 'realTimeNotificationsInThis',
    },
    {
       key: 'mobile',
-      title: 'Mobile',
-      description: 'Real-time notifications on supported mobile devices',
+      titleKey: 'mobile',
+      descriptionKey: 'realTimeNotificationsOnSupported',
    },
-   { key: 'email', title: 'Email', description: 'Email notifications or scheduled digests' },
+   { key: 'email', titleKey: 'email', descriptionKey: 'emailNotificationsOrScheduledDigests' },
    {
       key: 'slack',
-      title: 'Slack',
-      description: 'Notifications delivered through a connected Slack workspace',
+      titleKey: 'slack',
+      descriptionKey: 'notificationsDeliveredThroughAConnected',
    },
 ];
 
-const categoryRows: Array<{ key: CategoryKey; title: string; description: string }> = [
+const categoryRows: Array<{
+   key: CategoryKey;
+   titleKey: MessageKey<'settings'>;
+   descriptionKey: MessageKey<'settings'>;
+}> = [
    {
       key: 'comments',
-      title: 'Comments',
-      description: 'Comments and activity on issues you follow',
+      titleKey: 'comments',
+      descriptionKey: 'commentsAndActivityOnIssues',
    },
-   { key: 'mentions', title: 'Mentions', description: 'When another member mentions you' },
+   { key: 'mentions', titleKey: 'mentions', descriptionKey: 'whenAnotherMemberMentionsYou' },
    {
       key: 'assignments',
-      title: 'Assignments',
-      description: 'When issues are assigned to you',
+      titleKey: 'assignments',
+      descriptionKey: 'whenIssuesAreAssignedTo',
    },
    {
       key: 'statusChanges',
-      title: 'Status changes',
-      description: 'Important issue status and blocking changes',
+      titleKey: 'statusChanges',
+      descriptionKey: 'importantIssueStatusAndBlocking',
    },
    {
       key: 'projectUpdates',
-      title: 'Project updates',
-      description: 'Updates posted to projects you follow',
+      titleKey: 'projectUpdates',
+      descriptionKey: 'updatesPostedToProjectsYou',
    },
 ];
 
 export default function AccountNotifications() {
+   const t = useTranslations('settings');
+
    const [preferences, setPreferences] = useState<NotificationPreferences>();
    const [loading, setLoading] = useState(true);
    const [loadError, setLoadError] = useState<string>();
@@ -72,10 +84,10 @@ export default function AccountNotifications() {
          .catch((error: unknown) => {
             if (active) {
                setLoadError(
-                  error instanceof Error ? error.message : 'Could not load notification preferences'
+                  error instanceof Error ? error.message : t('couldNotLoadNotificationPreferences')
                );
                toast.error(
-                  error instanceof Error ? error.message : 'Could not load notification preferences'
+                  error instanceof Error ? error.message : t('couldNotLoadNotificationPreferences')
                );
             }
          })
@@ -85,7 +97,7 @@ export default function AccountNotifications() {
       return () => {
          active = false;
       };
-   }, []);
+   }, [t]);
 
    const update = async (key: string, patch: NotificationPreferencesPatch) => {
       if (!preferences) return;
@@ -108,7 +120,7 @@ export default function AccountNotifications() {
       } catch (error: unknown) {
          setPreferences(previous);
          toast.error(
-            error instanceof Error ? error.message : 'Could not update notification preferences'
+            error instanceof Error ? error.message : t('couldNotUpdateNotificationPreferences')
          );
       } finally {
          setSaving(undefined);
@@ -116,28 +128,27 @@ export default function AccountNotifications() {
    };
 
    return (
-      <SettingsShell
-         title="Notifications"
-         description="Choose where and when Circle sends notifications about your work"
-      >
+      <SettingsShell title={t('notifications')} description={t('chooseWhereAndWhenCircle')}>
          {loading ? (
-            <div className="text-sm text-muted-foreground">Loading notification preferences…</div>
+            <div className="text-sm text-muted-foreground">
+               {t('loadingNotificationPreferences')}
+            </div>
          ) : !preferences ? (
             <div className="text-sm text-destructive">
-               {loadError ?? 'Notification preferences are unavailable.'}
+               {loadError ?? t('notificationPreferencesAreUnavailable')}
             </div>
          ) : (
             <>
                <SettingsSection
-                  title="Channels"
-                  description="In-app inbox notifications remain available for every subscribed issue."
+                  title={t('channels')}
+                  description={t('inAppInboxNotificationsRemain')}
                >
                   <SettingsCard>
                      {channelRows.map((row) => (
                         <SettingsRow
                            key={row.key}
-                           title={row.title}
-                           description={row.description}
+                           title={t(row.titleKey)}
+                           description={t(row.descriptionKey)}
                            trailing={
                               <Switch
                                  checked={preferences.channels[row.key]}
@@ -150,13 +161,13 @@ export default function AccountNotifications() {
                         />
                      ))}
                      <SettingsRow
-                        title="Email format"
-                        description="Choose immediate delivery or grouped email digests"
+                        title={t('emailFormat')}
+                        description={t('chooseImmediateDeliveryOrGrouped')}
                         trailing={
                            <SelectMenu
                               options={[
-                                 { label: 'Digest', value: 'digest' },
-                                 { label: 'Immediate', value: 'immediate' },
+                                 { label: t('digest'), value: 'digest' },
+                                 { label: t('immediate'), value: 'immediate' },
                               ]}
                               value={preferences.emailFormat}
                               onChange={(value) =>
@@ -170,15 +181,15 @@ export default function AccountNotifications() {
                   </SettingsCard>
                </SettingsSection>
                <SettingsSection
-                  title="Notification types"
-                  description="Control the categories used by configured delivery channels."
+                  title={t('notificationTypes')}
+                  description={t('controlTheCategoriesUsedBy')}
                >
                   <SettingsCard>
                      {categoryRows.map((row) => (
                         <SettingsRow
                            key={row.key}
-                           title={row.title}
-                           description={row.description}
+                           title={t(row.titleKey)}
+                           description={t(row.descriptionKey)}
                            trailing={
                               <Switch
                                  checked={preferences.categories[row.key]}

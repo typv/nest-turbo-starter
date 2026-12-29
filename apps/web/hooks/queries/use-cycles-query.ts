@@ -8,6 +8,7 @@ import {
 } from '@/services/cycles.service';
 import { cycleKeys } from './keys';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 export function useCycles(teamId?: string, options?: { requireTeamId?: boolean }) {
    return useQuery({
@@ -34,6 +35,8 @@ export function useCycleSettings(teamId: string, enabled = true) {
 }
 
 export function useUpdateCycleSettings() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -43,10 +46,10 @@ export function useUpdateCycleSettings() {
          queryClient.invalidateQueries({ queryKey: cycleKeys.settings(teamId) });
          queryClient.invalidateQueries({ queryKey: cycleKeys.list(teamId) });
          queryClient.invalidateQueries({ queryKey: cycleKeys.lists() });
-         toast.success('Cycle settings updated');
+         toast.success(t('cycleSettingsUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update cycle settings');
+         toast.error(error.message || t('failedToUpdateCycleSettings'));
       },
    });
 }
@@ -60,36 +63,42 @@ export function useCycleCalendarSubscription(teamId: string, enabled = true) {
 }
 
 export function useSubscribeCycleCalendar() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (teamId: string) => cyclesService.subscribeCalendar(teamId),
       onSuccess: (subscription: CycleCalendarSubscription, teamId) => {
          queryClient.setQueryData(cycleKeys.calendarSubscription(teamId), subscription);
-         toast.success('Cycle calendar subscription created');
+         toast.success(t('cycleCalendarSubscriptionCreated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create cycle calendar subscription');
+         toast.error(error.message || t('failedToCreateCycleCalendar'));
       },
    });
 }
 
 export function useUnsubscribeCycleCalendar() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (teamId: string) => cyclesService.unsubscribeCalendar(teamId),
       onSuccess: (subscription: CycleCalendarSubscription, teamId) => {
          queryClient.setQueryData(cycleKeys.calendarSubscription(teamId), subscription);
-         toast.success('Cycle calendar subscription revoked');
+         toast.success(t('cycleCalendarSubscriptionRevoked'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to revoke cycle calendar subscription');
+         toast.error(error.message || t('failedToRevokeCycleCalendar'));
       },
    });
 }
 
 export function useStartCycleToday() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -97,15 +106,17 @@ export function useStartCycleToday() {
       onSuccess: (cycle) => {
          queryClient.invalidateQueries({ queryKey: cycleKeys.lists() });
          queryClient.invalidateQueries({ queryKey: cycleKeys.detail(cycle.id) });
-         toast.success(`${cycle.name} started today`);
+         toast.success(t('nameStartedToday', { name: cycle.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to start cycle today');
+         toast.error(error.message || t('failedToStartCycleToday'));
       },
    });
 }
 
 export function useEndCycleToday() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -113,15 +124,17 @@ export function useEndCycleToday() {
       onSuccess: (cycle) => {
          queryClient.invalidateQueries({ queryKey: cycleKeys.lists() });
          queryClient.invalidateQueries({ queryKey: cycleKeys.detail(cycle.id) });
-         toast.success(`${cycle.name} ends at the end of today`);
+         toast.success(t('nameEndsAtTheEnd', { name: cycle.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to end cycle');
+         toast.error(error.message || t('failedToEndCycle'));
       },
    });
 }
 
 export function useDeleteCycle() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -129,10 +142,10 @@ export function useDeleteCycle() {
       onSuccess: (_, id) => {
          queryClient.invalidateQueries({ queryKey: cycleKeys.lists() });
          queryClient.removeQueries({ queryKey: cycleKeys.detail(id) });
-         toast.success('Cycle deleted');
+         toast.success(t('cycleDeleted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete cycle');
+         toast.error(error.message || t('failedToDeleteCycle'));
       },
    });
 }

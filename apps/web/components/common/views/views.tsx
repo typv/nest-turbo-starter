@@ -23,29 +23,15 @@ import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import { useMemo } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import { parseISO } from 'date-fns';
+import { useFormatters } from '@/i18n/use-formatters';
 
 const TABS = ['issues', 'projects'] as const;
 
-const formatDate = (iso: string): string => {
-   const [year, month, day] = iso.split('-').map(Number);
-   const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-   ];
-   return `${months[(month ?? 1) - 1]} ${day}, ${year}`;
-};
-
 function DisplayOptions() {
+   const tCommon = useTranslations('common');
+
    const { ordering, displayProperties, setOrdering, toggleProperty } = useViewsDisplayStore();
 
    return (
@@ -57,7 +43,7 @@ function DisplayOptions() {
          </PopoverTrigger>
          <PopoverContent align="end" className="w-72 p-3 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-               <span className="text-xs text-muted-foreground">Ordering</span>
+               <span className="text-xs text-muted-foreground">{tCommon('ordering')}</span>
                <Select
                   value={ordering}
                   onValueChange={(value) => setOrdering(value as ViewsOrdering)}
@@ -66,20 +52,20 @@ function DisplayOptions() {
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="name">Name</SelectItem>
-                     <SelectItem value="created">Created</SelectItem>
-                     <SelectItem value="updated">Updated</SelectItem>
+                     <SelectItem value="name">{tCommon('name')}</SelectItem>
+                     <SelectItem value="created">{tCommon('created')}</SelectItem>
+                     <SelectItem value="updated">{tCommon('updated')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
             <div className="flex flex-col gap-2">
-               <span className="text-xs text-muted-foreground">Display properties</span>
+               <span className="text-xs text-muted-foreground">{tCommon('displayProperties')}</span>
                <div className="flex flex-wrap gap-1.5">
                   {(
                      [
-                        ['created', 'Created'],
-                        ['updated', 'Updated'],
-                        ['owner', 'Owner'],
+                        ['created', tCommon('created')],
+                        ['updated', tCommon('updated')],
+                        ['owner', tCommon('owner')],
                      ] as const
                   ).map(([key, label]) => (
                      <button
@@ -103,6 +89,9 @@ function DisplayOptions() {
 }
 
 function ViewRow({ view, orgId }: { view: View; orgId: string }) {
+   const { formatDate } = useFormatters();
+   const tCommon = useTranslations('common');
+
    const { displayProperties } = useViewsDisplayStore();
    return (
       <Link
@@ -118,12 +107,12 @@ function ViewRow({ view, orgId }: { view: View; orgId: string }) {
          </span>
          {displayProperties.created && (
             <span className="hidden sm:block text-xs text-muted-foreground w-24 shrink-0">
-               {formatDate(view.createdAt)}
+               {formatDate(parseISO(view.createdAt), 'MMM d, yyyy')}
             </span>
          )}
          {displayProperties.updated && (
             <span className="hidden sm:block text-xs text-muted-foreground w-24 shrink-0">
-               {formatDate(view.updatedAt)}
+               {formatDate(parseISO(view.updatedAt), 'MMM d, yyyy')}
             </span>
          )}
          {displayProperties.owner && (
@@ -142,7 +131,7 @@ function ViewRow({ view, orgId }: { view: View; orgId: string }) {
                      </span>
                   </>
                ) : (
-                  <span className="text-xs text-muted-foreground">No owner</span>
+                  <span className="text-xs text-muted-foreground">{tCommon('noOwner')}</span>
                )}
             </span>
          )}
@@ -156,6 +145,10 @@ function ViewRow({ view, orgId }: { view: View; orgId: string }) {
  * workspace is shown.
  */
 export default function Views({ teamId }: { teamId?: string }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const [tab, setTab] = useQueryState('tab', parseAsStringLiteral(TABS).withDefault('issues'));
    const { ordering } = useViewsDisplayStore();
@@ -189,13 +182,19 @@ export default function Views({ teamId }: { teamId?: string }) {
    }, [tab, ordering, teamId, views]);
 
    if (isError) {
-      return <QueryErrorState subject="views" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.views')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
 
    if (isTeamsError && teamId) {
       return (
          <QueryErrorState
-            subject="team for these views"
+            subject={t('teamForTheseViews')}
             error={teamsError}
             onRetry={() => void refetchTeams()}
          />
@@ -205,7 +204,7 @@ export default function Views({ teamId }: { teamId?: string }) {
    if (isWorkspacesError && !teamId) {
       return (
          <QueryErrorState
-            subject="workspace for these views"
+            subject={t('workspaceForTheseViews')}
             error={workspacesError}
             onRetry={() => void refetchWorkspaces()}
          />
@@ -238,13 +237,13 @@ export default function Views({ teamId }: { teamId?: string }) {
                      key={candidate}
                      onClick={() => setTab(candidate)}
                      className={cn(
-                        'px-2.5 py-1 rounded-md border text-xs font-medium capitalize transition-colors',
+                        'px-2.5 py-1 rounded-md border text-xs font-medium transition-colors',
                         tab === candidate
                            ? 'bg-accent border-transparent'
                            : 'text-muted-foreground hover:bg-accent/50'
                      )}
                   >
-                     {candidate}
+                     {tCatalog(`tab.${candidate}`)}
                   </button>
                ))}
             </div>
@@ -252,7 +251,7 @@ export default function Views({ teamId }: { teamId?: string }) {
          </div>
 
          <div className="flex items-center gap-1 px-6 py-1.5 text-xs text-muted-foreground border-b">
-            Name
+            {tCommon('name')}
             <ArrowDown className="size-3" />
          </div>
 
@@ -273,10 +272,10 @@ export default function Views({ teamId }: { teamId?: string }) {
                   </span>
                )}
                <span className="font-medium">
-                  {team?.name ?? workspace?.name ?? orgId ?? 'Workspace'}
+                  {team?.name ?? workspace?.name ?? orgId ?? tCommon('workspace')}
                </span>
                <span className="text-muted-foreground text-xs">
-                  · {team ? 'Team' : 'Workspace'}
+                  · {team ? tCommon('team') : tCommon('workspace')}
                </span>
             </span>
             <Button size="xs" variant="ghost">
@@ -289,7 +288,7 @@ export default function Views({ teamId }: { teamId?: string }) {
          ))}
          {list.length === 0 && (
             <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-               No views yet
+               {t('noViewsYet')}
             </div>
          )}
       </div>

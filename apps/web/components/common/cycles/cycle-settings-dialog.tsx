@@ -23,16 +23,14 @@ import { Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useCycleSettings, useUpdateCycleSettings } from '@/hooks/queries/use-cycles-query';
 import type { ExistingActiveIssuesChoice } from '@/services/cycles.service';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
-const DAYS = [
-   ['0', 'Sunday'],
-   ['1', 'Monday'],
-   ['2', 'Tuesday'],
-   ['3', 'Wednesday'],
-   ['4', 'Thursday'],
-   ['5', 'Friday'],
-   ['6', 'Saturday'],
-] as const;
+/** 5 January 2020 was a Sunday, day 0 of the week. */
+const DAYS = Array.from({ length: 7 }, (_, day) => ({
+   value: String(day),
+   date: new Date(2020, 0, 5 + day),
+}));
 
 export function CycleSettingsDialog({
    teamId,
@@ -43,6 +41,10 @@ export function CycleSettingsDialog({
    open: boolean;
    onOpenChange: (open: boolean) => void;
 }) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { data: settings, isLoading, isError, error, refetch } = useCycleSettings(teamId, open);
    const updateMutation = useUpdateCycleSettings();
    const [enabled, setEnabled] = React.useState(false);
@@ -89,7 +91,7 @@ export function CycleSettingsDialog({
          });
          onOpenChange(false);
       } catch (err) {
-         toast.error(err instanceof Error ? err.message : 'Could not update cycle settings');
+         toast.error(err instanceof Error ? err.message : t('couldNotUpdateCycleSettings'));
       }
    };
 
@@ -98,26 +100,28 @@ export function CycleSettingsDialog({
          <DialogContent className="sm:max-w-[520px]">
             <form onSubmit={handleSave}>
                <DialogHeader>
-                  <DialogTitle>Cycle settings</DialogTitle>
+                  <DialogTitle>{t('cycleSettings')}</DialogTitle>
                </DialogHeader>
                {isLoading ? (
-                  <div className="py-8 text-sm text-muted-foreground">Loading cycle settings…</div>
+                  <div className="py-8 text-sm text-muted-foreground">
+                     {t('loadingCycleSettings')}
+                  </div>
                ) : isError ? (
                   <div className="py-6 space-y-3 text-sm">
                      <p className="text-destructive">
-                        {error?.message || 'Could not load cycle settings.'}
+                        {error?.message || t('couldNotLoadCycleSettings')}
                      </p>
                      <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                        Retry
+                        {tCommon('retry')}
                      </Button>
                   </div>
                ) : (
                   <div className="space-y-5 py-5">
                      <div className="flex items-center justify-between rounded-md border p-3">
                         <div>
-                           <Label htmlFor="cycles-enabled">Enable cycles</Label>
+                           <Label htmlFor="cycles-enabled">{t('enableCycles')}</Label>
                            <p className="text-xs text-muted-foreground">
-                              Automatically keep upcoming cycles scheduled.
+                              {t('automaticallyKeepUpcomingCyclesScheduled')}
                            </p>
                         </div>
                         <Switch
@@ -128,7 +132,7 @@ export function CycleSettingsDialog({
                      </div>
                      <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">
-                           <Label htmlFor="cycle-duration">Cycle duration (weeks)</Label>
+                           <Label htmlFor="cycle-duration">{t('cycleDurationWeeks')}</Label>
                            <Input
                               id="cycle-duration"
                               type="number"
@@ -139,35 +143,35 @@ export function CycleSettingsDialog({
                            />
                         </div>
                         <div className="space-y-1.5">
-                           <Label>Starting day</Label>
+                           <Label>{t('startingDay')}</Label>
                            <Select value={startDayOfWeek} onValueChange={setStartDayOfWeek}>
                               <SelectTrigger>
                                  <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                 {DAYS.map(([value, label]) => (
+                                 {DAYS.map(({ value, date }) => (
                                     <SelectItem key={value} value={value}>
-                                       {label}
+                                       {formatDate(date, 'EEEE')}
                                     </SelectItem>
                                  ))}
                               </SelectContent>
                            </Select>
                         </div>
                         <div className="space-y-1.5 col-span-2">
-                           <Label htmlFor="cycle-time-zone">Cycle timezone</Label>
+                           <Label htmlFor="cycle-time-zone">{t('cycleTimezone')}</Label>
                            <Input
                               id="cycle-time-zone"
                               value={timeZone}
                               onChange={(event) => setTimeZone(event.target.value)}
-                              placeholder="UTC or Asia/Ho_Chi_Minh"
+                              placeholder={t('utcOrAsiaHoChi')}
                               aria-describedby="cycle-time-zone-help"
                            />
                            <p id="cycle-time-zone-help" className="text-xs text-muted-foreground">
-                              Calendar boundaries and automation use this IANA timezone.
+                              {t('calendarBoundariesAndAutomationUse')}
                            </p>
                         </div>
                         <div className="space-y-1.5">
-                           <Label htmlFor="cycle-cooldown">Cooldown (days)</Label>
+                           <Label htmlFor="cycle-cooldown">{t('cooldownDays')}</Label>
                            <Input
                               id="cycle-cooldown"
                               type="number"
@@ -178,7 +182,7 @@ export function CycleSettingsDialog({
                            />
                         </div>
                         <div className="space-y-1.5">
-                           <Label htmlFor="upcoming-cycles">Upcoming cycles</Label>
+                           <Label htmlFor="upcoming-cycles">{t('upcomingCycles')}</Label>
                            <Input
                               id="upcoming-cycles"
                               type="number"
@@ -192,10 +196,9 @@ export function CycleSettingsDialog({
                      <div className="rounded-md border divide-y">
                         <div className="flex items-center justify-between gap-4 p-3">
                            <div>
-                              <Label htmlFor="auto-add-active">Active issues &amp; due date</Label>
+                              <Label htmlFor="auto-add-active">{t('activeIssuesDueDate')}</Label>
                               <p className="text-xs text-muted-foreground">
-                                 Auto-add started, unstarted, and issues with due dates that match
-                                 the current cycle, or the next if in cooldown.
+                                 {t('autoAddStartedUnstartedAnd')}
                               </p>
                            </div>
                            <Switch
@@ -207,7 +210,7 @@ export function CycleSettingsDialog({
                         {turningOnActiveIssues && (
                            <div className="flex items-center justify-between gap-4 p-3">
                               <Label htmlFor="existing-active-issues" className="font-normal">
-                                 Existing active issues without a cycle
+                                 {t('existingActiveIssuesWithoutA')}
                               </Label>
                               <Select
                                  value={existingActiveIssues}
@@ -219,18 +222,21 @@ export function CycleSettingsDialog({
                                     <SelectValue />
                                  </SelectTrigger>
                                  <SelectContent>
-                                    <SelectItem value="keep-in-active">Keep in Active</SelectItem>
-                                    <SelectItem value="move-to-backlog">Move to Backlog</SelectItem>
+                                    <SelectItem value="keep-in-active">
+                                       {t('keepInActive')}
+                                    </SelectItem>
+                                    <SelectItem value="move-to-backlog">
+                                       {t('moveToBacklog')}
+                                    </SelectItem>
                                  </SelectContent>
                               </Select>
                            </div>
                         )}
                         <div className="flex items-center justify-between gap-4 p-3">
                            <div>
-                              <Label htmlFor="auto-add-completed">Completed issues</Label>
+                              <Label htmlFor="auto-add-completed">{t('completedIssues')}</Label>
                               <p className="text-xs text-muted-foreground">
-                                 Auto-add completed issues to the current cycle, or the next if in
-                                 cooldown.
+                                 {t('autoAddCompletedIssuesTo')}
                               </p>
                            </div>
                            <Switch
@@ -244,13 +250,13 @@ export function CycleSettingsDialog({
                )}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button type="submit" disabled={isLoading || isError || updateMutation.isPending}>
                      {updateMutation.isPending ? (
                         <Loader2 className="size-4 animate-spin" />
                      ) : (
-                        'Save settings'
+                        tCommon('saveSettings')
                      )}
                   </Button>
                </DialogFooter>

@@ -5,6 +5,7 @@ import { ArrowLeft, Sparkles, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useTranslations } from 'use-intl';
 
 interface StepInviteProps {
    inviteEmails: string[];
@@ -21,6 +22,8 @@ export function StepInvite({
    onBack,
    isSubmitting,
 }: StepInviteProps) {
+   const t = useTranslations('auth');
+
    const [emailInput, setEmailInput] = React.useState('');
 
    const handleAddEmail = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -55,21 +58,22 @@ export function StepInvite({
          <div className="space-y-1 text-center sm:text-left">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 text-[11px] font-medium tracking-wide">
                <Users className="size-3" />
-               Step 3 of 3
+               {t('step3Of3')}
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
-               Invite your teammates
+               {t('inviteYourTeammates')}
             </h2>
-            <p className="text-xs text-muted-foreground">
-               Linear works best with your team. Invite colleagues by email now, or share a join
-               link once your workspace is ready.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('linearWorksBestWithYour')}</p>
          </div>
 
          {/* Email Input Tags */}
          <div className="space-y-2">
             <Label htmlFor="invite-input" className="text-xs font-medium text-foreground">
-               Email Addresses <span className="text-muted-foreground font-normal">(Optional)</span>
+               {t.rich('emailAddressesOptional', {
+                  span: (chunks) => (
+                     <span className="text-muted-foreground font-normal">{chunks}</span>
+                  ),
+               })}
             </Label>
             <div className="p-2 min-h-[72px] rounded-lg border border-input bg-background/60 focus-within:ring-1 focus-within:ring-ring space-y-2">
                {inviteEmails.length > 0 && (
@@ -98,15 +102,18 @@ export function StepInvite({
                   onKeyDown={handleAddEmail}
                   placeholder={
                      inviteEmails.length === 0
-                        ? 'colleague@company.com (press Enter to add)'
-                        : 'Add more emails...'
+                        ? t('colleagueCompanyComPressEnter')
+                        : t('addMoreEmails')
                   }
                   className="h-8 text-xs border-0 shadow-none focus-visible:ring-0 px-1 bg-transparent"
                />
             </div>
             <p className="text-[11px] text-muted-foreground">
-               Type an email and press{' '}
-               <kbd className="px-1 py-0.5 bg-muted rounded border text-[10px]">Enter</kbd> to add.
+               {t.rich('typeAnEmailAndPress', {
+                  kbd: (chunks) => (
+                     <kbd className="px-1 py-0.5 bg-muted rounded border text-[10px]">{chunks}</kbd>
+                  ),
+               })}
             </p>
          </div>
 
@@ -121,7 +128,7 @@ export function StepInvite({
                className="h-9 px-4 text-xs font-medium"
             >
                <ArrowLeft className="size-3.5 mr-1.5" />
-               Back
+               {t('back')}
             </Button>
             <div className="flex items-center gap-2">
                <Button
@@ -132,7 +139,7 @@ export function StepInvite({
                   disabled={isSubmitting}
                   className="h-9 text-xs text-muted-foreground hover:text-foreground"
                >
-                  Skip for now
+                  {t('skipForNow')}
                </Button>
                <Button
                   type="submit"
@@ -142,12 +149,12 @@ export function StepInvite({
                   {isSubmitting ? (
                      <>
                         <div className="size-3.5 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
-                        Setting up...
+                        {t('settingUp')}
                      </>
                   ) : (
                      <>
                         <Sparkles className="size-3.5 mr-1.5" />
-                        Finish Setup
+                        {t('finishSetup')}
                      </>
                   )}
                </Button>

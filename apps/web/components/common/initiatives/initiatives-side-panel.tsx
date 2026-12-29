@@ -8,6 +8,8 @@ import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useProjects } from '@/hooks/queries/use-projects-query';
 import { UserRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type PanelTab = 'owner' | 'team' | 'health';
 
@@ -22,6 +24,10 @@ interface BreakdownRow {
 
 /** Right side panel of the Initiatives page: counts by owner / team / health. */
 export function InitiativesSidePanel({ initiatives }: { initiatives: Initiative[] }) {
+   const t = useTranslations('projects');
+   const { projectHealthLabel } = useCatalogLabels();
+   const tCommon = useTranslations('common');
+
    const [tab, setTab] = useState<PanelTab>('owner');
    const { data: teams = [] } = useTeams();
    const { data: liveProjects = [] } = useProjects();
@@ -37,7 +43,7 @@ export function InitiativesSidePanel({ initiatives }: { initiatives: Initiative[
             else
                byOwner.set(key, {
                   key,
-                  label: initiative.owner?.name ?? 'No owner',
+                  label: initiative.owner?.name ?? t('noOwner'),
                   avatarUrl: initiative.owner?.avatarUrl,
                   count: 1,
                });
@@ -70,23 +76,23 @@ export function InitiativesSidePanel({ initiatives }: { initiatives: Initiative[
          else {
             byHealth.set(initiative.health.id, {
                key: initiative.health.id,
-               label: initiative.health.name,
+               label: projectHealthLabel(initiative.health),
                color: initiative.health.color,
                count: 1,
             });
          }
       }
       return [...byHealth.values()].sort((a, b) => b.count - a.count);
-   }, [tab, initiatives, teams, liveProjects, projectIndex]);
+   }, [tab, initiatives, t, liveProjects, projectIndex, teams, projectHealthLabel]);
 
    return (
       <aside className="hidden lg:flex flex-col w-72 shrink-0 border-l h-full overflow-y-auto bg-container p-4 gap-4">
          <div className="flex items-center gap-1.5">
             {(
                [
-                  ['owner', 'Owner'],
-                  ['team', 'Team'],
-                  ['health', 'Health'],
+                  ['owner', tCommon('owner')],
+                  ['team', tCommon('team')],
+                  ['health', tCommon('health')],
                ] as const
             ).map(([key, label]) => (
                <button

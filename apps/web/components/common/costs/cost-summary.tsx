@@ -1,10 +1,10 @@
 'use client';
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import { formatMonth, formatVnd, summarize } from '@/lib/cost-report';
+import { summarize } from '@/lib/cost-report';
 import type { CostItem } from '@/services/costs.service';
-
-const percent = new Intl.NumberFormat('en-US', { style: 'percent', maximumFractionDigits: 1 });
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 function Stat({
    label,
@@ -32,6 +32,9 @@ interface CostSummaryProps {
 
 /** Compares the last two months of the period, which need not be the current ones. */
 export function CostSummary({ months, items, currentMonth }: CostSummaryProps) {
+   const { formatMonth, formatVnd, formatPercent } = useCostFormatters();
+   const t = useTranslations('workspace');
+
    const { current, previous, change, changeRatio, average } = summarize(months, items);
    const lastMonth = months.at(-1)!;
    const previousMonth = months.at(-2);
@@ -42,33 +45,38 @@ export function CostSummary({ months, items, currentMonth }: CostSummaryProps) {
    return (
       <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
          <Stat
-            label={isCurrent ? `This month (${formatMonth(lastMonth)})` : formatMonth(lastMonth)}
+            label={
+               isCurrent
+                  ? t('thisMonthLastMonth', { lastMonth: formatMonth(lastMonth) })
+                  : formatMonth(lastMonth)
+            }
             value={formatVnd(current)}
          />
          {previousMonth ? (
             <Stat
                label={
                   isCurrent
-                     ? 'Compared with last month'
-                     : `Compared with ${formatMonth(previousMonth)}`
+                     ? t('comparedWithLastMonth')
+                     : t('comparedWithPreviousMonth', { previousMonth: formatMonth(previousMonth) })
                }
                value={`${sign}${formatVnd(Math.abs(change))}`}
             >
                <span className="inline-flex items-center gap-1">
                   {change !== 0 && <Arrow className="size-3" aria-hidden />}
-                  {changeRatio === null ? '—' : `${sign}${percent.format(Math.abs(changeRatio))}`}
+                  {changeRatio === null ? '—' : `${sign}${formatPercent(Math.abs(changeRatio))}`}
                   <span>
-                     · {isCurrent ? 'last month' : formatMonth(previousMonth)} {formatVnd(previous)}
+                     · {isCurrent ? t('lastMonth2') : formatMonth(previousMonth)}{' '}
+                     {formatVnd(previous)}
                   </span>
                </span>
             </Stat>
          ) : (
-            <Stat label="Compared with the month before" value="—">
-               Choose at least 2 months to compare
+            <Stat label={t('comparedWithTheMonthBefore')} value="—">
+               {t('chooseAtLeast2Months')}
             </Stat>
          )}
-         <Stat label="Monthly average" value={formatVnd(average)}>
-            Counted from the first month with a cost in this period
+         <Stat label={t('monthlyAverage')} value={formatVnd(average)}>
+            {t('countedFromTheFirstMonth')}
          </Stat>
       </dl>
    );

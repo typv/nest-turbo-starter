@@ -25,11 +25,13 @@ import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { ProjectTelegramEventFilter } from './project-telegram-event-filter';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const STATUS_LABELS: Record<TelegramSubscription['status'], string> = {
-   active: 'Active',
-   needs_config: 'Needs attention',
-   disabled: 'Paused',
+const STATUS_LABELS: Record<TelegramSubscription['status'], MessageKey<'projects'>> = {
+   active: 'active',
+   needs_config: 'needsAttention',
+   disabled: 'paused',
 };
 
 interface ProjectTelegramSubscriptionRowProps {
@@ -45,6 +47,10 @@ export function ProjectTelegramSubscriptionRow({
    eventTypes,
    canManage,
 }: ProjectTelegramSubscriptionRowProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const queryClient = useQueryClient();
    const [expanded, setExpanded] = useState(false);
    const [confirmRemove, setConfirmRemove] = useState(false);
@@ -55,7 +61,7 @@ export function ProjectTelegramSubscriptionRow({
       mutationFn: (payload: UpdateTelegramSubscriptionPayload) =>
          projectTelegramIntegrationService.update(projectId, subscription.id, payload),
       onSuccess: invalidate,
-      onError: (error: Error) => toast.error(error.message || 'Could not update the group'),
+      onError: (error: Error) => toast.error(error.message || t('couldNotUpdateTheGroup')),
    });
    const remove = useMutation({
       mutationFn: () => projectTelegramIntegrationService.remove(projectId, subscription.id),
@@ -63,13 +69,13 @@ export function ProjectTelegramSubscriptionRow({
          setConfirmRemove(false);
          await invalidate();
       },
-      onError: (error: Error) => toast.error(error.message || 'Could not remove the group'),
+      onError: (error: Error) => toast.error(error.message || t('couldNotRemoveTheGroup')),
    });
 
-   const title = subscription.chatTitle || 'Telegram group';
+   const title = subscription.chatTitle || t('telegramGroup');
    const problem =
       subscription.status === 'needs_config'
-         ? describeTelegramError(subscription.lastErrorCode)
+         ? describeTelegramError(subscription.lastErrorCode, tCatalog)
          : null;
    const busy = update.isPending || remove.isPending;
 
@@ -83,13 +89,13 @@ export function ProjectTelegramSubscriptionRow({
                className="size-6"
                onClick={() => setExpanded((value) => !value)}
                aria-expanded={expanded}
-               aria-label={`${expanded ? 'Hide' : 'Show'} events for ${title}`}
+               aria-label={expanded ? t('hideEventsFor', { title }) : t('showEventsFor', { title })}
             >
                {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
             </Button>
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{title}</span>
             <Badge variant={subscription.status === 'needs_config' ? 'destructive' : 'secondary'}>
-               {STATUS_LABELS[subscription.status]}
+               {t(STATUS_LABELS[subscription.status])}
             </Badge>
             {canManage && subscription.status === 'needs_config' ? (
                <Button
@@ -99,7 +105,7 @@ export function ProjectTelegramSubscriptionRow({
                   disabled={busy}
                   onClick={() => update.mutate({ status: 'active' })}
                >
-                  Re-enable
+                  {t('reEnable')}
                </Button>
             ) : (
                <Switch
@@ -108,7 +114,7 @@ export function ProjectTelegramSubscriptionRow({
                   onCheckedChange={(checked) =>
                      update.mutate({ status: checked ? 'active' : 'disabled' })
                   }
-                  aria-label={`Send notifications to ${title}`}
+                  aria-label={t('sendNotificationsToTitle', { title })}
                />
             )}
             {canManage && (
@@ -119,7 +125,7 @@ export function ProjectTelegramSubscriptionRow({
                   className="size-7 text-muted-foreground"
                   disabled={busy}
                   onClick={() => setConfirmRemove(true)}
-                  aria-label={`Remove ${title}`}
+                  aria-label={t('removeTitle', { title })}
                >
                   <Trash2 className="size-4" />
                </Button>
@@ -141,15 +147,15 @@ export function ProjectTelegramSubscriptionRow({
          <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Disconnect &ldquo;{title}&rdquo;?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('disconnectTitle', { title })}</AlertDialogTitle>
                   <AlertDialogDescription>
-                     The group stops receiving project activity. You can link it again later.
+                     {t('theGroupStopsReceivingProject')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={() => remove.mutate()} disabled={remove.isPending}>
-                     Disconnect
+                     {t('disconnect')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

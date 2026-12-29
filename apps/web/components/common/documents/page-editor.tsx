@@ -16,16 +16,21 @@ import { createPageAutosave, SaveState } from '@/lib/page-autosave';
 import { ApiError } from '@/services/api-client';
 import { documentsService, DrivePage } from '@/services/documents.service';
 import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const STATE_LABEL: Record<SaveState, string> = {
-   saved: 'Saved',
-   dirty: 'Unsaved changes',
-   saving: 'Saving…',
-   error: 'Could not save',
-   conflict: 'Not saved',
+const STATE_LABEL: Record<SaveState, MessageKey<'workspace'>> = {
+   saved: 'saved',
+   dirty: 'unsavedChanges',
+   saving: 'saving',
+   error: 'couldNotSave',
+   conflict: 'notSaved',
 };
 
 function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void }) {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const queryClient = useQueryClient();
    const update = useUpdateDriveEntry();
@@ -77,9 +82,9 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
    const copyMine = async () => {
       try {
          await navigator.clipboard.writeText(autosave.latestContent());
-         toast.success('Your version was copied');
+         toast.success(t('yourVersionWasCopied'));
       } catch {
-         toast.error('Could not copy to the clipboard');
+         toast.error(t('couldNotCopyToThe'));
       }
    };
 
@@ -92,21 +97,21 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
                current={savedTitle}
             />
             <span role="status" className="text-xs text-muted-foreground">
-               {STATE_LABEL[saveState]}
+               {t(STATE_LABEL[saveState])}
             </span>
          </div>
          <div className="mx-auto w-full max-w-3xl px-6 py-8 space-y-4">
             {saveState === 'conflict' && (
                <Alert variant="destructive">
-                  <AlertTitle>Someone else changed this document</AlertTitle>
+                  <AlertTitle>{t('someoneElseChangedThisDocument')}</AlertTitle>
                   <AlertDescription className="space-y-2">
-                     <p>Your text is still here but is no longer being saved.</p>
+                     <p>{t('yourTextIsStillHere')}</p>
                      <div className="flex gap-2">
                         <Button size="sm" variant="outline" onClick={copyMine}>
-                           Copy my version
+                           {t('copyMyVersion')}
                         </Button>
                         <Button size="sm" variant="outline" onClick={onReload}>
-                           Discard mine and load latest
+                           {t('discardMineAndLoadLatest')}
                         </Button>
                      </div>
                   </AlertDescription>
@@ -114,11 +119,11 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
             )}
             {saveState === 'error' && (
                <Alert variant="destructive">
-                  <AlertTitle>Changes are not saved</AlertTitle>
+                  <AlertTitle>{t('changesAreNotSaved')}</AlertTitle>
                   <AlertDescription className="space-y-2">
-                     <p>{saveError ?? 'The server did not respond.'}</p>
+                     <p>{saveError ?? t('theServerDidNotRespond')}</p>
                      <Button size="sm" variant="outline" onClick={() => void autosave.flush()}>
-                        Retry
+                        {tCommon('retry')}
                      </Button>
                   </AlertDescription>
                </Alert>
@@ -128,7 +133,7 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
                   {page.icon}
                </span>
                <Input
-                  aria-label="Document title"
+                  aria-label={t('documentTitle')}
                   value={title}
                   maxLength={255}
                   onChange={(event) => setTitle(event.target.value)}
@@ -139,7 +144,7 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
             </div>
             <LinearEditor
                value={page.content}
-               placeholder="Write something, or type '/' for commands..."
+               placeholder={t('writeSomethingOrTypeFor')}
                minHeight="min-h-[50vh]"
                onChange={autosave.change}
                onSave={() => void autosave.flush()}
@@ -150,12 +155,19 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
 }
 
 export default function PageEditor() {
+   const tCatalog = useTranslations('catalog');
    const { documentId } = useParams<{ documentId: string }>();
    const { data: page, isFetching, isError, error, refetch } = useDrivePage(documentId);
    const [revision, setRevision] = React.useState(0);
 
    if (isError) {
-      return <QueryErrorState subject="document" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.document')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
    if (!page || isFetching) {
       return (

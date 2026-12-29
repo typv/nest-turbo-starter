@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { RotateCcw, Trash2 } from 'lucide-react';
 import QueryErrorState from '@/components/common/query-error-state';
 import {
@@ -26,8 +26,15 @@ import { ApiError } from '@/services/api-client';
 import type { DriveEntry } from '@/services/documents.service';
 import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
 import { PrivateDocumentsNotice } from './private-documents-notice';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 export default function TrashList({ drive }: { drive: Drive }) {
+   const tCatalog = useTranslations('catalog');
+   const { formatDate } = useFormatters();
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { data, isLoading, isError, error, refetch } = useDriveTrash(drive);
    const restore = useRestoreDriveEntry();
    const purge = usePurgeDriveEntry();
@@ -36,20 +43,26 @@ export default function TrashList({ drive }: { drive: Drive }) {
 
    if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
    if (isError) {
-      return <QueryErrorState subject="trash" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.trash')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
 
    return (
       <div className="w-full min-h-full">
          <div className="px-6 py-2 border-b border-border/50">
-            <DocumentsBreadcrumbs drive={drive} crumbs={[]} current="Trash" />
+            <DocumentsBreadcrumbs drive={drive} crumbs={[]} current={t('trash')} />
          </div>
 
          {isLoading || !data ? (
             <Skeleton className="mx-6 my-4 h-6" />
          ) : data.entries.length === 0 ? (
             <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-               The trash is empty.
+               {t('theTrashIsEmpty')}
             </p>
          ) : (
             <ul>
@@ -62,9 +75,13 @@ export default function TrashList({ drive }: { drive: Drive }) {
                      <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{row.entry.name}</span>
                         <span className="block truncate text-xs text-muted-foreground">
-                           {['Documents', ...row.path.map((crumb) => crumb.name)].join(' / ')}
-                           {' · deleted '}
-                           {format(parseISO(row.deletedAt), 'MMM d, yyyy')}
+                           {t('locationDeletedOn', {
+                              location: [
+                                 t('documents'),
+                                 ...row.path.map((crumb) => crumb.name),
+                              ].join(' / '),
+                              date: formatDate(parseISO(row.deletedAt), 'MMM d, yyyy'),
+                           })}
                         </span>
                      </span>
                      <Button
@@ -74,7 +91,7 @@ export default function TrashList({ drive }: { drive: Drive }) {
                         onClick={() => restore.mutate(row)}
                      >
                         <RotateCcw className="size-3.5" />
-                        Restore
+                        {tCommon('restore')}
                      </Button>
                      {data.canPurge && (
                         <Button
@@ -85,8 +102,8 @@ export default function TrashList({ drive }: { drive: Drive }) {
                            onClick={() => setPending(row)}
                         >
                            <Trash2 className="size-3.5" />
-                           <span className="hidden sm:inline">Delete forever</span>
-                           <span className="sr-only sm:hidden">Delete forever</span>
+                           <span className="hidden sm:inline">{t('deleteForever')}</span>
+                           <span className="sr-only sm:hidden">{t('deleteForever')}</span>
                         </Button>
                      )}
                   </li>
@@ -97,21 +114,23 @@ export default function TrashList({ drive }: { drive: Drive }) {
          <AlertDialog open={Boolean(pending)} onOpenChange={(open) => !open && setPending(null)}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete “{pending?.entry.name}” forever?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                     {t('deleteNameForever', { name: pending?.entry.name ?? '' })}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
                      {pending?.type === 'folder'
-                        ? 'The folder and everything inside it will be deleted. This cannot be undone.'
-                        : 'This cannot be undone.'}
+                        ? t('theFolderAndEverythingInside')
+                        : t('thisCannotBeUndone')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                      onClick={() => {
                         if (pending) purge.mutate(pending);
                      }}
                   >
-                     Delete forever
+                     {t('deleteForever')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

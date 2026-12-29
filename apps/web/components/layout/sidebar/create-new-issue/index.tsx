@@ -47,8 +47,12 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
+import { useTranslations } from 'use-intl';
 
 export function CreateNewIssue() {
+   const translate = useTranslations('layout');
+   const translateCommon = useTranslations('common');
+
    const [createMore, setCreateMore] = useState<boolean>(false);
    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
    const isPickerInteractionRef = useRef(false);
@@ -261,11 +265,11 @@ export function CreateNewIssue() {
 
    const createIssue = async () => {
       if (!addIssueForm.title?.trim()) {
-         toast.error('Title is required');
+         toast.error(translate('titleIsRequired'));
          return;
       }
       if (!issueTeamId) {
-         toast.error('Select a project before creating an issue');
+         toast.error(translate('selectAProjectBeforeCreating'));
          return;
       }
 
@@ -345,7 +349,7 @@ export function CreateNewIssue() {
                         ) : (
                            <Heart className="size-4 text-orange-500 fill-orange-500" />
                         )}
-                        <span className="font-medium">{issueTeam?.id || 'No team'}</span>
+                        <span className="font-medium">{issueTeam?.id || translate('noTeam')}</span>
                      </Button>
                   </div>
                </DialogTitle>
@@ -353,7 +357,7 @@ export function CreateNewIssue() {
 
             {optionError && (
                <QueryErrorState
-                  subject="issue creation options"
+                  subject={translate('issueCreationOptions')}
                   error={optionError}
                   onRetry={() => {
                      void Promise.all(optionQueries.map((query) => query.refetch()));
@@ -365,10 +369,10 @@ export function CreateNewIssue() {
                {issueTemplates.length > 0 && (
                   <Select value={selectedTemplateId} onValueChange={applyIssueTemplate}>
                      <SelectTrigger className="w-52 h-8">
-                        <SelectValue placeholder="Issue template" />
+                        <SelectValue placeholder={translate('issueTemplate')} />
                      </SelectTrigger>
                      <SelectContent>
-                        <SelectItem value="none">Blank issue</SelectItem>
+                        <SelectItem value="none">{translate('blankIssue')}</SelectItem>
                         {issueTemplates.map((template) => (
                            <SelectItem key={template.id} value={template.id}>
                               {template.name}
@@ -379,7 +383,7 @@ export function CreateNewIssue() {
                )}
                <Input
                   className="border-none w-full shadow-none outline-none text-2xl font-medium px-0 h-auto focus-visible:ring-0 overflow-hidden text-ellipsis whitespace-normal break-words"
-                  placeholder="Issue title"
+                  placeholder={translate('issueTitle')}
                   value={addIssueForm.title}
                   onChange={(e) => setAddIssueForm({ ...addIssueForm, title: e.target.value })}
                />
@@ -387,7 +391,7 @@ export function CreateNewIssue() {
                <LinearEditor
                   className="px-0 py-0"
                   minHeight="min-h-16"
-                  placeholder="Add description or type '/' for commands..."
+                  placeholder={translate('addDescriptionOrTypeFor')}
                   value={addIssueForm.description}
                   onChange={(newDesc) =>
                      setAddIssueForm((prev) => ({ ...prev, description: newDesc }))
@@ -494,7 +498,7 @@ export function CreateNewIssue() {
                         checked={createMore}
                         onCheckedChange={setCreateMore}
                      />
-                     <Label htmlFor="create-more">Create more</Label>
+                     <Label htmlFor="create-more">{translate('createMore')}</Label>
                   </div>
                </div>
                <Button
@@ -504,7 +508,11 @@ export function CreateNewIssue() {
                      createIssue();
                   }}
                >
-                  {isSubmitting ? 'Creating...' : copyDraft ? 'Save copy' : 'Create issue'}
+                  {isSubmitting
+                     ? translateCommon('creating')
+                     : copyDraft
+                       ? translate('saveCopy')
+                       : translate('createIssue')}
                </Button>
             </div>
          </DialogContent>

@@ -18,15 +18,22 @@ import { ROUTES } from '@/constants/routes';
 import { useJoinWorkspace } from '@/hooks/queries';
 import { getActiveWorkspace, saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import { buildInvitationAuthUrl, readWorkspaceInvitation } from '@/lib/workspace-invitation';
+import { useTranslations } from 'use-intl';
+import type { Translator } from '@/i18n/types';
+import { LanguageSelect } from '@/components/layout/language-select';
 
-const loginSchema = z.object({
-   email: z.string().email('Please enter a valid email address'),
-   password: z.string().min(6, 'Password must be at least 6 characters'),
-});
+const createLoginSchema = (t: Translator<'auth'>) =>
+   z.object({
+      email: z.string().email(t('enterAValidEmailAddress')),
+      password: z.string().min(6, t('passwordTooShort')),
+   });
 
-type LoginFormValues = z.infer<typeof loginSchema>;
+type LoginFormValues = z.infer<ReturnType<typeof createLoginSchema>>;
 
 function LoginForm() {
+   const t = useTranslations('auth');
+   const tCommon = useTranslations('common');
+
    const router = useRouter();
    const searchParams = useSearchParams();
    const invitation = readWorkspaceInvitation(searchParams);
@@ -36,12 +43,13 @@ function LoginForm() {
    const joinWorkspaceMutation = useJoinWorkspace();
    const [showPassword, setShowPassword] = React.useState(false);
 
+   const schema = React.useMemo(() => createLoginSchema(t), [t]);
    const {
       register,
       handleSubmit,
       formState: { errors },
    } = useForm<LoginFormValues>({
-      resolver: zodResolver(loginSchema),
+      resolver: zodResolver(schema),
       defaultValues: {
          email: inviteEmail,
          password: '',
@@ -54,7 +62,7 @@ function LoginForm() {
          const invitedWorkspace = invitation
             ? await joinWorkspaceMutation.mutateAsync(invitation)
             : undefined;
-         toast.success('Welcome back!');
+         toast.success(t('welcomeBack'));
          const savedWorkspace = getActiveWorkspace();
          const destinationSlug = invitedWorkspace?.slug || savedWorkspace || res?.workspace?.slug;
          if (destinationSlug) {
@@ -67,7 +75,7 @@ function LoginForm() {
             (destinationSlug ? ROUTES.WORKSPACE.MY_ISSUES(destinationSlug) : ROUTES.ONBOARDING);
          router.replace(targetUrl);
       } catch (err: unknown) {
-         const message = err instanceof Error ? err.message : 'Invalid email or password';
+         const message = err instanceof Error ? err.message : t('invalidEmailOrPassword');
          toast.error(message);
       }
    };
@@ -88,7 +96,7 @@ function LoginForm() {
                   <path d="M12 7v5l3 3" />
                </svg>
             </div>
-            <span className="font-semibold text-lg tracking-tight">Circle</span>
+            <span className="font-semibold text-lg tracking-tight">{tCommon('circle')}</span>
             <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">
                v2.0
             </span>
@@ -97,15 +105,15 @@ function LoginForm() {
          {/* Auth Card */}
          <div className="w-full rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl p-7 shadow-2xl shadow-black/40">
             <div className="mb-6 text-center">
-               <h1 className="text-xl font-semibold tracking-tight">Log in to your workspace</h1>
+               <h1 className="text-xl font-semibold tracking-tight">{t('logInToYourWorkspace')}</h1>
                <p className="text-xs text-muted-foreground mt-1.5">
-                  Enter your credentials to access your issues and projects
+                  {t('enterYourCredentialsToAccess')}
                </p>
             </div>
 
             {/* Google Sign-in Button */}
             <div className="mb-4">
-               <GoogleLoginButton text="Continue with Google" />
+               <GoogleLoginButton text={t('continueWithGoogle')} />
             </div>
 
             {/* Divider */}
@@ -114,7 +122,7 @@ function LoginForm() {
                   <div className="w-full border-t border-border/60" />
                </div>
                <span className="relative bg-card px-2 text-[10px] uppercase tracking-wider text-muted-foreground font-mono">
-                  or
+                  {t('or')}
                </span>
             </div>
 
@@ -122,14 +130,14 @@ function LoginForm() {
                {/* Email */}
                <div className="space-y-1.5">
                   <Label htmlFor="email" className="text-xs font-medium">
-                     Email address
+                     {tCommon('emailAddress')}
                   </Label>
                   <div className="relative">
                      <Mail className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
                      <Input
                         id="email"
                         type="email"
-                        placeholder="name@company.com"
+                        placeholder={t('nameCompanyCom')}
                         className="pl-9 h-9 text-sm bg-background/50 border-input"
                         autoComplete="email"
                         {...register('email')}
@@ -144,13 +152,13 @@ function LoginForm() {
                <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                      <Label htmlFor="password" className="text-xs font-medium">
-                        Password
+                        {t('password')}
                      </Label>
                      <Link
                         href="/forgot-password"
                         className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
                      >
-                        Forgot?
+                        {t('forgot')}
                      </Link>
                   </div>
                   <div className="relative">
@@ -186,7 +194,7 @@ function LoginForm() {
                      <div className="size-4 border-2 border-current border-t-transparent rounded-full animate-spin mr-2" />
                   ) : (
                      <>
-                        Continue with Email
+                        {t('continueWithEmail')}
                         <ArrowRight className="size-3.5 ml-1.5" />
                      </>
                   )}
@@ -196,29 +204,37 @@ function LoginForm() {
 
          {/* Bottom link */}
          <p className="text-xs text-muted-foreground mt-6 text-center">
-            Don&apos;t have an account?{' '}
-            <Link
-               href={
-                  invitation
-                     ? buildInvitationAuthUrl(ROUTES.AUTH.SIGNUP, invitation, inviteEmail)
-                     : ROUTES.AUTH.SIGNUP
-               }
-               className="font-medium text-foreground hover:underline transition-all"
-            >
-               Sign up
-            </Link>
+            {t.rich('dontHaveAnAccountSign', {
+               link: (chunks) => (
+                  <Link
+                     href={
+                        invitation
+                           ? buildInvitationAuthUrl(ROUTES.AUTH.SIGNUP, invitation, inviteEmail)
+                           : ROUTES.AUTH.SIGNUP
+                     }
+                     className="font-medium text-foreground hover:underline transition-all"
+                  >
+                     {chunks}
+                  </Link>
+               ),
+            })}
          </p>
       </div>
    );
 }
 
 export default function LoginPage() {
+   const tCommon = useTranslations('common');
+
    return (
       <div className="min-h-screen flex items-center justify-center bg-background px-4 relative overflow-hidden">
+         <LanguageSelect className="absolute top-4 right-4 z-20" />
          {/* Subtle background glow */}
          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-gradient-to-b from-indigo-500/10 via-purple-500/5 to-transparent blur-3xl pointer-events-none rounded-full" />
 
-         <React.Suspense fallback={<div className="text-sm text-muted-foreground">Loading...</div>}>
+         <React.Suspense
+            fallback={<div className="text-sm text-muted-foreground">{tCommon('loading')}</div>}
+         >
             <LoginForm />
          </React.Suspense>
       </div>

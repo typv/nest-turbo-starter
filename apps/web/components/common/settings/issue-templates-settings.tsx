@@ -53,6 +53,8 @@ import type { Cycle } from '@/services/cycles.service';
 import type { CreateIssueTemplatePayload, IssueTemplate } from '@/services/issue-templates.service';
 import { useParams } from 'next/navigation';
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type EditorProps = {
    open: boolean;
@@ -83,6 +85,10 @@ function TemplateEditor({
    onCreate,
    onUpdate,
 }: EditorProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const [name, setName] = useState('');
    const [description, setDescription] = useState('');
    const [scope, setScope] = useState<'workspace' | 'team'>('workspace');
@@ -189,14 +195,12 @@ function TemplateEditor({
             <form onSubmit={submit}>
                <DialogHeader>
                   <DialogTitle>
-                     {template ? 'Edit issue template' : 'New issue template'}
+                     {template ? t('editIssueTemplate') : t('newIssueTemplate')}
                   </DialogTitle>
-                  <DialogDescription>
-                     Save real issue defaults for workspace or team issue creation.
-                  </DialogDescription>
+                  <DialogDescription>{t('saveRealIssueDefaultsFor')}</DialogDescription>
                   {optionError && (
                      <QueryErrorState
-                        subject="issue template options"
+                        subject={t('issueTemplateOptions')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -205,14 +209,14 @@ function TemplateEditor({
                </DialogHeader>
                <div className="space-y-4 py-4">
                   <Input
-                     placeholder="Template name"
+                     placeholder={t('templateName')}
                      value={name}
                      onChange={(event) => setName(event.target.value)}
                      required
                      autoFocus
                   />
                   <Textarea
-                     placeholder="Template description"
+                     placeholder={t('templateDescription')}
                      value={description}
                      onChange={(event) => setDescription(event.target.value)}
                   />
@@ -231,8 +235,8 @@ function TemplateEditor({
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="workspace">Workspace</SelectItem>
-                           <SelectItem value="team">Team</SelectItem>
+                           <SelectItem value="workspace">{tCommon('workspace')}</SelectItem>
+                           <SelectItem value="team">{tCommon('team')}</SelectItem>
                         </SelectContent>
                      </Select>
                      {scope === 'team' && (
@@ -258,7 +262,7 @@ function TemplateEditor({
                            }}
                         >
                            <SelectTrigger>
-                              <SelectValue placeholder="Team" />
+                              <SelectValue placeholder={tCommon('team')} />
                            </SelectTrigger>
                            <SelectContent>
                               {teams.map((team) => (
@@ -272,23 +276,23 @@ function TemplateEditor({
                   </div>
                   <div className="space-y-1.5">
                      <label className="text-sm font-medium" htmlFor="issue-template-estimate">
-                        Estimate (optional)
+                        {t('estimateOptional')}
                      </label>
                      <Input
                         id="issue-template-estimate"
                         type="number"
                         min={0}
                         step={1}
-                        placeholder="Configured by the team"
+                        placeholder={t('configuredByTheTeam')}
                         value={estimate}
                         onChange={(event) => setEstimate(event.target.value)}
                      />
                      <p className="text-xs text-muted-foreground">
-                        Team templates validate this value against the team estimate scale.
+                        {t('teamTemplatesValidateThisValue')}
                      </p>
                   </div>
                   <Input
-                     placeholder="Default issue title"
+                     placeholder={t('defaultIssueTitle')}
                      value={title}
                      onChange={(event) => setTitle(event.target.value)}
                   />
@@ -296,7 +300,7 @@ function TemplateEditor({
                      <LinearEditor
                         value={issueDescription}
                         onChange={setIssueDescription}
-                        placeholder="Default issue description or type '/' for commands..."
+                        placeholder={t('defaultIssueDescriptionOrType')}
                         minHeight="min-h-[100px]"
                      />
                   </div>
@@ -311,19 +315,19 @@ function TemplateEditor({
                            >
                               {selectedParent
                                  ? `${selectedParent.identifier} · ${selectedParent.title}`
-                                 : 'Default parent issue'}
+                                 : t('defaultParentIssue')}
                            </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[360px] p-0" align="start">
                            <Command>
-                              <CommandInput placeholder="Search parent issues..." />
+                              <CommandInput placeholder={t('searchParentIssues')} />
                               <CommandList>
                                  <CommandEmpty>
                                     {parentIssuesQuery.isLoading
-                                       ? 'Loading issues...'
+                                       ? t('loadingIssues')
                                        : parentIssuesQuery.isError
-                                         ? 'Could not load issues.'
-                                         : 'No issues found.'}
+                                         ? t('couldNotLoadIssues')
+                                         : t('noIssuesFound')}
                                  </CommandEmpty>
                                  <CommandGroup>
                                     <CommandItem
@@ -333,7 +337,7 @@ function TemplateEditor({
                                           setParentPickerOpen(false);
                                        }}
                                     >
-                                       No parent issue
+                                       {t('noParentIssue')}
                                     </CommandItem>
                                     {parentIssues.map((issue) => (
                                        <CommandItem
@@ -357,7 +361,7 @@ function TemplateEditor({
                      </Popover>
                      {projectId === 'none' ? (
                         <Input
-                           placeholder="Select a project for milestones"
+                           placeholder={t('selectAProjectForMilestones')}
                            value={milestone}
                            onChange={(event) => setMilestone(event.target.value)}
                         />
@@ -369,19 +373,19 @@ function TemplateEditor({
                                  variant="outline"
                                  className="justify-start font-normal truncate"
                               >
-                                 {selectedMilestone?.name ?? 'Default milestone'}
+                                 {selectedMilestone?.name ?? t('defaultMilestone')}
                               </Button>
                            </PopoverTrigger>
                            <PopoverContent className="w-[320px] p-0" align="start">
                               <Command>
-                                 <CommandInput placeholder="Search project milestones..." />
+                                 <CommandInput placeholder={t('searchProjectMilestones')} />
                                  <CommandList>
                                     <CommandEmpty>
                                        {projectDetailQuery.isLoading
-                                          ? 'Loading milestones...'
+                                          ? t('loadingMilestones')
                                           : projectDetailQuery.isError
-                                            ? 'Could not load project milestones.'
-                                            : 'No milestones found.'}
+                                            ? t('couldNotLoadProjectMilestones')
+                                            : t('noMilestonesFound')}
                                     </CommandEmpty>
                                     <CommandGroup>
                                        <CommandItem
@@ -391,7 +395,7 @@ function TemplateEditor({
                                              setMilestonePickerOpen(false);
                                           }}
                                        >
-                                          No milestone
+                                          {tCommon('noMilestone')}
                                        </CommandItem>
                                        {projectMilestones.map((item) => (
                                           <CommandItem
@@ -432,17 +436,17 @@ function TemplateEditor({
                         <SelectContent>
                            {priorities.map((item) => (
                               <SelectItem key={item.id} value={item.id}>
-                                 {item.name}
+                                 {priorityLabel(item)}
                               </SelectItem>
                            ))}
                         </SelectContent>
                      </Select>
                      <Select value={assigneeId} onValueChange={setAssigneeId}>
                         <SelectTrigger>
-                           <SelectValue placeholder="Assignee" />
+                           <SelectValue placeholder={tCommon('assignee')} />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="none">No assignee</SelectItem>
+                           <SelectItem value="none">{tCommon('noAssignee')}</SelectItem>
                            {members.map((member) => (
                               <SelectItem key={member.id} value={member.id}>
                                  {member.name}
@@ -465,10 +469,10 @@ function TemplateEditor({
                         }}
                      >
                         <SelectTrigger>
-                           <SelectValue placeholder="Project" />
+                           <SelectValue placeholder={tCommon('project')} />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="none">No project</SelectItem>
+                           <SelectItem value="none">{tCommon('noProject')}</SelectItem>
                            {availableProjects.map((project) => (
                               <SelectItem key={project.id} value={project.id}>
                                  {project.name}
@@ -478,10 +482,10 @@ function TemplateEditor({
                      </Select>
                      <Select value={cycleId} onValueChange={setCycleId}>
                         <SelectTrigger>
-                           <SelectValue placeholder="Cycle" />
+                           <SelectValue placeholder={tCommon('cycle')} />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="none">No cycle</SelectItem>
+                           <SelectItem value="none">{tCommon('noCycle')}</SelectItem>
                            {availableCycles.map((cycle) => (
                               <SelectItem key={cycle.id} value={cycle.id}>
                                  {cycle.name}
@@ -491,13 +495,13 @@ function TemplateEditor({
                      </Select>
                      <Input
                         type="date"
-                        aria-label="Default due date"
+                        aria-label={t('defaultDueDate')}
                         value={dueDate}
                         onChange={(event) => setDueDate(event.target.value)}
                      />
                   </div>
                   <div>
-                     <p className="text-sm font-medium mb-2">Default labels</p>
+                     <p className="text-sm font-medium mb-2">{t('defaultLabels')}</p>
                      <div className="flex flex-wrap gap-2">
                         {labels.map((label) => (
                            <Button
@@ -519,13 +523,13 @@ function TemplateEditor({
                            checked={isDefault}
                            onChange={(event) => setIsDefault(event.target.checked)}
                         />
-                        Default template for this team
+                        {t('defaultTemplateForThisTeam')}
                      </label>
                   )}
                </div>
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={() => onClose(false)}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -533,7 +537,7 @@ function TemplateEditor({
                         !name.trim() || (scope === 'team' && !teamId) || Boolean(optionError)
                      }
                   >
-                     {template ? 'Save changes' : 'Create template'}
+                     {template ? tCommon('saveChanges') : t('createTemplate')}
                   </Button>
                </DialogFooter>
             </form>
@@ -543,6 +547,10 @@ function TemplateEditor({
 }
 
 export default function IssueTemplatesSettings() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: templates = [], isLoading, isError, error, refetch } = useIssueTemplates(orgId);
    const teamsQuery = useTeams();
@@ -572,14 +580,14 @@ export default function IssueTemplatesSettings() {
    return (
       <div className="w-full overflow-y-auto h-full">
          <div className="max-w-5xl mx-auto px-6 py-10 pb-20">
-            <h1 className="text-2xl font-medium mb-2">Issue templates</h1>
+            <h1 className="text-2xl font-medium mb-2">{t('issueTemplates')}</h1>
             <p className="text-sm text-muted-foreground mb-6">
-               Create reusable issue defaults for every workspace or a specific team.
+               {t('createReusableIssueDefaultsFor')}
             </p>
             <div className="flex justify-between gap-3 mb-6">
                <Input
                   className="w-64 h-8"
-                  placeholder="Filter by name..."
+                  placeholder={t('filterByName')}
                   value={filter}
                   onChange={(event) => setFilter(event.target.value)}
                />
@@ -591,22 +599,26 @@ export default function IssueTemplatesSettings() {
                      setOpen(true);
                   }}
                >
-                  New template
+                  {t('newTemplate')}
                </Button>
             </div>
             {optionError && (
                <QueryErrorState
-                  subject="issue template options"
+                  subject={t('issueTemplateOptions')}
                   error={optionError.error}
                   onRetry={() => void optionError.refetch()}
                   compact
                />
             )}
             {isError && (
-               <QueryErrorState subject="issue templates" error={error} onRetry={refetch} />
+               <QueryErrorState
+                  subject={tCatalog('subject.issueTemplates')}
+                  error={error}
+                  onRetry={refetch}
+               />
             )}
             {isLoading && (
-               <p className="text-sm text-muted-foreground py-6">Loading templates...</p>
+               <p className="text-sm text-muted-foreground py-6">{t('loadingTemplates')}</p>
             )}
             {!isLoading && !isError && (
                <div className="space-y-6">
@@ -615,7 +627,7 @@ export default function IssueTemplatesSettings() {
                      return (
                         <section key={scope}>
                            <h2 className="text-xs uppercase tracking-wide text-muted-foreground mb-2">
-                              {scope === 'workspace' ? 'Workspace templates' : 'Team templates'}
+                              {scope === 'workspace' ? t('workspaceTemplates') : t('teamTemplates')}
                            </h2>
                            <div className="border rounded-lg overflow-hidden">
                               {scoped.map((item) => (
@@ -628,12 +640,12 @@ export default function IssueTemplatesSettings() {
                                           {item.name}
                                           {item.isDefault && (
                                              <span className="ml-2 text-xs text-primary">
-                                                Default
+                                                {t('default')}
                                              </span>
                                           )}
                                        </div>
                                        <div className="text-xs text-muted-foreground truncate">
-                                          {item.description || 'No description'}
+                                          {item.description || t('noDescription')}
                                           {item.scope === 'team' &&
                                              ` · ${teams.find((team) => team.id === item.teamId)?.name ?? item.teamId}`}
                                        </div>
@@ -646,31 +658,35 @@ export default function IssueTemplatesSettings() {
                                           setOpen(true);
                                        }}
                                     >
-                                       Edit
+                                       {tCommon('edit')}
                                     </Button>
                                     <Button
                                        size="xs"
                                        variant="ghost"
                                        onClick={() => duplicate.mutate(item.id)}
                                     >
-                                       Duplicate
+                                       {t('duplicate')}
                                     </Button>
                                     <Button
                                        size="xs"
                                        variant="ghost"
                                        className="text-destructive"
                                        onClick={() => {
-                                          if (window.confirm(`Delete template "${item.name}"?`))
+                                          if (
+                                             window.confirm(
+                                                t('deleteTemplateName', { name: item.name })
+                                             )
+                                          )
                                              remove.mutate(item.id);
                                        }}
                                     >
-                                       Delete
+                                       {tCommon('delete')}
                                     </Button>
                                  </div>
                               ))}
                               {scoped.length === 0 && (
                                  <p className="text-sm text-muted-foreground px-3 py-5">
-                                    No {scope} templates.
+                                    {t('noScopeTemplates', { scope })}
                                  </p>
                               )}
                            </div>

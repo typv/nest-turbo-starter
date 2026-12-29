@@ -9,20 +9,26 @@ import {
    TableHeader,
    TableRow,
 } from '@/components/ui/table';
-import { type CostGroup, formatMonth, formatVnd, monthTotal } from '@/lib/cost-report';
+import { type CostGroup, monthTotal } from '@/lib/cost-report';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 const NAME_CELL = 'sticky left-0 max-w-40 truncate bg-container sm:max-w-64';
 const NUMBER_CELL = 'text-right tabular-nums whitespace-nowrap';
 
 /** Every group in full; the chart folds the small ones together. */
 export function CostMonthTable({ months, groups }: { months: string[]; groups: CostGroup[] }) {
+   const { formatMonth, formatVnd } = useCostFormatters();
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    return (
       <div className="overflow-hidden rounded-lg border">
-         <Table aria-label="Monthly costs">
+         <Table aria-label={t('monthlyCosts')}>
             <TableHeader>
                <TableRow>
                   <TableHead scope="col" className={NAME_CELL}>
-                     Name
+                     {tCommon('name')}
                   </TableHead>
                   {months.map((month) => (
                      <TableHead key={month} scope="col" className={NUMBER_CELL}>
@@ -30,7 +36,7 @@ export function CostMonthTable({ months, groups }: { months: string[]; groups: C
                      </TableHead>
                   ))}
                   <TableHead scope="col" className={NUMBER_CELL}>
-                     Total
+                     {t('total')}
                   </TableHead>
                </TableRow>
             </TableHeader>
@@ -52,7 +58,7 @@ export function CostMonthTable({ months, groups }: { months: string[]; groups: C
             <TableFooter className="bg-transparent">
                <TableRow>
                   <TableHead scope="row" className={NAME_CELL}>
-                     Total
+                     {t('total')}
                   </TableHead>
                   {months.map((month) => (
                      <TableCell key={month} className={NUMBER_CELL}>

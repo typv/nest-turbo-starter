@@ -3,12 +3,14 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { User } from '@/mock-data/users';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface MembersTooltipProps {
    members: User[];
 }
 
 export function MembersTooltip({ members }: MembersTooltipProps) {
+   const { roleLabel } = useCatalogLabels();
    const displayedMembers = members.slice(0, 3);
    const remainingCount = members.length - displayedMembers.length;
 
@@ -44,7 +46,7 @@ export function MembersTooltip({ members }: MembersTooltipProps) {
                            - {member.email}
                         </span>
                         <span className="text-xs text-muted-foreground mt-[1px]">
-                           ( {member.role} )
+                           ( {roleLabel(member.role)} )
                         </span>
                      </div>
                   ))}

@@ -1,3 +1,5 @@
+'use client';
+
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { renderProjectIcon } from '@/lib/project-utils';
 import {
@@ -52,12 +54,18 @@ import { useDeleteIssue, useToggleIssueSubscription } from '@/hooks/queries/use-
 import { CyclePlayIcon } from '@/components/common/cycles/cycle-line';
 import type { User as UserModel } from '@/mock-data/users';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface IssueContextMenuProps {
    issue?: Issue;
 }
 
 export function IssueContextMenu({ issue }: IssueContextMenuProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const issueId = issue?.id;
    const {
       updateIssueStatus,
@@ -92,7 +100,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
       const newStatus = status.find((s) => s.id === statusId);
       if (newStatus) {
          updateIssueStatus(issueId, newStatus);
-         toast.success(`Status updated to ${newStatus.name}`);
+         toast.success(t('statusUpdatedToName', { name: newStatus.name }));
       }
    };
 
@@ -101,7 +109,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
       const newPriority = priorities.find((p) => p.id === priorityId);
       if (newPriority) {
          updateIssuePriority(issueId, newPriority);
-         toast.success(`Priority updated to ${newPriority.name}`);
+         toast.success(t('priorityUpdatedToName', { name: priorityLabel(newPriority) }));
       }
    };
 
@@ -111,7 +119,9 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
          ? (members.find((u) => u.id === userId) as unknown as UserModel) || null
          : null;
       updateIssueAssignee(issueId, newAssignee);
-      toast.success(newAssignee ? `Assigned to ${newAssignee.name}` : 'Unassigned');
+      toast.success(
+         newAssignee ? t('assignedToName', { name: newAssignee.name }) : tCommon('unassigned')
+      );
    };
 
    const handleLabelToggle = (labelId: string) => {
@@ -125,21 +135,27 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
          : [...issue.labels, label];
 
       updateIssue(issueId, { labels: updatedLabels });
-      toast.success(hasLabel ? `Removed label: ${label.name}` : `Added label: ${label.name}`);
+      toast.success(
+         hasLabel
+            ? t('removedLabelName', { name: label.name })
+            : t('addedLabelName', { name: label.name })
+      );
    };
 
    const handleProjectChange = (projectId: string | null) => {
       if (!issueId) return;
       const newProject = projectId ? projects.find((p) => p.id === projectId) : undefined;
       updateIssueProject(issueId, newProject);
-      toast.success(newProject ? `Project set to ${newProject.name}` : 'Project removed');
+      toast.success(
+         newProject ? t('projectSetToName', { name: newProject.name }) : t('projectRemoved')
+      );
    };
 
    const handleCycleChange = (cycleId: string) => {
       if (!issueId) return;
       const newCycle = cycles.find((c) => c.id === cycleId);
       updateIssue(issueId, { cycleId });
-      toast.success(newCycle ? `Cycle set to ${newCycle.name}` : 'Cycle removed');
+      toast.success(newCycle ? t('cycleSetToName', { name: newCycle.name }) : t('cycleRemoved'));
    };
 
    const handleSetDueDate = () => {
@@ -147,7 +163,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
       const dueDate = new Date();
       dueDate.setDate(dueDate.getDate() + 7);
       updateIssue(issueId, { dueDate: dueDate.toISOString() });
-      toast.success('Due date set to 7 days from now');
+      toast.success(t('dueDateSetTo7'));
    };
 
    const handleMarkAs = (statusId: string) => {
@@ -155,7 +171,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
       const newStatus = status.find((s) => s.id === statusId);
       if (newStatus) {
          updateIssueStatus(issueId, newStatus);
-         toast.success(`Marked as ${newStatus.name}`);
+         toast.success(t('markedAsName', { name: newStatus.name }));
       }
    };
 
@@ -164,7 +180,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
    const handleCopy = () => {
       if (!issue) return;
       navigator.clipboard.writeText(issue.title);
-      toast.success('Copied to clipboard');
+      toast.success(t('copiedToClipboard'));
    };
 
    const handleSubscriptionToggle = () => {
@@ -190,13 +206,13 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
          <ContextMenuContent className="w-64">
             {failedQuery && (
                <ContextMenuItem onClick={() => void failedQuery.refetch()}>
-                  <RotateCw className="size-4" /> Retry issue options
+                  <RotateCw className="size-4" /> {t('retryIssueOptions')}
                </ContextMenuItem>
             )}
             <ContextMenuGroup>
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <CircleCheck className="mr-2 size-4" /> Status
+                     <CircleCheck className="mr-2 size-4" /> {tCommon('status')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-48">
                      {status.map((s) => {
@@ -212,15 +228,15 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <User className="mr-2 size-4" /> Assignee
+                     <User className="mr-2 size-4" /> {tCommon('assignee')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-48">
                      {membersQuery.isError ? (
-                        <ContextMenuItem disabled>Assignees unavailable</ContextMenuItem>
+                        <ContextMenuItem disabled>{t('assigneesUnavailable')}</ContextMenuItem>
                      ) : (
                         <>
                            <ContextMenuItem onClick={() => handleAssigneeChange(null)}>
-                              <User className="size-4" /> Unassigned
+                              <User className="size-4" /> {tCommon('unassigned')}
                            </ContextMenuItem>
                            {members.map((user) => (
                               <ContextMenuItem
@@ -241,7 +257,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <BarChart3 className="mr-2 size-4" /> Priority
+                     <BarChart3 className="mr-2 size-4" /> {tCommon('priority')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-48">
                      {priorities.map((priority) => (
@@ -249,7 +265,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
                            key={priority.id}
                            onClick={() => handlePriorityChange(priority.id)}
                         >
-                           <priority.icon className="size-4" /> {priority.name}
+                           <priority.icon className="size-4" /> {priorityLabel(priority)}
                         </ContextMenuItem>
                      ))}
                   </ContextMenuSubContent>
@@ -257,11 +273,11 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <Tag className="mr-2 size-4" /> Labels
+                     <Tag className="mr-2 size-4" /> {tCommon('labels')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-48">
                      {labelsQuery.isError ? (
-                        <ContextMenuItem disabled>Labels unavailable</ContextMenuItem>
+                        <ContextMenuItem disabled>{t('labelsUnavailable')}</ContextMenuItem>
                      ) : (
                         labels.map((label) => (
                            <ContextMenuItem
@@ -282,14 +298,14 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <Folder className="mr-2 size-4" /> Project
+                     <Folder className="mr-2 size-4" /> {tCommon('project')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-64">
                      <ContextMenuItem onClick={() => handleProjectChange(null)}>
-                        <Folder className="size-4" /> No Project
+                        <Folder className="size-4" /> {t('noProject')}
                      </ContextMenuItem>
                      {projectsQuery.isError ? (
-                        <ContextMenuItem disabled>Projects unavailable</ContextMenuItem>
+                        <ContextMenuItem disabled>{t('projectsUnavailable')}</ContextMenuItem>
                      ) : (
                         projects.map((project) => (
                            <ContextMenuItem
@@ -305,14 +321,14 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
                <ContextMenuSub>
                   <ContextMenuSubTrigger>
-                     <CyclePlayIcon className="mr-2 size-4" /> Cycle
+                     <CyclePlayIcon className="mr-2 size-4" /> {tCommon('cycle')}
                   </ContextMenuSubTrigger>
                   <ContextMenuSubContent className="w-48">
                      <ContextMenuItem onClick={() => handleCycleChange('')}>
-                        <CyclePlayIcon className="size-4" /> No Cycle
+                        <CyclePlayIcon className="size-4" /> {t('noCycle')}
                      </ContextMenuItem>
                      {cyclesQuery.isError ? (
-                        <ContextMenuItem disabled>Cycles unavailable</ContextMenuItem>
+                        <ContextMenuItem disabled>{t('cyclesUnavailable')}</ContextMenuItem>
                      ) : (
                         cycles.map((cycle) => (
                            <ContextMenuItem
@@ -327,7 +343,7 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
                </ContextMenuSub>
 
                <ContextMenuItem onClick={handleSetDueDate}>
-                  <CalendarClock className="size-4" /> Set due date...
+                  <CalendarClock className="size-4" /> {t('setDueDate')}
                </ContextMenuItem>
 
                <ContextMenuSeparator />
@@ -337,14 +353,14 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
 
             <ContextMenuSub>
                <ContextMenuSubTrigger>
-                  <Flag className="mr-2 size-4" /> Mark as
+                  <Flag className="mr-2 size-4" /> {t('markAs')}
                </ContextMenuSubTrigger>
                <ContextMenuSubContent className="w-48">
                   <ContextMenuItem onClick={() => handleMarkAs('done')}>
-                     <CheckCircle2 className="size-4" /> Completed
+                     <CheckCircle2 className="size-4" /> {tCommon('completed')}
                   </ContextMenuItem>
                   <ContextMenuItem onClick={() => handleMarkAs('canceled')}>
-                     <Clock className="size-4" /> Won&apos;t Fix
+                     <Clock className="size-4" /> {t('wontFix')}
                   </ContextMenuItem>
                </ContextMenuSubContent>
             </ContextMenuSub>
@@ -352,14 +368,14 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
             <ContextMenuSeparator />
 
             <ContextMenuItem onClick={handleCopy}>
-               <Clipboard className="size-4" /> Copy
+               <Clipboard className="size-4" /> {tCommon('copy')}
             </ContextMenuItem>
 
             <ContextMenuItem
                disabled={!issue}
                onClick={() => issue && openCreateIssue({ copyDraft: buildIssueCopyDraft(issue) })}
             >
-               <CopyPlus className="size-4" /> Make a copy...
+               <CopyPlus className="size-4" /> {t('makeACopy')}
             </ContextMenuItem>
 
             <ContextMenuItem
@@ -367,30 +383,29 @@ export function IssueContextMenu({ issue }: IssueContextMenuProps) {
                disabled={subscriptionMutation.isPending}
             >
                {issue?.isSubscribed ? <BellOff className="size-4" /> : <Bell className="size-4" />}
-               {issue?.isSubscribed ? 'Unsubscribe' : 'Subscribe'}
+               {issue?.isSubscribed ? tCommon('unsubscribe') : tCommon('subscribe')}
             </ContextMenuItem>
 
             <ContextMenuItem variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
-               <Trash2 className="size-4" /> Delete...
+               <Trash2 className="size-4" /> {t('delete')}
             </ContextMenuItem>
          </ContextMenuContent>
 
          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Issue</AlertDialogTitle>
+                  <AlertDialogTitle>{t('deleteIssue')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                     Are you sure you want to delete {issue?.identifier}? This action cannot be
-                     undone.
+                     {t('areYouSureYouWant', { identifier: issue?.identifier ?? '' })}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                      onClick={handleDelete}
                      disabled={deleteIssueMutation.isPending}
                   >
-                     Delete
+                     {tCommon('delete')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

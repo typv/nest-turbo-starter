@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Check, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface ProjectMembersPickerProps {
    projectId: string;
@@ -31,6 +32,9 @@ export function ProjectMembersPicker({
    canManage = false,
    compact = false,
 }: ProjectMembersPickerProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+
    const [open, setOpen] = useState(false);
    const projectMembersQuery = useProjectMembers(projectId);
    const workspaceMembersQuery = useMembers();
@@ -59,12 +63,12 @@ export function ProjectMembersPicker({
                variant="ghost"
                size="xs"
                className="h-7 px-1.5 gap-1.5 text-left font-normal"
-               aria-label={canManage ? 'Edit project members' : 'View project members'}
+               aria-label={canManage ? t('editProjectMembers') : t('viewProjectMembers')}
                disabled={membersError}
-               title={membersError ? 'Project members are unavailable' : undefined}
+               title={membersError ? t('projectMembersAreUnavailable') : undefined}
             >
                {membersError ? (
-                  <span className="text-destructive">Members unavailable</span>
+                  <span className="text-destructive">{t('membersUnavailable')}</span>
                ) : selectedMembers.length > 0 ? (
                   <>
                      <span className="flex -space-x-1.5">
@@ -77,13 +81,15 @@ export function ProjectMembersPicker({
                      </span>
                      <span className={labelClass}>
                         {selectedMembers.length}{' '}
-                        {selectedMembers.length === 1 ? 'member' : 'members'}
+                        {selectedMembers.length === 1 ? t('member2') : t('members')}
                      </span>
                   </>
                ) : (
                   <>
                      <UserPlus className="size-3.5" />
-                     <span className={labelClass}>{canManage ? 'Add members' : 'No members'}</span>
+                     <span className={labelClass}>
+                        {canManage ? t('addMembers') : t('noMembers')}
+                     </span>
                   </>
                )}
             </Button>
@@ -91,20 +97,18 @@ export function ProjectMembersPicker({
          <PopoverContent align="end" className="w-72 p-0">
             <Command>
                <CommandInput
-                  placeholder={
-                     canManage ? 'Search workspace members...' : 'Search project members...'
-                  }
+                  placeholder={canManage ? t('searchWorkspaceMembers') : t('searchProjectMembers')}
                />
                <CommandList>
                   {membersError ? (
                      <QueryErrorState
-                        subject="project members"
+                        subject={tCatalog('subject.projectMembers')}
                         error={failedQuery.error}
                         compact
                         onRetry={() => void failedQuery.refetch()}
                      />
                   ) : (
-                     <CommandEmpty>No members found.</CommandEmpty>
+                     <CommandEmpty>{t('noMembersFound')}</CommandEmpty>
                   )}
                   {listedMembers.map((member) => {
                      const selected = selectedIds.has(member.id);
@@ -128,8 +132,8 @@ export function ProjectMembersPicker({
             </Command>
             <p className="border-t px-3 py-2 text-xs text-muted-foreground">
                {canManage
-                  ? 'Members can open the private documents of this project.'
-                  : 'Only the project lead and workspace admins can change members.'}
+                  ? t('membersCanOpenThePrivate')
+                  : t('onlyTheProjectLeadAndWorkspaceAdmins')}
             </p>
          </PopoverContent>
       </Popover>

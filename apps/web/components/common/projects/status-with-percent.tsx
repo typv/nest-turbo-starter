@@ -15,6 +15,7 @@ import { getProjectStatusOptions, renderProjectStatusIcon } from '@/lib/project-
 import { useProjectStatuses } from '@/hooks/queries/use-project-statuses-query';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface StatusWithPercentProps {
    status: ProjectStatusView;
@@ -27,6 +28,8 @@ export function StatusWithPercent({
    percentComplete,
    onStatusChange,
 }: StatusWithPercentProps) {
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(status.id);
@@ -65,9 +68,9 @@ export function StatusWithPercent({
          </PopoverTrigger>
          <PopoverContent className="border-input w-48 p-0" align="start">
             <Command>
-               <CommandInput placeholder="Set status..." />
+               <CommandInput placeholder={tCommon('setStatus')} />
                <CommandList>
-                  <CommandEmpty>No status found.</CommandEmpty>
+                  <CommandEmpty>{tCommon('noStatusFound')}</CommandEmpty>
                   <CommandGroup>
                      {allStatus.map((item) => {
                         return (

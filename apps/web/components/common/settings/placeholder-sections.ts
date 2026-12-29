@@ -1,53 +1,39 @@
+import type { MessageKey } from '@/i18n/types';
+
 /** Config of settings sections whose backend contract is not enabled yet. */
 export interface PlaceholderConfig {
-   title: string;
-   description?: string;
-   actionLabel?: string;
-   emptyLabel: string;
+   titleKey: MessageKey<'settings'>;
+   descriptionKey?: MessageKey<'settings'>;
 }
 
 export const PLACEHOLDER_SECTIONS: Record<string, PlaceholderConfig> = {
    'slas': {
-      title: 'SLAs',
-      description: 'Automatically apply deadlines to issues based on their properties',
-      actionLabel: 'New SLA',
-      emptyLabel: 'No SLAs',
+      titleKey: 'placeholderSlasTitle',
+      descriptionKey: 'placeholderSlasDescription',
    },
    'project-updates': {
-      title: 'Project updates',
-      description: 'Configure how project updates are collected across the workspace',
-      emptyLabel: 'No updates',
+      titleKey: 'placeholderProjectUpdatesTitle',
+      descriptionKey: 'placeholderProjectUpdatesDescription',
    },
    'documents': {
-      title: 'Documents',
-      actionLabel: 'New document',
-      emptyLabel: 'No documents',
+      titleKey: 'placeholderDocumentsTitle',
    },
    'customer-requests': {
-      title: 'Customer requests',
-      description: 'Track and manage customer requests alongside your team’s work',
-      actionLabel: 'New request',
-      emptyLabel: 'No customer requests',
+      titleKey: 'placeholderCustomerRequestsTitle',
+      descriptionKey: 'placeholderCustomerRequestsDescription',
    },
    'releases': {
-      title: 'Releases',
-      actionLabel: 'New release',
-      emptyLabel: 'No releases',
+      titleKey: 'placeholderReleasesTitle',
    },
    'pulse': {
-      title: 'Pulse',
-      description: 'A feed of important updates across your workspace',
-      emptyLabel: 'No updates',
+      titleKey: 'placeholderPulseTitle',
+      descriptionKey: 'placeholderPulseDescription',
    },
    'asks': {
-      title: 'Asks',
-      description: 'Turn requests into actionable issues',
-      actionLabel: 'New Ask',
-      emptyLabel: 'No asks',
+      titleKey: 'placeholderAsksTitle',
+      descriptionKey: 'placeholderAsksDescription',
    },
    'emojis': {
-      title: 'Emojis',
-      actionLabel: 'Upload',
-      emptyLabel: 'No emojis',
+      titleKey: 'placeholderEmojisTitle',
    },
 };

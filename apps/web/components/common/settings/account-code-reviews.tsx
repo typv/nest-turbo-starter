@@ -8,9 +8,8 @@ export default function AccountCodeReviews() {
    return (
       <SettingsPlaceholder
          config={{
-            title: 'Code & reviews',
-            description: 'Repository review integrations are not configured in this deployment.',
-            emptyLabel: 'Code reviews unavailable',
+            titleKey: 'codeReviews',
+            descriptionKey: 'repositoryReviewIntegrationsAreNot',
          }}
       />
    );

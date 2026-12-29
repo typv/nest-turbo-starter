@@ -20,12 +20,14 @@ import { ArrowUpRight, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 type Relation = 'blocked-by' | 'blocking';
 
-const relationLabels: Record<Relation, string> = {
-   'blocked-by': 'Blocked by',
-   'blocking': 'Blocking',
+const relationLabels: Record<Relation, MessageKey<'projects'>> = {
+   'blocked-by': 'blockedBy',
+   'blocking': 'blocking',
 };
 
 function DependencyRow({
@@ -47,12 +49,14 @@ function DependencyRow({
    onRemove: (relation: Relation, relatedProjectId: string) => void;
    removing: boolean;
 }) {
+   const t = useTranslations('projects');
+
    const { orgId } = useParams<{ orgId: string }>();
    const relatedProjects = relatedProjectIds.map((id) => ({
       id,
       name:
          projects.find((candidate) => candidate.id === id)?.name ??
-         (loadingProjects ? 'Loading project…' : 'Project'),
+         (loadingProjects ? t('loadingProject') : t('project')),
    }));
    const availableProjects = projects.filter(
       (candidate) => candidate.id !== project.id && !relatedProjectIds.includes(candidate.id)
@@ -70,14 +74,14 @@ function DependencyRow({
    return (
       <div className="flex items-start gap-3 py-1.5">
          <span className="w-24 shrink-0 pt-1 text-xs text-muted-foreground">
-            {relationLabels[relation]}
+            {t(relationLabels[relation])}
          </span>
          <div className="flex min-w-0 flex-1 flex-col gap-1">
             {relatedProjects.map((related) => (
                <div key={related.id} className="group flex min-w-0 items-center gap-1">
                   <Link
                      href={`/${orgId}/project/${related.id}/overview`}
-                     aria-label={`Open ${related.name}`}
+                     aria-label={t('openName', { name: related.name })}
                      className="inline-flex min-w-0 items-center gap-1 rounded px-1 py-0.5 text-xs hover:bg-accent hover:text-foreground"
                   >
                      <span className="truncate">{related.name}</span>
@@ -85,7 +89,10 @@ function DependencyRow({
                   </Link>
                   <button
                      type="button"
-                     aria-label={`Remove ${relationLabels[relation]} relationship with ${related.name}`}
+                     aria-label={t('removeRelationshipWithName', {
+                        value: t(relationLabels[relation]),
+                        name: related.name,
+                     })}
                      disabled={removing}
                      onClick={() => onRemove(relation, related.id)}
                      className="rounded p-1 text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground focus:opacity-100 group-hover:opacity-100 disabled:opacity-50"
@@ -98,20 +105,20 @@ function DependencyRow({
                <PopoverTrigger asChild>
                   <button
                      type="button"
-                     aria-label={`${relationLabels[relation]}: add project`}
+                     aria-label={t('addProject3', { value: t(relationLabels[relation]) })}
                      disabled={!canAdd || createDependency.isPending}
-                     title={loadingProjects ? 'Loading projects' : undefined}
+                     title={loadingProjects ? t('loadingProjects') : undefined}
                      className="inline-flex w-fit items-center gap-1 rounded px-1 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                   >
                      <Plus className="size-3" />
-                     Add project
+                     {t('addProject2')}
                   </button>
                </PopoverTrigger>
                <PopoverContent align="start" className="w-72 p-0">
                   <Command>
-                     <CommandInput placeholder="Search projects..." />
+                     <CommandInput placeholder={t('searchProjects')} />
                      <CommandList>
-                        <CommandEmpty>No projects found.</CommandEmpty>
+                        <CommandEmpty>{t('noProjectsFound')}</CommandEmpty>
                         {availableProjects.map((candidate) => (
                            <CommandItem
                               key={candidate.id}
@@ -139,6 +146,9 @@ export function ProjectDependencies({
    project: Project;
    compact?: boolean;
 }) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const projectsQuery = useProjects();
    const projects = projectsQuery.data ?? [];
    const deleteDependency = useDeleteProjectDependency();
@@ -146,14 +156,16 @@ export function ProjectDependencies({
 
    return (
       <section
-         aria-label="Project dependencies"
+         aria-label={t('projectDependencies')}
          aria-busy={projectsQuery.isLoading}
          className={cn(compact ? 'mt-2' : 'border-b px-5 py-4', 'flex flex-col gap-1')}
       >
-         <h3 className={cn('text-sm font-medium', compact && 'sr-only')}>Dependencies</h3>
+         <h3 className={cn('text-sm font-medium', compact && 'sr-only')}>
+            {tCommon('dependencies')}
+         </h3>
          {projectsQuery.isError && (
             <QueryErrorState
-               subject="projects for dependency selection"
+               subject={t('projectsForDependencySelection')}
                error={projectsQuery.error}
                onRetry={() => void projectsQuery.refetch()}
                compact

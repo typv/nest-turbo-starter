@@ -17,6 +17,7 @@ import { ChevronRight, Plus, X } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 function getAncestorIds(initiativeId: string, initiatives: Initiative[]) {
    const byId = new Map(initiatives.map((initiative) => [initiative.id, initiative]));
@@ -42,6 +43,8 @@ function InitiativePicker({
    disabled: boolean;
    onSelect: (initiative: Initiative) => void;
 }) {
+   const t = useTranslations('projects');
+
    const [open, setOpen] = useState(false);
    return (
       <Popover open={open} onOpenChange={setOpen}>
@@ -53,9 +56,9 @@ function InitiativePicker({
          </PopoverTrigger>
          <PopoverContent align="start" className="w-72 p-0">
             <Command>
-               <CommandInput placeholder={`Find an initiative...`} />
+               <CommandInput placeholder={t('findAnInitiative')} />
                <CommandList>
-                  <CommandEmpty>No eligible initiatives.</CommandEmpty>
+                  <CommandEmpty>{t('noEligibleInitiatives')}</CommandEmpty>
                   <CommandGroup>
                      {candidates.map((candidate) => (
                         <CommandItem
@@ -81,6 +84,9 @@ function InitiativePicker({
 
 /** Manage multi-parent initiative relationships inside the current workspace. */
 export function InitiativeHierarchySection({ initiative }: { initiative: Initiative }) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const {
       data: initiatives = [],
@@ -120,7 +126,7 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
    if (isLoading) {
       return (
          <section className="rounded-lg border p-3 text-sm text-muted-foreground">
-            Loading initiative hierarchy…
+            {t('loadingInitiativeHierarchy')}
          </section>
       );
    }
@@ -129,10 +135,10 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
       return (
          <section className="rounded-lg border p-3 flex items-center justify-between gap-3 text-sm">
             <span className="text-destructive">
-               {error instanceof Error ? error.message : 'Could not load initiative hierarchy.'}
+               {error instanceof Error ? error.message : t('couldNotLoadInitiativeHierarchy')}
             </span>
             <Button size="xs" variant="outline" onClick={() => refetch()}>
-               Retry
+               {tCommon('retry')}
             </Button>
          </section>
       );
@@ -142,9 +148,9 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
       <section className="rounded-lg border p-3 flex flex-col gap-3">
          <div>
             <div className="flex items-center justify-between gap-2">
-               <h2 className="text-sm font-medium">Initiative hierarchy</h2>
+               <h2 className="text-sm font-medium">{t('initiativeHierarchy')}</h2>
                <InitiativePicker
-                  label="Add parent"
+                  label={t('addParent')}
                   candidates={parentCandidates}
                   disabled={replaceParents.isPending}
                   onSelect={(parent) => setParents(initiative.id, [...parentIds, parent.id])}
@@ -167,7 +173,7 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
                               size="icon"
                               variant="ghost"
                               className="size-7"
-                              aria-label={`Remove ${parent.name} as parent`}
+                              aria-label={t('removeNameAsParent', { name: parent.name })}
                               disabled={replaceParents.isPending}
                               onClick={() =>
                                  setParents(
@@ -182,17 +188,17 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
                      );
                   })
                ) : (
-                  <p className="text-xs text-muted-foreground">No parent initiatives</p>
+                  <p className="text-xs text-muted-foreground">{t('noParentInitiatives')}</p>
                )}
             </div>
          </div>
 
          <div className="border-t pt-3">
-            <div className="flex items-center justify-between gap-2">
-               <h3 className="text-sm font-medium">Sub-initiatives</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+               <h3 className="text-sm font-medium">{t('subInitiatives')}</h3>
                <div className="flex items-center gap-2">
                   <InitiativePicker
-                     label="Add existing"
+                     label={t('addExisting')}
                      candidates={childCandidates}
                      disabled={replaceParents.isPending}
                      onSelect={(child) =>
@@ -206,7 +212,7 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
                      trigger={
                         <Button size="xs" variant="outline">
                            <Plus className="size-3.5" />
-                           Create new
+                           {t('createNew')}
                         </Button>
                      }
                   />
@@ -229,7 +235,7 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
                               size="icon"
                               variant="ghost"
                               className="size-7"
-                              aria-label={`Remove ${child.name} as sub-initiative`}
+                              aria-label={t('removeNameAsSubInitiative', { name: child.name })}
                               disabled={replaceParents.isPending}
                               onClick={() =>
                                  setParents(
@@ -246,7 +252,7 @@ export function InitiativeHierarchySection({ initiative }: { initiative: Initiat
                      );
                   })
                ) : (
-                  <p className="text-xs text-muted-foreground">No sub-initiatives</p>
+                  <p className="text-xs text-muted-foreground">{t('noSubInitiatives')}</p>
                )}
             </div>
          </div>

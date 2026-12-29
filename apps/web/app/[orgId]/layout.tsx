@@ -9,8 +9,10 @@ import { ROUTES } from '@/constants/routes';
 import { getActiveWorkspace, saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import QueryErrorState from '@/components/common/query-error-state';
 import { PresenceProvider } from '@/components/providers/presence-provider';
+import { useTranslations } from 'use-intl';
 
 export default function WorkspaceOrgLayout({ children }: { children: React.ReactNode }) {
+   const tCatalog = useTranslations('catalog');
    const router = useRouter();
    const params = useParams<{ orgId?: string }>();
    const currentOrgId = params?.orgId;
@@ -75,7 +77,7 @@ export default function WorkspaceOrgLayout({ children }: { children: React.React
    if (isAuthenticated && isWorkspacesError) {
       return (
          <QueryErrorState
-            subject="workspaces"
+            subject={tCatalog('subject.workspaces')}
             error={workspacesError}
             onRetry={refetchWorkspaces}
          />

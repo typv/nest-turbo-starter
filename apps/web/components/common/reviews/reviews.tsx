@@ -16,6 +16,8 @@ import { useReviewsFilterStore } from '@/store/reviews-filter-store';
 import { useReviewsDisplayStore } from '@/store/reviews-display-store';
 import { ReviewFilter } from './review-filter';
 import { ReviewDisplayOptions } from './review-display-options';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 /** Hand-drawn empty-state sketch (paper plane over a folded sheet). */
 function EmptySketch() {
@@ -33,10 +35,10 @@ function EmptySketch() {
    );
 }
 
-const GROUP_LABELS: Record<ReviewStatus, string> = {
-   open: 'Open',
-   merged: 'Merged',
-   closed: 'Closed',
+const GROUP_LABELS: Record<ReviewStatus, MessageKey<'workspace'>> = {
+   open: 'open',
+   merged: 'merged',
+   closed: 'closed',
 };
 
 function ReviewRow({
@@ -123,6 +125,10 @@ export default function Reviews({
    selectedReviewId,
    section = 'overview',
 }: ReviewsProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: allReviews = [], isLoading, isError, error, refetch } = useReviews();
    const forYou = allReviews.filter((r) => r.list === 'for-you');
@@ -148,16 +154,18 @@ export default function Reviews({
 
    const groups = React.useMemo(() => {
       if (grouping === 'none') {
-         return [{ label: 'All reviews', items: source }];
+         return [{ label: t('allReviews'), items: source }];
       }
       return (['open', 'merged', 'closed'] as ReviewStatus[])
          .map((status) => ({
             label:
-               status === 'merged' && listTab === 'for-you' ? 'Completed' : GROUP_LABELS[status],
+               status === 'merged' && listTab === 'for-you'
+                  ? tCommon('completed')
+                  : t(GROUP_LABELS[status]),
             items: source.filter((review) => review.status === status),
          }))
          .filter((group) => group.items.length > 0);
-   }, [grouping, source, listTab]);
+   }, [grouping, t, source, listTab, tCommon]);
 
    return (
       <div className="w-full h-full flex overflow-hidden">
@@ -165,7 +173,7 @@ export default function Reviews({
             <div className="flex items-center justify-between px-4 py-1.5 h-10 border-b shrink-0">
                <div className="flex items-center gap-2">
                   <SidebarTrigger />
-                  <span className="text-sm font-medium">Reviews</span>
+                  <span className="text-sm font-medium">{t('reviews')}</span>
                </div>
                <div className="flex items-center gap-1 text-muted-foreground">
                   <ReviewFilter />
@@ -182,7 +190,7 @@ export default function Reviews({
                         : 'text-muted-foreground hover:bg-accent/50'
                   )}
                >
-                  For you
+                  {t('forYou')}
                </Link>
                <Link
                   href={`/${orgId}/reviews/created`}
@@ -193,12 +201,16 @@ export default function Reviews({
                         : 'text-muted-foreground hover:bg-accent/50'
                   )}
                >
-                  Created
+                  {t('createdReviews')}
                </Link>
             </div>
             <div className="flex-1 overflow-y-auto">
                {isError ? (
-                  <QueryErrorState subject="reviews" error={error} onRetry={() => refetch()} />
+                  <QueryErrorState
+                     subject={tCatalog('subject.reviews')}
+                     error={error}
+                     onRetry={() => refetch()}
+                  />
                ) : isLoading ? (
                   <div className="p-3 space-y-2">
                      {[1, 2, 3].map((i) => (
@@ -214,7 +226,7 @@ export default function Reviews({
                   </div>
                ) : source.length === 0 ? (
                   <div className="p-8 text-center text-xs text-muted-foreground">
-                     No reviews matching active filters
+                     {t('noReviewsMatchingActiveFilters')}
                   </div>
                ) : (
                   groups.map((group) => (
@@ -239,7 +251,7 @@ export default function Reviews({
             ) : (
                <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground">
                   <EmptySketch />
-                  <span className="text-sm">{source.length} reviews</span>
+                  <span className="text-sm">{t('countReviews', { count: source.length })}</span>
                </div>
             )}
          </div>

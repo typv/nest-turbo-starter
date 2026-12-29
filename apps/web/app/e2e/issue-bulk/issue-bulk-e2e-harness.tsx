@@ -15,15 +15,17 @@ import { useFilterStore } from '@/store/filter-store';
 import { useViewStore } from '@/store/view-store';
 import { issueKeys } from '@/hooks/queries/keys';
 import { useMemo } from 'react';
+import { useTranslations } from 'use-intl';
 
 const TEAM_ID = 'team-test';
 const WORKSPACE_ID = 'workspace-test';
 
 export function IssueBulkE2EHarness() {
+   const t = useTranslations('catalog');
    const { filters, setFilters } = useFilterStore();
    const { viewType } = useViewStore();
    const advancedFilters = serializeIssueFilters(filters);
-   const columnsConfig = useMemo(() => buildIssueFilterColumns(), []);
+   const columnsConfig = useMemo(() => buildIssueFilterColumns(t), [t]);
    const { columns, actions, strategy } = useDataTableFilters({
       strategy: 'server',
       data: [] as Issue[],

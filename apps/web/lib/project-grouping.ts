@@ -1,3 +1,4 @@
+import type { Translator } from '../i18n/types';
 import type { Project } from '@/mock-data/projects';
 
 /** Project list/board grouping keys; mirrors the groupings Linear's Projects display menu offers. */
@@ -25,27 +26,9 @@ export interface TeamRef {
    icon?: string;
 }
 
-const PRIORITY_GROUPS = [
-   { id: 'urgent', name: 'Urgent' },
-   { id: 'high', name: 'High' },
-   { id: 'medium', name: 'Medium' },
-   { id: 'low', name: 'Low' },
-   { id: 'no-priority', name: 'No priority' },
-];
-const STATUS_TYPE_GROUPS = [
-   { id: 'backlog', name: 'Backlog' },
-   { id: 'unstarted', name: 'Planned' },
-   { id: 'started', name: 'In progress' },
-   { id: 'completed', name: 'Completed' },
-   { id: 'canceled', name: 'Canceled' },
-];
-const HEALTH_GROUPS = [
-   { id: 'on-track', name: 'On track' },
-   { id: 'at-risk', name: 'At risk' },
-   { id: 'off-track', name: 'Off track' },
-   { id: 'no-update', name: 'No update' },
-];
-const STATUS_CATEGORY_ORDER = STATUS_TYPE_GROUPS.map((group) => group.id);
+const PRIORITIES = ['urgent', 'high', 'medium', 'low', 'no-priority'] as const;
+const STATUS_TYPES = ['backlog', 'unstarted', 'started', 'completed', 'canceled'] as const;
+const HEALTHS = ['on-track', 'at-risk', 'off-track', 'no-update'] as const;
 const NONE_ID = '__none__';
 
 interface KeyedValue {
@@ -62,10 +45,11 @@ interface KeyedValue {
 export function groupProjects(
    projects: Project[],
    grouping: ProjectGroupingKey,
+   t: Translator<'catalog'>,
    options: { teams?: TeamRef[]; teamId?: string; showEmpty?: boolean } = {}
 ): ProjectGroupBucket[] {
    const { teams = [], teamId, showEmpty = false } = options;
-   if (grouping === 'none') return [{ id: 'all', name: 'All projects', projects }];
+   if (grouping === 'none') return [{ id: 'all', name: t('group.allProjects'), projects }];
 
    if (grouping === 'team') {
       const scoped = teamId ? teams.filter((team) => team.id === teamId) : teams;
@@ -85,20 +69,23 @@ export function groupProjects(
    }
 
    if (grouping === 'priority') {
-      return fromCatalog(PRIORITY_GROUPS, projects, (p) => p.priority.id, showEmpty);
+      const catalog = PRIORITIES.map((id) => ({ id, name: t(`priority.${id}`) }));
+      return fromCatalog(catalog, projects, (p) => p.priority.id, showEmpty);
    }
    if (grouping === 'status-type') {
-      return fromCatalog(STATUS_TYPE_GROUPS, projects, (p) => p.status.category, showEmpty);
+      const catalog = STATUS_TYPES.map((id) => ({ id, name: t(`projectStatusType.${id}`) }));
+      return fromCatalog(catalog, projects, (p) => p.status.category, showEmpty);
    }
    if (grouping === 'health') {
-      return fromCatalog(HEALTH_GROUPS, projects, (p) => p.health.id, showEmpty);
+      const catalog = HEALTHS.map((id) => ({ id, name: t(`health.${id}`) }));
+      return fromCatalog(catalog, projects, (p) => p.health.id, showEmpty);
    }
    if (grouping === 'status') {
       const statuses = new Map<string, Project['status']>();
       for (const project of projects) statuses.set(project.status.id, project.status);
       const ordered = [...statuses.values()].sort(
          (a, b) =>
-            rank(STATUS_CATEGORY_ORDER, a.category) - rank(STATUS_CATEGORY_ORDER, b.category) ||
+            rank(STATUS_TYPES, a.category) - rank(STATUS_TYPES, b.category) ||
             (a.position ?? 0) - (b.position ?? 0) ||
             a.name.localeCompare(b.name)
       );
@@ -116,11 +103,15 @@ export function groupProjects(
            ? (project) => project.members ?? []
            : (project) => project.labels;
    const emptyName =
-      grouping === 'lead' ? 'No lead' : grouping === 'member' ? 'No members' : 'No label';
+      grouping === 'lead'
+         ? t('group.noLead')
+         : grouping === 'member'
+           ? t('group.noMembers')
+           : t('group.noLabel');
    return fromValues(projects, valuesOf, emptyName);
 }
 
-function rank(order: string[], value: string) {
+function rank(order: readonly string[], value: string) {
    const index = order.indexOf(value);
    return index < 0 ? order.length : index;
 }

@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
 import { runBulkIssueUpdate } from '@/lib/issue-bulk-update';
+import { useTranslations } from 'use-intl';
 
 export function useIssues(params?: IssueFilterParams) {
    const { orgId } = useParams<{ orgId?: string }>();
@@ -38,6 +39,8 @@ export function useArchivedIssues(teamId?: string) {
 }
 
 export function useIssueFacets(params?: IssueFacetParams) {
+   const t = useTranslations('shared');
+
    const { orgId } = useParams<{ orgId?: string }>();
    const { data: workspaces = [], isFetched: workspacesFetched } = useWorkspaces();
    const workspaceId =
@@ -55,9 +58,9 @@ export function useIssueFacets(params?: IssueFacetParams) {
 
    useEffect(() => {
       if (query.error) {
-         toast.error(`Could not load issue filter counts: ${query.error.message}`);
+         toast.error(t('couldNotLoadIssueFilter', { message: query.error.message }));
       }
-   }, [query.error]);
+   }, [query.error, t]);
 
    return query;
 }
@@ -91,6 +94,8 @@ export function useIssueDetail(identifier: string, enabled = true) {
 }
 
 export function useCreateIssue() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -99,15 +104,19 @@ export function useCreateIssue() {
          queryClient.invalidateQueries({ queryKey: issueKeys.all });
          queryClient.invalidateQueries({ queryKey: ['issues'] });
          queryClient.invalidateQueries({ queryKey: projectKeys.all });
-         toast.success(`Created issue ${newIssue.identifier || newIssue.title}`);
+         toast.success(
+            t('createdIssueIdentifier', { identifier: newIssue.identifier || newIssue.title })
+         );
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create issue');
+         toast.error(error.message || t('failedToCreateIssue'));
       },
    });
 }
 
 export function useUpdateIssue() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -120,7 +129,7 @@ export function useUpdateIssue() {
          queryClient.invalidateQueries({ queryKey: projectKeys.all });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update issue');
+         toast.error(error.message || t('failedToUpdateIssue'));
       },
    });
 }
@@ -152,6 +161,8 @@ export function useBulkUpdateIssues() {
 }
 
 export function useDeleteIssue() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -160,15 +171,17 @@ export function useDeleteIssue() {
          queryClient.invalidateQueries({ queryKey: issueKeys.lists() });
          queryClient.invalidateQueries({ queryKey: projectKeys.all });
          queryClient.removeQueries({ queryKey: issueKeys.detail(identifier) });
-         toast.success(`Deleted issue ${identifier}`);
+         toast.success(t('deletedIssueIdentifier', { identifier }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete issue');
+         toast.error(error.message || t('failedToDeleteIssue'));
       },
    });
 }
 
 export function useRestoreIssue() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -177,15 +190,17 @@ export function useRestoreIssue() {
          queryClient.invalidateQueries({ queryKey: issueKeys.all });
          queryClient.invalidateQueries({ queryKey: issueKeys.detail(restored.identifier) });
          queryClient.invalidateQueries({ queryKey: projectKeys.all });
-         toast.success(`Restored issue ${restored.identifier}`);
+         toast.success(t('restoredIssueIdentifier', { identifier: restored.identifier }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to restore issue');
+         toast.error(error.message || t('failedToRestoreIssue'));
       },
    });
 }
 
 export function useToggleIssueSubscription() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -194,15 +209,17 @@ export function useToggleIssueSubscription() {
       onSuccess: (result) => {
          queryClient.invalidateQueries({ queryKey: issueKeys.lists() });
          queryClient.invalidateQueries({ queryKey: issueKeys.detail(result.identifier) });
-         toast.success(result.subscribed ? 'Subscribed to issue' : 'Unsubscribed from issue');
+         toast.success(result.subscribed ? t('subscribedToIssue') : t('unsubscribedFromIssue'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Could not update issue subscription');
+         toast.error(error.message || t('couldNotUpdateIssueSubscription'));
       },
    });
 }
 
 export function useAddIssueComment() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -230,7 +247,7 @@ export function useAddIssueComment() {
          queryClient.invalidateQueries({ queryKey: issueKeys.activity(identifier) });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to post comment');
+         toast.error(error.message || t('failedToPostComment'));
       },
    });
 }
@@ -260,6 +277,8 @@ export function useAddIssueReaction() {
 }
 
 export function useAddIssueRelation() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -275,15 +294,17 @@ export function useAddIssueRelation() {
       onSuccess: (updatedDetail, { identifier }) => {
          queryClient.setQueryData(issueKeys.activity(identifier), updatedDetail);
          queryClient.invalidateQueries({ queryKey: issueKeys.activity(identifier) });
-         toast.success('Relation added');
+         toast.success(t('relationAdded'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to add relation');
+         toast.error(error.message || t('failedToAddRelation'));
       },
    });
 }
 
 export function useDeleteIssueRelation() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -292,10 +313,10 @@ export function useDeleteIssueRelation() {
       onSuccess: (updatedDetail, { identifier }) => {
          queryClient.setQueryData(issueKeys.activity(identifier), updatedDetail);
          queryClient.invalidateQueries({ queryKey: issueKeys.activity(identifier) });
-         toast.success('Relation removed');
+         toast.success(t('relationRemoved'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to remove relation');
+         toast.error(error.message || t('failedToRemoveRelation'));
       },
    });
 }

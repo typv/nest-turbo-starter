@@ -11,7 +11,7 @@ import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useCycles } from '@/hooks/queries/use-cycles-query';
 import { PanelFilterTarget, usePanelFilter } from '@/components/common/issues/use-panel-filter';
 import { cn } from '@/lib/utils';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ProjectProgressChart } from './project-progress-chart';
@@ -34,6 +34,8 @@ import {
    DropdownMenuLabel,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectPropertiesPanelProps {
    project: Project;
@@ -42,8 +44,6 @@ interface ProjectPropertiesPanelProps {
 }
 
 const isCompleted = (issue: Issue) => issue.status.category === 'completed';
-
-const formatDay = (iso?: string) => (iso ? format(parseISO(iso), 'MMM do') : '—');
 
 interface BreakdownRow {
    key: string;
@@ -82,8 +82,13 @@ function BreakdownList({
    rows: BreakdownRow[];
    panelFilter: ReturnType<typeof usePanelFilter>;
 }) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    if (rows.length === 0) {
-      return <p className="text-xs text-muted-foreground px-1 py-3">Nothing to show yet.</p>;
+      return (
+         <p className="text-xs text-muted-foreground px-1 py-3">{tCommon('nothingToShowYet')}</p>
+      );
    }
    return (
       <div className="flex flex-col">
@@ -107,7 +112,10 @@ function BreakdownList({
                   <div className="flex items-center gap-2 shrink-0 text-sm text-muted-foreground">
                      <CapacityRing value={row.completedPercent} color="#6771c5" />
                      <span className="whitespace-nowrap">
-                        {row.completedPercent}% of {row.total}
+                        {t('completedPercentOfTotal', {
+                           completedPercent: row.completedPercent,
+                           total: row.total,
+                        })}
                      </span>
                   </div>
                </button>
@@ -131,6 +139,10 @@ function PropertyRow({ label, children }: { label: string; children: React.React
  * progress breakdowns and a compact activity feed.
  */
 export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPropertiesPanelProps) {
+   const { formatDay } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const panelFilter = usePanelFilter();
    const completed = issues.filter(isCompleted).length;
@@ -209,12 +221,12 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                     }
                   : {
                        key: 'no-assignee',
-                       label: 'No assignee',
+                       label: tCommon('noAssignee'),
                        leading: null,
                        target: { columnId: 'assignee', value: 'unassigned' },
                     }
          ),
-      [issues]
+      [issues, tCommon]
    );
 
    const labelRows = useMemo(
@@ -224,7 +236,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
             (issue) => issue.labels[0]?.id,
             (key, sample) => ({
                key: String(key),
-               label: sample.labels[0]?.name ?? 'Unlabeled',
+               label: sample.labels[0]?.name ?? t('unlabeled'),
                leading: (
                   <span
                      className="size-2.5 rounded-full shrink-0"
@@ -234,7 +246,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                target: { columnId: 'labels', value: String(key) },
             })
          ),
-      [issues]
+      [issues, t]
    );
 
    const cycleRows = useMemo(
@@ -244,44 +256,45 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
             (issue) => (issue.cycleId === '' ? undefined : issue.cycleId),
             (key) => ({
                key: String(key),
-               label: cycles.find((cycle) => cycle.id === String(key))?.name ?? `Cycle ${key}`,
+               label:
+                  cycles.find((cycle) => cycle.id === String(key))?.name ?? t('cycleKey', { key }),
                leading: null,
                target: { columnId: 'cycle', value: String(key) },
             })
          ),
-      [issues, cycles]
+      [issues, cycles, t]
    );
 
    return (
       <div className="flex flex-col h-full w-full overflow-y-auto">
          {/* Properties */}
          <div className="px-5 pt-4 pb-4 border-b">
-            <h3 className="text-sm font-medium mb-2.5">Properties</h3>
+            <h3 className="text-sm font-medium mb-2.5">{tCommon('properties')}</h3>
             <div className="flex flex-col gap-1">
-               <PropertyRow label="Status">
+               <PropertyRow label={tCommon('status')}>
                   <StatusSelector status={project.status} onStatusChange={handleStatusChange} />
                </PropertyRow>
-               <PropertyRow label="Priority">
+               <PropertyRow label={tCommon('priority')}>
                   <PrioritySelector
                      priority={project.priority}
                      onPriorityChange={handlePriorityChange}
                      showLabel
                   />
                </PropertyRow>
-               <PropertyRow label="Lead">
+               <PropertyRow label={tCommon('lead')}>
                   <LeadSelector
                      lead={project.lead}
                      onLeadChange={handleLeadChange}
                      readOnly={!project.canManageMembers}
                   />
                </PropertyRow>
-               <PropertyRow label="Members">
+               <PropertyRow label={tCommon('members')}>
                   <ProjectMembersPicker
                      projectId={project.id}
                      canManage={project.canManageMembers}
                   />
                </PropertyRow>
-               <PropertyRow label="Dates">
+               <PropertyRow label={tCommon('dates')}>
                   <span className="inline-flex items-center gap-1">
                      <Calendar className="size-3.5 text-muted-foreground" />
                      {formatDay(project.startDate)}
@@ -292,7 +305,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                      onDateChange={handleTargetDateChange}
                   />
                </PropertyRow>
-               <PropertyRow label="Teams">
+               <PropertyRow label={tCommon('teams')}>
                   <DropdownMenu>
                      <DropdownMenuTrigger asChild>
                         <button
@@ -320,7 +333,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                         </button>
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="w-64">
-                        <DropdownMenuLabel>Select project teams</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('selectProjectTeams')}</DropdownMenuLabel>
                         {teams.map((candidate) => (
                            <DropdownMenuCheckboxItem
                               key={candidate.id}
@@ -339,26 +352,26 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                      </DropdownMenuContent>
                   </DropdownMenu>
                </PropertyRow>
-               <PropertyRow label="Slack">
+               <PropertyRow label={t('slack')}>
                   <span
                      className="flex items-center gap-1.5 text-muted-foreground"
-                     title="Slack integration is not configured"
+                     title={t('slackIntegrationIsNotConfigured')}
                   >
                      <Slack className="size-3.5" />
-                     Unavailable
+                     {tCommon('unavailable')}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Initiatives">
+               <PropertyRow label={tCommon('initiatives')}>
                   {project.initiative ? (
                      <span className="truncate max-w-44">{project.initiative}</span>
                   ) : (
                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                         <Compass className="size-3.5" />
-                        No initiative
+                        {tCommon('noInitiative')}
                      </span>
                   )}
                </PropertyRow>
-               <PropertyRow label="Labels">
+               <PropertyRow label={tCommon('labels')}>
                   <div className="flex items-center gap-1.5">
                      {project.labels.map((label) => (
                         <span
@@ -373,7 +386,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                         </span>
                      ))}
                      {project.labels.length === 0 && (
-                        <span className="text-xs text-muted-foreground">Add label</span>
+                        <span className="text-xs text-muted-foreground">{t('addLabel')}</span>
                      )}
                      <LabelSelector
                         selectedLabels={project.labels}
@@ -392,7 +405,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
          {/* Milestones */}
          <div className="px-5 py-4 border-b">
             <div className="flex items-center justify-between mb-2">
-               <h3 className="text-sm font-medium">Milestones</h3>
+               <h3 className="text-sm font-medium">{tCommon('milestones')}</h3>
                <AddMilestonePopover projectId={project.id} />
             </div>
             <ProjectMilestonesList
@@ -405,26 +418,26 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
 
          {/* Progress */}
          <div className="px-5 py-4 border-b">
-            <h3 className="text-sm font-medium mb-3">Progress</h3>
+            <h3 className="text-sm font-medium mb-3">{tCommon('progress')}</h3>
             <div className="grid grid-cols-3 gap-2 mb-2">
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#8f9299]" />
-                     Scope
+                     {tCommon('scope')}
                   </div>
                   <span className="text-sm font-medium">{issues.length}</span>
                </div>
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#facc15]" />
-                     Started
+                     {tCommon('started')}
                   </div>
                   <span className="text-sm font-medium">{started}</span>
                </div>
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#6771c5]" />
-                     Completed
+                     {tCommon('completed')}
                   </div>
                   <span className="text-sm font-medium">{completed}</span>
                </div>
@@ -441,13 +454,13 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
             <Tabs defaultValue="assignees">
                <TabsList className="h-8 bg-transparent gap-1 p-0">
                   <TabsTrigger value="assignees" className="text-xs px-2.5 rounded-full">
-                     Assignees
+                     {t('assignees')}
                   </TabsTrigger>
                   <TabsTrigger value="labels" className="text-xs px-2.5 rounded-full">
-                     Labels
+                     {tCommon('labels')}
                   </TabsTrigger>
                   <TabsTrigger value="cycles" className="text-xs px-2.5 rounded-full">
-                     Cycles
+                     {tCommon('cycles')}
                   </TabsTrigger>
                </TabsList>
                <TabsContent value="assignees">
@@ -465,12 +478,12 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
          {/* Activity */}
          <div className="px-5 py-4">
             <div className="flex items-center justify-between mb-2">
-               <h3 className="text-sm font-medium">Activity</h3>
+               <h3 className="text-sm font-medium">{tCommon('activity')}</h3>
                <Link
                   href={`/${orgId}/project/${project.id}/activity`}
                   className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                >
-                  See all
+                  {t('seeAll')}
                </Link>
             </div>
             <div className="flex flex-col gap-3">
@@ -489,7 +502,7 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                      )}
                      <p className="text-muted-foreground leading-relaxed">
                         <span className="text-foreground">
-                           {event.user?.name ?? 'Unknown member'}
+                           {event.user?.name ?? tCommon('unknownMember')}
                         </span>{' '}
                         {event.text} · {formatDay(event.date)}
                      </p>

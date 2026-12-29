@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { SLASH_COMMAND_ITEMS, SlashCommandState } from './slash-command';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 interface SlashCommandMenuProps {
    state: SlashCommandState;
@@ -11,6 +12,8 @@ interface SlashCommandMenuProps {
 }
 
 export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandMenuProps) {
+   const t = useTranslations('issues');
+
    const [selectedIndex, setSelectedIndex] = React.useState(0);
    const menuRef = React.useRef<HTMLDivElement>(null);
    const [coords, setCoords] = React.useState<{ top: number; left: number } | null>(null);
@@ -21,12 +24,12 @@ export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandM
       const q = query.toLowerCase().trim();
       if (!q) return SLASH_COMMAND_ITEMS;
       return SLASH_COMMAND_ITEMS.filter((item) => {
-         if (item.title.toLowerCase().includes(q)) return true;
-         if (item.description.toLowerCase().includes(q)) return true;
+         if (t(item.titleKey).toLowerCase().includes(q)) return true;
+         if (t(item.descriptionKey).toLowerCase().includes(q)) return true;
          if (item.searchTerms?.some((term) => term.toLowerCase().includes(q))) return true;
          return false;
       });
-   }, [query]);
+   }, [query, t]);
 
    // Reset selected index when query changes
    React.useEffect(() => {
@@ -151,7 +154,7 @@ export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandM
          }}
       >
          <div className="px-2 py-1 text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
-            Basic Blocks
+            {t('basicBlocks')}
          </div>
          <div className="space-y-0.5">
             {filteredItems.map((item, index) => {
@@ -159,7 +162,7 @@ export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandM
                const isSelected = index === selectedIndex;
                return (
                   <button
-                     key={item.title}
+                     key={item.titleKey}
                      type="button"
                      data-index={index}
                      onClick={() => selectItem(index)}
@@ -175,9 +178,9 @@ export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandM
                         <Icon className="size-3.5" />
                      </div>
                      <div className="min-w-0 flex-1">
-                        <div className="font-medium truncate">{item.title}</div>
+                        <div className="font-medium truncate">{t(item.titleKey)}</div>
                         <div className="text-[11px] text-muted-foreground truncate">
-                           {item.description}
+                           {t(item.descriptionKey)}
                         </div>
                      </div>
                   </button>

@@ -3,6 +3,7 @@
 import { CheckCircle2, Loader2, RotateCw, TriangleAlert, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { UploadTask } from '@/lib/upload-queue';
+import { useTranslations } from 'use-intl';
 
 interface UploadQueuePanelProps {
    tasks: UploadTask[];
@@ -11,6 +12,8 @@ interface UploadQueuePanelProps {
 }
 
 export function UploadQueuePanel({ tasks, onRetry, onClear }: UploadQueuePanelProps) {
+   const t = useTranslations('workspace');
+
    if (tasks.length === 0) return null;
    const busy = tasks.filter(
       (task) => task.status === 'waiting' || task.status === 'uploading'
@@ -18,16 +21,16 @@ export function UploadQueuePanel({ tasks, onRetry, onClear }: UploadQueuePanelPr
 
    return (
       <section
-         aria-label="Uploads"
+         aria-label={t('uploads')}
          className="fixed bottom-4 right-4 z-40 w-[min(360px,calc(100vw-2rem))] rounded-lg border bg-popover shadow-lg"
       >
          <header className="flex items-center justify-between border-b px-3 py-2">
             <span role="status" className="text-sm font-medium">
-               {busy > 0 ? `Uploading ${busy} file${busy > 1 ? 's' : ''}` : 'Uploads finished'}
+               {busy > 0 ? t('uploadingBusyFiles', { busy }) : t('uploadsFinished')}
             </span>
             <Button variant="ghost" size="icon" className="size-6" onClick={onClear}>
                <X className="size-3.5" />
-               <span className="sr-only">Clear finished uploads</span>
+               <span className="sr-only">{t('clearFinishedUploads')}</span>
             </Button>
          </header>
          <ul className="max-h-60 overflow-y-auto">
@@ -52,7 +55,7 @@ export function UploadQueuePanel({ tasks, onRetry, onClear }: UploadQueuePanelPr
                         onClick={() => onRetry(task.id)}
                      >
                         <RotateCw className="size-3.5" />
-                        <span className="sr-only">Retry {task.file.name}</span>
+                        <span className="sr-only">{t('retryName', { name: task.file.name })}</span>
                      </Button>
                   )}
                </li>

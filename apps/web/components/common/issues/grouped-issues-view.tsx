@@ -35,6 +35,8 @@ import { IssueBulkToolbar } from './issue-bulk-toolbar';
 import { toast } from 'sonner';
 import { getBulkIssueStatusOptions } from '@/lib/issue-bulk-status';
 import { getBulkIssueAssigneeOptions } from '@/lib/issue-bulk-assignee';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface GroupedIssuesViewProps {
    /** Issues to display (after the filter bar has been applied). */
@@ -72,22 +74,25 @@ const groupByKey = (issues: Issue[], keyOf: (issue: Issue) => string): Map<strin
 const EMPTY_CYCLES: Cycle[] = [];
 
 function HiddenByFiltersFooter({ hiddenCount }: { hiddenCount: number }) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { clearFilters } = useFilterStore();
 
    return (
       <div className="flex items-center justify-center gap-3 py-4 text-xs text-muted-foreground">
          <span>
-            <span className="font-medium text-foreground">
-               {hiddenCount} {hiddenCount === 1 ? 'issue' : 'issues'}
-            </span>{' '}
-            hidden by filters
+            {t.rich('hiddenCountIssuesHiddenBy', {
+               span: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+               hiddenCount,
+            })}
          </span>
          <button
             type="button"
             onClick={clearFilters}
             className="flex items-center gap-1 hover:text-foreground transition-colors"
          >
-            Clear filters
+            {tCommon('clearFilters')}
             <X className="size-3" />
          </button>
       </div>
@@ -96,6 +101,8 @@ function HiddenByFiltersFooter({ hiddenCount }: { hiddenCount: number }) {
 
 /** Board-only list of columns fully emptied by the active filters ("0 / n"). */
 function HiddenColumns({ entries }: { entries: GroupEntry[] }) {
+   const t = useTranslations('issues');
+
    const [open, setOpen] = useState(true);
 
    return (
@@ -106,7 +113,7 @@ function HiddenColumns({ entries }: { entries: GroupEntry[] }) {
             className="flex items-center gap-1.5 px-2 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
          >
             <ChevronDown className={cn('size-3.5 transition-transform', !open && '-rotate-90')} />
-            Hidden columns
+            {t('hiddenColumns')}
          </button>
          {open && (
             <div className="flex flex-col gap-1.5 mt-1">
@@ -151,6 +158,11 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
    projectId,
    projectMilestones,
 }) => {
+   const tCatalog = useTranslations('catalog');
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { grouping, ordering, sortDirection, completedIssues, showEmptyGroups, showEmptyColumns } =
       useDisplaySettingsStore();
    const { filters } = useFilterStore();
@@ -198,7 +210,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                      return {
                         group: {
                            id: key,
-                           name: assignee?.name ?? 'No assignee',
+                           name: assignee?.name ?? t('noAssignee'),
                            color: '#8f9299',
                            icon: assignee ? (
                               <Avatar className="size-4">
@@ -220,7 +232,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                return priorities.map((priority) => ({
                   group: {
                      id: priority.id,
-                     name: priority.name,
+                     name: priorityLabel(priority),
                      color: '#8f9299',
                      icon: <priority.icon className="size-4 text-muted-foreground" />,
                      groupBy: 'priority',
@@ -241,7 +253,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                      return {
                         group: {
                            id: key,
-                           name: project?.name ?? 'No project',
+                           name: project?.name ?? tCommon('noProject'),
                            color: '#8f9299',
                            icon: project ? (
                               renderProjectIcon(project.icon, 'size-4 text-muted-foreground')
@@ -269,7 +281,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                   })),
                   {
                      id: 'no-milestone',
-                     name: 'No milestone',
+                     name: tCommon('noMilestone'),
                      value: null,
                      color: '#8f9299',
                   },
@@ -303,45 +315,49 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                });
             }
             case 'cycle': {
-               return bucketIssuesByCycle(scopeIssues, visibleIssues, cycles).map((bucket) => ({
-                  group: {
-                     id: bucket.id,
-                     name: bucket.name,
-                     color: bucket.color,
-                     icon: (
-                        <RefreshCw className="size-4 text-muted-foreground" aria-hidden="true" />
-                     ),
-                  },
-                  issues: bucket.issues,
-                  total: bucket.total,
-               }));
+               return bucketIssuesByCycle(scopeIssues, visibleIssues, cycles, tCatalog).map(
+                  (bucket) => ({
+                     group: {
+                        id: bucket.id,
+                        name: bucket.name,
+                        color: bucket.color,
+                        icon: (
+                           <RefreshCw className="size-4 text-muted-foreground" aria-hidden="true" />
+                        ),
+                     },
+                     issues: bucket.issues,
+                     total: bucket.total,
+                  })
+               );
             }
             case 'label':
             case 'status-type':
             case 'parent': {
-               return bucketIssues(scopeIssues, visibleIssues, grouping).map((bucket) => ({
-                  group: {
-                     id: bucket.id,
-                     name: bucket.name,
-                     color: bucket.color,
-                     icon: (
-                        <span
-                           className="size-2.5 rounded-full"
-                           style={{ backgroundColor: bucket.color }}
-                           aria-hidden="true"
-                        />
-                     ),
-                  },
-                  issues: bucket.issues,
-                  total: bucket.total,
-               }));
+               return bucketIssues(scopeIssues, visibleIssues, grouping, tCatalog).map(
+                  (bucket) => ({
+                     group: {
+                        id: bucket.id,
+                        name: bucket.name,
+                        color: bucket.color,
+                        icon: (
+                           <span
+                              className="size-2.5 rounded-full"
+                              style={{ backgroundColor: bucket.color }}
+                              aria-hidden="true"
+                           />
+                        ),
+                     },
+                     issues: bucket.issues,
+                     total: bucket.total,
+                  })
+               );
             }
             case 'none': {
                return [
                   {
                      group: {
                         id: 'all',
-                        name: 'All issues',
+                        name: t('allIssues'),
                         color: '#8f9299',
                         icon: <Box className="size-4 text-muted-foreground" />,
                      },
@@ -363,14 +379,18 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
    }, [
       issues,
       totalIssues,
+      completedIssues,
       statuses,
       grouping,
-      ordering,
-      sortDirection,
-      completedIssues,
+      t,
+      priorityLabel,
+      tCommon,
       projectId,
       projectMilestones,
       cycles,
+      tCatalog,
+      ordering,
+      sortDirection,
    ]);
 
    const hiddenCount = Math.max(0, totalIssues.length - issues.length);
@@ -562,19 +582,28 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
             dispatchSelection({ type: 'retain-visible', issueIds: result.failedIdentifiers });
             if (result.failedIdentifiers.length > 0) {
                toast.error(
-                  `Updated ${result.succeeded.length} issues. ${result.failedIdentifiers.length} could not be updated and remain selected.`
+                  t('updatedCountIssuesCount2Could', {
+                     count: result.succeeded.length,
+                     count2: result.failedIdentifiers.length,
+                  })
                );
             } else {
                dispatchSelection({ type: 'clear' });
                const updatedField =
-                  'statusId' in data ? 'Status' : 'assigneeId' in data ? 'Assignee' : 'Priority';
-               toast.success(`${updatedField} updated for ${result.succeeded.length} issues`);
+                  'statusId' in data
+                     ? tCommon('status')
+                     : 'assigneeId' in data
+                       ? tCommon('assignee')
+                       : tCommon('priority');
+               toast.success(
+                  t('updatedFieldUpdatedForCount', { updatedField, count: result.succeeded.length })
+               );
             }
          } catch {
-            toast.error('Could not update the selected issues. They remain selected.');
+            toast.error(t('couldNotUpdateTheSelected'));
          }
       },
-      [bulkUpdate, visibleSelectedIssueIds]
+      [bulkUpdate, t, tCommon, visibleSelectedIssueIds]
    );
    const handleBulkPriorityChange = useCallback(
       (priorityId: string) => void handleBulkUpdate({ priorityId }),
@@ -653,7 +682,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
          <div
             ref={issueViewRef}
             role="region"
-            aria-label="Issues board"
+            aria-label={t('issuesBoard')}
             aria-keyshortcuts="ArrowUp ArrowDown J K X Shift+ArrowUp Shift+ArrowDown Control+A Meta+A Escape"
             tabIndex={0}
             className="relative h-full min-h-0 outline-none"
@@ -687,9 +716,10 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                         {boardGroups.length === 0 && hiddenGroups.length === 0 && (
                            <div className="flex items-center justify-center w-full min-h-[320px]">
                               <EmptyIssuesState
-                                 title={emptyStateTitle}
-                                 subtitle={emptyStateSubtitle}
-                                 description={emptyStateDescription}
+                                 title={emptyStateTitle ?? t('addIssuesToTheProject')}
+                                 subtitle={emptyStateSubtitle ?? t('startBuildingYourProjectBy')}
+                                 description={emptyStateDescription ?? t('youCanAlsoAddTeams')}
+                                 actionLabel={t('createNewIssue')}
                                  contextOptions={contextOptions}
                                  hasActiveFilters={hasActiveFilters}
                               />
@@ -728,7 +758,7 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
       <div
          ref={issueViewRef}
          role="region"
-         aria-label="Issues list"
+         aria-label={t('issuesList')}
          aria-keyshortcuts="ArrowUp ArrowDown J K X Shift+ArrowUp Shift+ArrowDown Control+A Meta+A Escape"
          tabIndex={0}
          className="relative h-full min-h-0 outline-none"
@@ -745,9 +775,10 @@ export const GroupedIssuesView: FC<GroupedIssuesViewProps> = ({
                {listGroups.length === 0 && (
                   <div className="flex items-center justify-center w-full min-h-[320px]">
                      <EmptyIssuesState
-                        title={emptyStateTitle}
-                        subtitle={emptyStateSubtitle}
-                        description={emptyStateDescription}
+                        title={emptyStateTitle ?? t('addIssuesToTheProject')}
+                        subtitle={emptyStateSubtitle ?? t('startBuildingYourProjectBy')}
+                        description={emptyStateDescription ?? t('youCanAlsoAddTeams')}
+                        actionLabel={t('createNewIssue')}
                         contextOptions={contextOptions}
                         hasActiveFilters={hasActiveFilters}
                      />

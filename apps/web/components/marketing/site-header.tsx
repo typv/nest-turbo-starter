@@ -9,10 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetClose } from '@/components/ui/sheet';
 import { BrandLogo } from '@/components/marketing/brand-logo';
 import { ROUTES } from '@/constants/routes';
+import { useTranslations } from 'use-intl';
+import { LanguageSelect } from '@/components/layout/language-select';
 
-const navLinks = [{ label: 'Features', href: '#features' }];
+const navLinks = [{ labelKey: 'features', href: '#features' }] as const;
 
 export function SiteHeader() {
+   const t = useTranslations('marketing');
+
    const [mobileOpen, setMobileOpen] = React.useState(false);
 
    return (
@@ -32,17 +36,18 @@ export function SiteHeader() {
                      href={link.href}
                      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                   >
-                     {link.label}
+                     {t(link.labelKey)}
                   </Link>
                ))}
             </nav>
 
             <div className="hidden items-center gap-2 md:flex">
+               <LanguageSelect />
                <Button variant="ghost" size="sm" asChild>
-                  <Link href={ROUTES.AUTH.LOGIN}>Log in</Link>
+                  <Link href={ROUTES.AUTH.LOGIN}>{t('logIn')}</Link>
                </Button>
                <Button size="sm" asChild>
-                  <Link href={ROUTES.AUTH.SIGNUP}>Get started</Link>
+                  <Link href={ROUTES.AUTH.SIGNUP}>{t('getStarted')}</Link>
                </Button>
             </div>
 
@@ -52,7 +57,7 @@ export function SiteHeader() {
                   size="icon"
                   className="md:hidden"
                   onClick={() => setMobileOpen(true)}
-                  aria-label="Open menu"
+                  aria-label={t('openMenu')}
                >
                   <Menu className="size-5" />
                </Button>
@@ -69,20 +74,21 @@ export function SiteHeader() {
                               href={link.href}
                               className="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
                            >
-                              {link.label}
+                              {t(link.labelKey)}
                            </Link>
                         </SheetClose>
                      ))}
                   </nav>
                   <div className="mt-auto flex flex-col gap-2 p-4">
+                     <LanguageSelect className="w-full" />
                      <SheetClose asChild>
                         <Button variant="outline" asChild>
-                           <Link href={ROUTES.AUTH.LOGIN}>Log in</Link>
+                           <Link href={ROUTES.AUTH.LOGIN}>{t('logIn')}</Link>
                         </Button>
                      </SheetClose>
                      <SheetClose asChild>
                         <Button asChild>
-                           <Link href={ROUTES.AUTH.SIGNUP}>Get started</Link>
+                           <Link href={ROUTES.AUTH.SIGNUP}>{t('getStarted')}</Link>
                         </Button>
                      </SheetClose>
                   </div>

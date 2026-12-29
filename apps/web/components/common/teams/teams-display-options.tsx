@@ -16,22 +16,28 @@ import {
    useTeamsDisplayStore,
 } from '@/store/teams-display-store';
 import { ArrowUpNarrowWide, SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const ORDERINGS: { value: TeamsOrdering; label: string }[] = [
-   { value: 'name', label: 'Name' },
-   { value: 'members', label: 'Members' },
-   { value: 'projects', label: 'Projects' },
+const ORDERINGS: { value: TeamsOrdering; labelKey: MessageKey<'workspace'> }[] = [
+   { value: 'name', labelKey: 'name2' },
+   { value: 'members', labelKey: 'members' },
+   { value: 'projects', labelKey: 'projects' },
 ];
 
 /** Linear-style Display popover for the Teams page. */
 export function TeamsDisplayOptions() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { ordering, displayProperties, setOrdering, toggleDisplayProperty } =
       useTeamsDisplayStore();
 
    return (
       <Popover>
          <PopoverTrigger asChild>
-            <Button size="xs" variant="ghost" aria-label="Display options">
+            <Button size="xs" variant="ghost" aria-label={t('displayOptions')}>
                <SlidersHorizontal className="size-4" />
             </Button>
          </PopoverTrigger>
@@ -39,7 +45,7 @@ export function TeamsDisplayOptions() {
             <div className="flex items-center justify-between gap-3">
                <span className="flex items-center gap-2 text-sm">
                   <ArrowUpNarrowWide className="size-4 text-muted-foreground" />
-                  Ordering
+                  {tCommon('ordering')}
                </span>
                <Select
                   value={ordering}
@@ -51,7 +57,7 @@ export function TeamsDisplayOptions() {
                   <SelectContent>
                      {ORDERINGS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
-                           {option.label}
+                           {t(option.labelKey)}
                         </SelectItem>
                      ))}
                   </SelectContent>
@@ -59,15 +65,15 @@ export function TeamsDisplayOptions() {
             </div>
 
             <div className="flex flex-col gap-2">
-               <span className="text-sm text-muted-foreground">Display properties</span>
+               <span className="text-sm text-muted-foreground">{tCommon('displayProperties')}</span>
                <div className="flex flex-wrap gap-1.5">
                   {TEAM_DISPLAY_PROPERTIES.map((property) => {
-                     const enabled = displayProperties[property.key];
+                     const enabled = displayProperties[property];
                      return (
                         <button
-                           key={property.key}
+                           key={property}
                            type="button"
-                           onClick={() => toggleDisplayProperty(property.key)}
+                           onClick={() => toggleDisplayProperty(property)}
                            className={cn(
                               'px-2.5 h-7 rounded-full border text-xs transition-colors',
                               enabled
@@ -75,7 +81,7 @@ export function TeamsDisplayOptions() {
                                  : 'border-border/60 text-muted-foreground hover:text-foreground'
                            )}
                         >
-                           {property.label}
+                           {tCatalog(`teamProperty.${property}`)}
                         </button>
                      );
                   })}

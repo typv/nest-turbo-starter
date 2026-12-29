@@ -9,6 +9,8 @@ import type { Status } from '@/lib/workflow-status';
 import type { Member } from '@/services/members.service';
 import { ChevronDown, LoaderCircle, RotateCw, UserRound, X } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface IssueBulkToolbarProps {
    selectedCount: number;
@@ -37,6 +39,10 @@ export function IssueBulkToolbar({
    onStatusChange,
    onClear,
 }: IssueBulkToolbarProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [priorityMenuOpen, setPriorityMenuOpen] = useState(false);
    const [assigneeMenuOpen, setAssigneeMenuOpen] = useState(false);
    const [statusMenuOpen, setStatusMenuOpen] = useState(false);
@@ -46,11 +52,11 @@ export function IssueBulkToolbar({
    return (
       <div
          role="toolbar"
-         aria-label="Selected issue actions"
+         aria-label={t('selectedIssueActions')}
          className="absolute bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-lg border bg-background/95 p-2 shadow-lg backdrop-blur"
       >
          <span aria-live="polite" className="whitespace-nowrap px-2 text-sm font-medium">
-            {selectedCount} selected
+            {t('selectedCountSelected', { selectedCount })}
          </span>
          <Popover open={priorityMenuOpen} onOpenChange={setPriorityMenuOpen}>
             <PopoverTrigger asChild>
@@ -58,7 +64,7 @@ export function IssueBulkToolbar({
                   {isPending ? (
                      <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
                   ) : null}
-                  Set priority
+                  {t('setPriority')}
                   <ChevronDown className="size-3.5" aria-hidden="true" />
                </Button>
             </PopoverTrigger>
@@ -76,7 +82,7 @@ export function IssueBulkToolbar({
                               }}
                            >
                               <priority.icon className="size-4" aria-hidden="true" />
-                              <span>{priority.name}</span>
+                              <span>{priorityLabel(priority)}</span>
                            </CommandItem>
                         ))}
                      </CommandGroup>
@@ -87,7 +93,7 @@ export function IssueBulkToolbar({
          <Popover open={assigneeMenuOpen} onOpenChange={setAssigneeMenuOpen}>
             <PopoverTrigger asChild>
                <Button variant="secondary" size="sm" disabled={isPending}>
-                  Set assignee
+                  {t('setAssignee')}
                   <ChevronDown className="size-3.5" aria-hidden="true" />
                </Button>
             </PopoverTrigger>
@@ -103,19 +109,19 @@ export function IssueBulkToolbar({
                            }}
                         >
                            <UserRound className="size-4" aria-hidden="true" />
-                           <span>No assignee</span>
+                           <span>{tCommon('noAssignee')}</span>
                         </CommandItem>
                      </CommandGroup>
                      {assigneesLoading ? (
                         <CommandGroup>
-                           <CommandItem disabled>Loading assignees…</CommandItem>
+                           <CommandItem disabled>{t('loadingAssignees')}</CommandItem>
                         </CommandGroup>
                      ) : assigneesError ? (
                         <CommandGroup>
-                           <CommandItem disabled>Assignees unavailable</CommandItem>
+                           <CommandItem disabled>{t('assigneesUnavailable')}</CommandItem>
                            <CommandItem value="retry assignee options" onSelect={onRetryAssignees}>
                               <RotateCw className="size-4" aria-hidden="true" />
-                              <span>Retry assignees</span>
+                              <span>{t('retryAssignees')}</span>
                            </CommandItem>
                         </CommandGroup>
                      ) : assignees.length > 0 ? (
@@ -139,7 +145,7 @@ export function IssueBulkToolbar({
                         </CommandGroup>
                      ) : (
                         <CommandGroup>
-                           <CommandItem disabled>No workspace members available</CommandItem>
+                           <CommandItem disabled>{t('noWorkspaceMembersAvailable')}</CommandItem>
                         </CommandGroup>
                      )}
                   </CommandList>
@@ -150,7 +156,7 @@ export function IssueBulkToolbar({
             <Popover open={statusMenuOpen} onOpenChange={setStatusMenuOpen}>
                <PopoverTrigger asChild>
                   <Button variant="secondary" size="sm" disabled={isPending}>
-                     Set status
+                     {t('setStatus')}
                      <ChevronDown className="size-3.5" aria-hidden="true" />
                   </Button>
                </PopoverTrigger>
@@ -184,7 +190,7 @@ export function IssueBulkToolbar({
             className="size-8"
             onClick={onClear}
             disabled={isPending}
-            aria-label="Clear selected issues"
+            aria-label={t('clearSelectedIssues')}
          >
             <X className="size-4" aria-hidden="true" />
          </Button>

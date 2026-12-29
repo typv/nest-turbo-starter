@@ -6,16 +6,16 @@ import {
    groupProjectMilestoneMarkers,
    projectMilestoneTimelineDate,
 } from '@/lib/project-milestone-timeline';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
+import { useFormatters } from '@/i18n/use-formatters';
 import { Diamond } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 interface ProjectTimelineMilestonesProps {
    project: Project;
    monthWidth: number;
    offsetFor: (date: string, monthWidth: number) => number;
 }
-
-const formatDate = (date: string) => format(parseISO(date), 'MMM d, yyyy');
 
 function milestoneMarkerColor(completed: boolean, focused: boolean): string {
    if (completed) return 'text-emerald-600 fill-emerald-500';
@@ -28,6 +28,11 @@ export function ProjectTimelineMilestones({
    monthWidth,
    offsetFor,
 }: ProjectTimelineMilestonesProps) {
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+   const formatters = useFormatters();
+   const formatDate = (date: string) => formatters.formatDate(parseISO(date), 'MMM d, yyyy');
+
    const groups = groupProjectMilestoneMarkers(project.milestones ?? [], (date) =>
       offsetFor(date, monthWidth)
    );
@@ -44,14 +49,21 @@ export function ProjectTimelineMilestones({
             const label =
                group.milestones.length === 1
                   ? `${project.name}: ${group.milestones[0].name}`
-                  : `${group.milestones.length} milestones for ${project.name}`;
+                  : t('milestonesForProject', {
+                       count: group.milestones.length,
+                       name: project.name,
+                    });
 
             return (
                <Popover key={group.key}>
                   <PopoverTrigger asChild>
                      <button
                         type="button"
-                        aria-label={`${label}${groupDate ? ` on ${formatDate(groupDate)}` : ''}. Show milestone details.`}
+                        aria-label={
+                           groupDate
+                              ? t('milestoneMarkerOnDate', { label, date: formatDate(groupDate) })
+                              : t('milestoneMarker', { label })
+                        }
                         title={`${label}${groupDate ? ` · ${formatDate(groupDate)}` : ''}`}
                         className="pointer-events-auto absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-container shadow-sm ring-1 ring-border/70 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         style={{ left: group.position }}
@@ -73,16 +85,16 @@ export function ProjectTimelineMilestones({
                   </PopoverTrigger>
                   <PopoverContent align="center" className="w-72 p-3">
                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                        Project milestones
+                        {t('projectMilestones')}
                      </p>
                      <div className="mt-2 flex flex-col gap-3">
                         {group.milestones.map((milestone) => {
                            const date = projectMilestoneTimelineDate(milestone);
                            const state = milestone.completed
-                              ? 'Completed'
+                              ? tCommon('completed')
                               : milestone.isFocused
-                                ? 'Current focus'
-                                : 'Upcoming';
+                                ? t('currentFocus')
+                                : t('upcoming');
 
                            return (
                               <div key={milestone.id} className="flex items-start gap-2">
@@ -99,7 +111,7 @@ export function ProjectTimelineMilestones({
                                        {state}
                                        {date ? ` · ${formatDate(date)}` : ''}
                                        {milestone.progress !== undefined
-                                          ? ` · ${milestone.progress}% complete`
+                                          ? ` · ${t('percentComplete', { percent: milestone.progress })}`
                                           : ''}
                                     </p>
                                     {milestone.description && (

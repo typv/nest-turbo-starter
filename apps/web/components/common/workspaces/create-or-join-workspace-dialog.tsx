@@ -19,6 +19,7 @@ import { toast } from 'sonner';
 import { ROUTES } from '@/constants/routes';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import { SITE_HOST } from '@/lib/utils/site-url';
+import { useTranslations } from 'use-intl';
 
 interface CreateOrJoinWorkspaceDialogProps {
    open: boolean;
@@ -27,13 +28,13 @@ interface CreateOrJoinWorkspaceDialogProps {
 }
 
 const GRADIENT_PRESETS = [
-   { label: 'Sunset', value: 'from-orange-600 to-amber-500', initials: 'OR' },
-   { label: 'Indigo', value: 'from-indigo-600 to-violet-500', initials: 'IN' },
-   { label: 'Emerald', value: 'from-emerald-600 to-teal-500', initials: 'EM' },
-   { label: 'Rose', value: 'from-rose-600 to-pink-500', initials: 'RO' },
-   { label: 'Cyan', value: 'from-blue-600 to-cyan-500', initials: 'CY' },
-   { label: 'Fuchsia', value: 'from-fuchsia-600 to-purple-500', initials: 'FU' },
-];
+   { labelKey: 'sunset', value: 'from-orange-600 to-amber-500', initials: 'OR' },
+   { labelKey: 'indigo', value: 'from-indigo-600 to-violet-500', initials: 'IN' },
+   { labelKey: 'emerald', value: 'from-emerald-600 to-teal-500', initials: 'EM' },
+   { labelKey: 'rose', value: 'from-rose-600 to-pink-500', initials: 'RO' },
+   { labelKey: 'cyan', value: 'from-blue-600 to-cyan-500', initials: 'CY' },
+   { labelKey: 'fuchsia', value: 'from-fuchsia-600 to-purple-500', initials: 'FU' },
+] as const;
 
 function slugify(text: string): string {
    return text
@@ -52,6 +53,9 @@ export function CreateOrJoinWorkspaceDialog({
    onOpenChange,
    defaultTab = 'create',
 }: CreateOrJoinWorkspaceDialogProps) {
+   const t = useTranslations('auth');
+   const tCommon = useTranslations('common');
+
    const router = useRouter();
    const [tab, setTab] = React.useState<'create' | 'join'>(defaultTab);
 
@@ -59,7 +63,9 @@ export function CreateOrJoinWorkspaceDialog({
    const [name, setName] = React.useState('');
    const [slug, setSlug] = React.useState('');
    const [isSlugCustomized, setIsSlugCustomized] = React.useState(false);
-   const [selectedGradient, setSelectedGradient] = React.useState(GRADIENT_PRESETS[0].value);
+   const [selectedGradient, setSelectedGradient] = React.useState<string>(
+      GRADIENT_PRESETS[0].value
+   );
    const [description, setDescription] = React.useState('');
 
    // Join Form State
@@ -94,7 +100,7 @@ export function CreateOrJoinWorkspaceDialog({
    const handleCreate = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!name.trim()) {
-         toast.error('Please enter a workspace name');
+         toast.error(t('pleaseEnterAWorkspaceName'));
          return;
       }
 
@@ -119,7 +125,7 @@ export function CreateOrJoinWorkspaceDialog({
       e.preventDefault();
       const query = joinQuery.trim();
       if (!query) {
-         toast.error('Please enter an invite code');
+         toast.error(t('pleaseEnterAnInviteCode'));
          return;
       }
 
@@ -127,7 +133,7 @@ export function CreateOrJoinWorkspaceDialog({
       const candidate = query.split('/').filter(Boolean).at(-1)?.split('?')[0] ?? query;
       const inviteCode = candidate.toUpperCase();
       if (!inviteCode.startsWith('CIR-')) {
-         toast.error('Please enter a valid workspace invite code');
+         toast.error(t('pleaseEnterAValidWorkspace'));
          return;
       }
 
@@ -153,10 +159,10 @@ export function CreateOrJoinWorkspaceDialog({
             <DialogHeader className="p-6 pb-4 border-b border-border/50 bg-muted/20">
                <DialogTitle className="text-lg font-semibold tracking-tight flex items-center gap-2">
                   <Sparkles className="size-5 text-orange-500" />
-                  Workspaces
+                  {t('workspaces')}
                </DialogTitle>
                <DialogDescription className="text-xs text-muted-foreground">
-                  Create a new team workspace or join an existing organization.
+                  {t('createANewTeamWorkspace')}
                </DialogDescription>
             </DialogHeader>
 
@@ -172,14 +178,14 @@ export function CreateOrJoinWorkspaceDialog({
                         className="text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm flex items-center gap-1.5"
                      >
                         <PlusCircle className="size-3.5" />
-                        Create Workspace
+                        {t('createWorkspace')}
                      </TabsTrigger>
                      <TabsTrigger
                         value="join"
                         className="text-xs font-medium data-[state=active]:bg-background data-[state=active]:shadow-sm flex items-center gap-1.5"
                      >
                         <LogIn className="size-3.5" />
-                        Join Workspace
+                        {t('joinWorkspace')}
                      </TabsTrigger>
                   </TabsList>
                </div>
@@ -199,11 +205,11 @@ export function CreateOrJoinWorkspaceDialog({
                         </div>
                         <div className="flex-1 min-w-0">
                            <p className="text-sm font-semibold truncate text-foreground">
-                              {name.trim() || 'New Workspace'}
+                              {name.trim() || t('newWorkspace')}
                            </p>
                            <p className="text-xs text-muted-foreground font-mono truncate flex items-center gap-1">
                               <Globe className="size-3" />
-                              {SITE_HOST}/{slug || 'workspace-url'}
+                              {SITE_HOST}/{slug || t('workspaceUrl')}
                            </p>
                         </div>
                      </div>
@@ -211,13 +217,13 @@ export function CreateOrJoinWorkspaceDialog({
                      {/* Workspace Name */}
                      <div className="space-y-1.5">
                         <Label htmlFor="ws-name" className="text-xs font-medium">
-                           Workspace Name <span className="text-destructive">*</span>
+                           {t('workspaceName')} <span className="text-destructive">*</span>
                         </Label>
                         <Input
                            id="ws-name"
                            value={name}
                            onChange={handleNameChange}
-                           placeholder="Acme Corp, Design Studio..."
+                           placeholder={t('acmeCorpDesignStudio')}
                            className="h-9 text-sm bg-background/50"
                            autoFocus
                            required
@@ -227,7 +233,7 @@ export function CreateOrJoinWorkspaceDialog({
                      {/* Workspace Slug */}
                      <div className="space-y-1.5">
                         <Label htmlFor="ws-slug" className="text-xs font-medium">
-                           Workspace URL Identifier
+                           {t('workspaceUrlIdentifier')}
                         </Label>
                         <div className="flex items-center rounded-md border border-input bg-background/50 focus-within:ring-1 focus-within:ring-ring">
                            <span className="pl-3 text-xs text-muted-foreground font-mono select-none">
@@ -237,7 +243,7 @@ export function CreateOrJoinWorkspaceDialog({
                               id="ws-slug"
                               value={slug}
                               onChange={handleSlugChange}
-                              placeholder="acme-corp"
+                              placeholder={t('acmeCorp')}
                               className="h-9 text-xs font-mono border-0 focus-visible:ring-0 shadow-none bg-transparent"
                            />
                         </div>
@@ -245,7 +251,7 @@ export function CreateOrJoinWorkspaceDialog({
 
                      {/* Gradient Selection */}
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Icon Color Style</Label>
+                        <Label className="text-xs font-medium">{t('iconColorStyle')}</Label>
                         <div className="flex items-center gap-2 pt-1">
                            {GRADIENT_PRESETS.map((preset) => (
                               <button
@@ -269,16 +275,19 @@ export function CreateOrJoinWorkspaceDialog({
                      {/* Description */}
                      <div className="space-y-1.5">
                         <Label htmlFor="ws-desc" className="text-xs font-medium">
-                           Description{' '}
-                           <span className="text-xs text-muted-foreground font-normal">
-                              (Optional)
-                           </span>
+                           {t.rich('descriptionOptional', {
+                              span: (chunks) => (
+                                 <span className="text-xs text-muted-foreground font-normal">
+                                    {chunks}
+                                 </span>
+                              ),
+                           })}
                         </Label>
                         <Input
                            id="ws-desc"
                            value={description}
                            onChange={(e) => setDescription(e.target.value)}
-                           placeholder="Primary team workspace for tasks and issues"
+                           placeholder={t('primaryTeamWorkspaceForTasks')}
                            className="h-9 text-xs bg-background/50"
                         />
                      </div>
@@ -291,7 +300,7 @@ export function CreateOrJoinWorkspaceDialog({
                            onClick={() => onOpenChange(false)}
                            className="text-xs h-8"
                         >
-                           Cancel
+                           {tCommon('cancel')}
                         </Button>
                         <Button
                            type="submit"
@@ -304,7 +313,7 @@ export function CreateOrJoinWorkspaceDialog({
                            ) : (
                               <PlusCircle className="size-3.5 mr-1.5" />
                            )}
-                           Create Workspace
+                           {t('createWorkspace')}
                         </Button>
                      </div>
                   </form>
@@ -314,25 +323,27 @@ export function CreateOrJoinWorkspaceDialog({
                <TabsContent value="join" className="p-6 pt-4 space-y-4 focus-visible:outline-none">
                   <form onSubmit={handleJoin} className="space-y-4">
                      <div className="p-3.5 rounded-lg border border-border/60 bg-muted/20 text-xs text-muted-foreground space-y-1">
-                        <p className="font-medium text-foreground">Have an invite code?</p>
+                        <p className="font-medium text-foreground">{t('haveAnInviteCode')}</p>
                         <p>
-                           Enter the workspace invite code from your administrator (e.g.{' '}
-                           <code className="text-foreground font-mono bg-muted px-1 rounded">
-                              CIR-4GADZR
-                           </code>
-                           ) or the workspace URL provided by your administrator.
+                           {t.rich('enterTheWorkspaceInviteCode', {
+                              code: (chunks) => (
+                                 <code className="text-foreground font-mono bg-muted px-1 rounded">
+                                    {chunks}
+                                 </code>
+                              ),
+                           })}
                         </p>
                      </div>
 
                      <div className="space-y-1.5">
                         <Label htmlFor="ws-code" className="text-xs font-medium">
-                           Workspace Invite Code
+                           {t('workspaceInviteCode')}
                         </Label>
                         <Input
                            id="ws-code"
                            value={joinQuery}
                            onChange={(e) => setJoinQuery(e.target.value)}
-                           placeholder="e.g. CIR-WELCOME"
+                           placeholder={t('eGCirWelcome')}
                            className="h-9 text-sm bg-background/50"
                            autoFocus
                            required
@@ -347,7 +358,7 @@ export function CreateOrJoinWorkspaceDialog({
                            onClick={() => onOpenChange(false)}
                            className="text-xs h-8"
                         >
-                           Cancel
+                           {tCommon('cancel')}
                         </Button>
                         <Button
                            type="submit"
@@ -360,7 +371,7 @@ export function CreateOrJoinWorkspaceDialog({
                            ) : (
                               <LogIn className="size-3.5 mr-1.5" />
                            )}
-                           Join Workspace
+                           {t('joinWorkspace')}
                         </Button>
                      </div>
                   </form>

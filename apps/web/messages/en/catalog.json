@@ -1,0 +1,262 @@
+{
+   "priority": {
+      "no-priority": "No priority",
+      "urgent": "Urgent",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+   },
+   "priorityIcon": {
+      "none": "No Priority",
+      "urgent": "Urgent Priority",
+      "high": "High Priority",
+      "medium": "Medium Priority",
+      "low": "Low Priority"
+   },
+   "health": {
+      "on-track": "On track",
+      "at-risk": "At risk",
+      "off-track": "Off track",
+      "no-update": "No update"
+   },
+   "projectHealth": {
+      "on-track": "On Track",
+      "at-risk": "At Risk",
+      "off-track": "Off Track",
+      "no-update": "No Update"
+   },
+   "projectHealthDescription": {
+      "no-update": "The project has not been updated in the last 30 days.",
+      "off-track": "The project is not on track and may be delayed.",
+      "on-track": "The project is on track and on schedule.",
+      "at-risk": "The project is at risk and may be delayed."
+   },
+   "issueStatusType": {
+      "triage": "Triage",
+      "backlog": "Backlog",
+      "unstarted": "Unstarted",
+      "started": "Started",
+      "completed": "Completed",
+      "canceled": "Canceled"
+   },
+   "projectStatusType": {
+      "backlog": "Backlog",
+      "unstarted": "Planned",
+      "started": "In progress",
+      "completed": "Completed",
+      "canceled": "Canceled"
+   },
+   "initiativeStatus": {
+      "active": "Active",
+      "planned": "Planned",
+      "completed": "Completed"
+   },
+   "cycleStatus": {
+      "planned": "Planned",
+      "upcoming": "Upcoming",
+      "current": "Current",
+      "completed": "Completed"
+   },
+   "costKind": {
+      "monthly": "Monthly",
+      "one_time": "One-time"
+   },
+   "issueProperty": {
+      "id": "ID",
+      "status": "Status",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "project": "Project",
+      "cycle": "Cycle",
+      "dueDate": "Due date",
+      "milestone": "Milestone",
+      "labels": "Labels",
+      "links": "Links",
+      "timeInStatus": "Time in status",
+      "created": "Created",
+      "updated": "Updated"
+   },
+   "projectProperty": {
+      "milestones": "Milestones",
+      "priority": "Priority",
+      "status": "Status",
+      "health": "Health",
+      "lead": "Lead",
+      "members": "Members",
+      "startDate": "Start date",
+      "targetDate": "Target date",
+      "issues": "Issues",
+      "labels": "Labels",
+      "dependencies": "Dependencies",
+      "created": "Created",
+      "updated": "Updated",
+      "completed": "Completed"
+   },
+   "group": {
+      "noLabel": "No label",
+      "noParent": "No parent issue",
+      "parentNotInView": "Parent issue not in view",
+      "noCycle": "No cycle",
+      "cycle": "Cycle {number}",
+      "unknownCycle": "Unknown cycle",
+      "allProjects": "All projects",
+      "noLead": "No lead",
+      "noMembers": "No members"
+   },
+   "cost": {
+      "shared": "Shared costs",
+      "deletedProject": "{name} (deleted)",
+      "other": "Other ({count})",
+      "startAfterEnd": "The start month must not be after the end month.",
+      "tooManyMonths": "Choose at most {count} months."
+   },
+   "duration": {
+      "lessThanMinute": "'<'1m",
+      "minutes": "{count}m",
+      "hours": "{count}h",
+      "days": "{count}d",
+      "weeks": "{count}w",
+      "months": "{count}mo",
+      "years": "{count}y"
+   },
+   "integrationEventGroup": {
+      "project": "Project",
+      "issue": "Issues"
+   },
+   "integrationEvent": {
+      "project": {
+         "updated": "Project properties changed",
+         "health_update": "Project update posted",
+         "milestone_added": "Milestone added",
+         "milestone_updated": "Milestone edited",
+         "milestone_deleted": "Milestone deleted",
+         "milestone_toggled": "Milestone completed or reopened",
+         "deleted": "Project deleted"
+      },
+      "issue": {
+         "created": "Issue created",
+         "status_changed": "Status changed",
+         "assigned": "Assignee changed",
+         "commented": "New comment",
+         "priority_changed": "Priority changed",
+         "title_changed": "Title changed",
+         "description_changed": "Description changed",
+         "estimate_changed": "Estimate changed"
+      }
+   },
+   "telegramError": {
+      "botRemoved": "The bot was removed from the group or cannot post there. Add it back, then re-enable.",
+      "noRights": "The bot is not allowed to post in this group. Let members (or the bot) send messages, then re-enable.",
+      "chatNotFound": "Telegram cannot find this group anymore. Link the group again.",
+      "other": "Delivery problem ({code})."
+   },
+   "issueFilter": {
+      "title": "Title",
+      "id": "ID",
+      "status": "Status",
+      "statusType": "Status type",
+      "assignee": "Assignee",
+      "priority": "Priority",
+      "estimate": "Estimate",
+      "labels": "Labels",
+      "project": "Project",
+      "milestone": "Milestone",
+      "cycle": "Cycle",
+      "dueDate": "Due date",
+      "createdDate": "Created date",
+      "unassigned": "Unassigned",
+      "noProject": "No project",
+      "noCycle": "No cycle",
+      "noMilestone": "No milestone"
+   },
+   "teamProperty": {
+      "membership": "Membership",
+      "owners": "Owners",
+      "projects": "Projects",
+      "cycle": "Cycle",
+      "created": "Created",
+      "updated": "Updated",
+      "members": "Members"
+   },
+   "role": {
+      "Guest": "Guest",
+      "Member": "Member",
+      "Admin": "Admin",
+      "Application": "Application"
+   },
+   "subject": {
+      "assignees": "assignees",
+      "attachments": "attachments",
+      "automationPreferences": "automation preferences",
+      "costs": "costs",
+      "cycleIssues": "cycle issues",
+      "cycles": "cycles",
+      "document": "document",
+      "documents": "documents",
+      "folders": "folders",
+      "initiative": "initiative",
+      "initiativeOptions": "initiative options",
+      "initiativeProjects": "initiative projects",
+      "initiatives": "initiatives",
+      "issue": "issue",
+      "issueActivity": "issue activity",
+      "issueStatuses": "issue statuses",
+      "issueTemplates": "issue templates",
+      "issueViews": "issue views",
+      "issues": "issues",
+      "members": "members",
+      "notifications": "notifications",
+      "preview": "preview",
+      "project": "project",
+      "projectActivity": "project activity",
+      "projectDetails": "project details",
+      "projectIssues": "project issues",
+      "projectLeads": "project leads",
+      "projectMembers": "project members",
+      "projectMilestones": "project milestones",
+      "projectStatuses": "project statuses",
+      "projectTeams": "project teams",
+      "projectTemplates": "project templates",
+      "projectViews": "project views",
+      "projects": "projects",
+      "review": "review",
+      "reviews": "reviews",
+      "savedView": "saved view",
+      "savedViews": "saved views",
+      "searchResults": "search results",
+      "team": "team",
+      "teamArchive": "team archive",
+      "teamMembers": "team members",
+      "teamOptions": "team options",
+      "teams": "teams",
+      "trash": "trash",
+      "viewIssues": "view issues",
+      "viewOptions": "view options",
+      "viewProjects": "view projects",
+      "views": "views",
+      "workspaceTeams": "workspace teams",
+      "workspaces": "workspaces",
+      "yourIssues": "your issues"
+   },
+   "updateHealth": {
+      "on-track": "on-track",
+      "at-risk": "at-risk",
+      "off-track": "off-track",
+      "no-update": "no-update"
+   },
+   "tab": {
+      "overview": "Overview",
+      "activity": "Activity",
+      "projects": "Projects",
+      "issues": "Issues"
+   },
+   "composerMode": {
+      "comment": "Comment",
+      "update": "Update"
+   },
+   "presence": {
+      "online": "online",
+      "away": "away",
+      "offline": "offline"
+   }
+}

@@ -33,35 +33,37 @@ import {
    Wallet,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 interface ItemConfig {
    key: SidebarItemKey;
-   label: string;
+   labelKey: MessageKey<'layout'>;
    icon: LucideIcon;
    /** Items with a badge get the "Show when badged" option. */
    badged?: boolean;
 }
 
 export const PERSONAL_ITEMS: ItemConfig[] = [
-   { key: 'inbox', label: 'Inbox', icon: Inbox, badged: true },
+   { key: 'inbox', labelKey: 'inbox', icon: Inbox, badged: true },
    // { key: 'reviews', label: 'Reviews', icon: GitPullRequestArrow, badged: true },
-   { key: 'my-issues', label: 'My issues', icon: FolderKanban },
+   { key: 'my-issues', labelKey: 'myIssues', icon: FolderKanban },
 ];
 
 export const WORKSPACE_ITEMS: ItemConfig[] = [
-   { key: 'initiatives', label: 'Initiatives', icon: Compass },
-   { key: 'projects', label: 'Projects', icon: Box },
-   { key: 'views', label: 'Views', icon: Layers },
-   { key: 'documents', label: 'Documents', icon: FileText },
-   { key: 'costs', label: 'Costs', icon: Wallet },
-   { key: 'teams', label: 'Teams', icon: ContactRound },
-   { key: 'members', label: 'Members', icon: UserRound },
+   { key: 'initiatives', labelKey: 'initiatives', icon: Compass },
+   { key: 'projects', labelKey: 'projects', icon: Box },
+   { key: 'views', labelKey: 'views', icon: Layers },
+   { key: 'documents', labelKey: 'documents', icon: FileText },
+   { key: 'costs', labelKey: 'costs', icon: Wallet },
+   { key: 'teams', labelKey: 'teams', icon: ContactRound },
+   { key: 'members', labelKey: 'members', icon: UserRound },
 ];
 
-const VISIBILITY_LABELS: Record<SidebarVisibility, string> = {
-   always: 'Always show',
-   badged: 'Show when badged',
-   never: "Don't show",
+const VISIBILITY_LABELS: Record<SidebarVisibility, MessageKey<'layout'>> = {
+   always: 'alwaysShow',
+   badged: 'showWhenBadged',
+   never: 'dontShow',
 };
 
 function VisibilityDropdown({
@@ -73,16 +75,17 @@ function VisibilityDropdown({
    options: SidebarVisibility[];
    onChange: (value: SidebarVisibility) => void;
 }) {
+   const t = useTranslations('layout');
    return (
       <DropdownMenu>
          <DropdownMenuTrigger className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors outline-none">
-            {VISIBILITY_LABELS[value]}
+            {t(VISIBILITY_LABELS[value])}
             <ChevronDown className="size-3.5" />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end" className="min-w-44">
             {options.map((option) => (
                <DropdownMenuItem key={option} onClick={() => onChange(option)}>
-                  {VISIBILITY_LABELS[option]}
+                  {t(VISIBILITY_LABELS[option])}
                   {value === option && <Check className="ml-auto size-3.5" />}
                </DropdownMenuItem>
             ))}
@@ -93,6 +96,8 @@ function VisibilityDropdown({
 
 /** One section (Personal / Workspace): rows reorderable by dragging the grip. */
 function ItemSection({ section, items }: { section: SidebarSection; items: ItemConfig[] }) {
+   const t = useTranslations('layout');
+
    const { visibility, order, setVisibility, moveItem } = useSidebarPrefsStore();
    const [dragIndex, setDragIndex] = useState<number | null>(null);
    const [overIndex, setOverIndex] = useState<number | null>(null);
@@ -157,7 +162,7 @@ function ItemSection({ section, items }: { section: SidebarSection; items: ItemC
                      onMouseDown={() => (dragFromGrip.current = true)}
                      onMouseUp={() => (dragFromGrip.current = false)}
                      className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-muted-foreground shrink-0"
-                     aria-label={`Reorder ${item.label}`}
+                     aria-label={t('reorderLabel', { label: t(item.labelKey) })}
                   >
                      <GripVertical className="size-3.5" />
                   </span>
@@ -173,7 +178,7 @@ function ItemSection({ section, items }: { section: SidebarSection; items: ItemC
                         current === 'never' && 'text-muted-foreground/60'
                      )}
                   >
-                     {item.label}
+                     {t(item.labelKey)}
                   </span>
                   <VisibilityDropdown
                      value={current}
@@ -195,6 +200,9 @@ export function CustomizeSidebarDialog({
    open: boolean;
    onOpenChange: (open: boolean) => void;
 }) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { badgeStyle, setBadgeStyle } = useSidebarPrefsStore();
    const costsHidden = useIsCostsHidden();
 
@@ -202,11 +210,11 @@ export function CustomizeSidebarDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
          <DialogContent className="sm:max-w-md p-0 gap-0">
             <DialogHeader className="px-5 pt-5 pb-3">
-               <DialogTitle className="text-base">Customize sidebar</DialogTitle>
+               <DialogTitle className="text-base">{t('customizeSidebar')}</DialogTitle>
             </DialogHeader>
             <div className="px-5 pb-5 flex flex-col gap-5 overflow-y-auto max-h-[70vh]">
                <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
-                  <span className="text-sm">Default badge style</span>
+                  <span className="text-sm">{t('defaultBadgeStyle')}</span>
                   <DropdownMenu>
                      <DropdownMenuTrigger className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors outline-none">
                         {badgeStyle === 'count' ? (
@@ -214,13 +222,13 @@ export function CustomizeSidebarDialog({
                         ) : (
                            <span className="size-1.5 rounded-full bg-muted-foreground inline-block" />
                         )}
-                        {badgeStyle === 'count' ? 'Count' : 'Dot'}
+                        {badgeStyle === 'count' ? t('count') : t('dot')}
                         <ChevronDown className="size-3.5" />
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="min-w-32">
                         {(['count', 'dot'] as SidebarBadgeStyle[]).map((style) => (
                            <DropdownMenuItem key={style} onClick={() => setBadgeStyle(style)}>
-                              {style === 'count' ? 'Count' : 'Dot'}
+                              {style === 'count' ? t('count') : t('dot')}
                               {badgeStyle === style && <Check className="ml-auto size-3.5" />}
                            </DropdownMenuItem>
                         ))}
@@ -229,12 +237,12 @@ export function CustomizeSidebarDialog({
                </div>
 
                <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">Personal</span>
+                  <span className="text-sm font-medium">{t('personal')}</span>
                   <ItemSection section="personal" items={PERSONAL_ITEMS} />
                </div>
 
                <div className="flex flex-col gap-2">
-                  <span className="text-sm font-medium">Workspace</span>
+                  <span className="text-sm font-medium">{tCommon('workspace')}</span>
                   <ItemSection
                      section="workspace"
                      items={WORKSPACE_ITEMS.filter((item) => item.key !== 'costs' || !costsHidden)}

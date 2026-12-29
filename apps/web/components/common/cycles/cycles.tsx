@@ -1,18 +1,24 @@
 'use client';
 
 import { useCycles } from '@/hooks/queries/use-cycles-query';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Fragment } from 'react';
 import CycleLine from './cycle-line';
 import { CycleBurnupChart, CycleProgressLegend } from './cycle-burnup-chart';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 /**
  * Cycles timeline: a date rail on the left and one row per cycle,
  * newest first. The current cycle is expanded with its burn-up chart.
  */
 export default function Cycles({ teamId }: { teamId?: string }) {
+   const tCatalog = useTranslations('catalog');
+   const { formatDate } = useFormatters();
+   const t = useTranslations('issues');
+
    const { data: cycles = [], isLoading, isError, error, refetch } = useCycles(teamId);
 
    if (isLoading) {
@@ -36,13 +42,15 @@ export default function Cycles({ teamId }: { teamId?: string }) {
    }
 
    if (isError) {
-      return <QueryErrorState subject="cycles" error={error} onRetry={refetch} />;
+      return (
+         <QueryErrorState subject={tCatalog('subject.cycles')} error={error} onRetry={refetch} />
+      );
    }
 
    if (cycles.length === 0) {
       return (
          <div className="w-full flex items-center justify-center p-12 text-sm text-muted-foreground">
-            No cycles yet. Enable Cycles in team settings to generate a recurring schedule.
+            {t('noCyclesYetEnableCycles')}
          </div>
       );
    }
@@ -61,10 +69,10 @@ export default function Cycles({ teamId }: { teamId?: string }) {
                      {/* Vertical rail, centered on the dots (pr-4 = 16px + half dot 5px - half line) */}
                      <div className="absolute right-[20.5px] top-0 bottom-0 w-px bg-border" />
                      <div className="flex items-center gap-2 h-12">
-                        <span className="text-[11px] leading-tight text-muted-foreground text-right">
-                           {format(parseISO(cycle.startDate), 'MMM')}
+                        <span className="text-[11px] leading-tight text-muted-foreground text-right whitespace-nowrap">
+                           {formatDate(parseISO(cycle.startDate), 'MMM')}
                            <br />
-                           {format(parseISO(cycle.startDate), 'd')}
+                           {formatDate(parseISO(cycle.startDate), 'd')}
                         </span>
                         <span
                            className={

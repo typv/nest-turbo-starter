@@ -18,6 +18,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Copy, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 interface ProjectTelegramLinkDialogProps {
    projectId: string;
@@ -49,6 +50,8 @@ export function ProjectTelegramLinkDialog({
    open,
    onOpenChange,
 }: ProjectTelegramLinkDialogProps) {
+   const t = useTranslations('projects');
+
    const [copied, setCopied] = useState(false);
    const known = useRef<Map<string, string> | null>(null);
    const createCode = useMutation({
@@ -89,10 +92,10 @@ export function ProjectTelegramLinkDialog({
          (s) => s.status === 'active' && snapshot.get(s.id) !== `${s.status}|${s.updatedAt}`
       );
       if (linked) {
-         toast.success(`Connected ${linked.chatTitle ?? 'Telegram group'}`);
+         toast.success(t('telegramConnected', { name: linked.chatTitle ?? t('telegramGroup') }));
          onOpenChange(false);
       }
-   }, [integration.data, open, onOpenChange]);
+   }, [integration.data, open, onOpenChange, t]);
 
    const code = createCode.data;
    const botUsername = code?.botUsername ?? integration.data?.botUsername;
@@ -106,28 +109,26 @@ export function ProjectTelegramLinkDialog({
       <Dialog open={open} onOpenChange={onOpenChange}>
          <DialogContent className="sm:max-w-md">
             <DialogHeader>
-               <DialogTitle>Connect a Telegram group</DialogTitle>
-               <DialogDescription>
-                  Project activity will be posted to the group you link.
-               </DialogDescription>
+               <DialogTitle>{t('connectATelegramGroup')}</DialogTitle>
+               <DialogDescription>{t('projectActivityWillBePosted')}</DialogDescription>
             </DialogHeader>
 
             {createCode.isPending && (
                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin" /> Creating a link code…
+                  <Loader2 className="size-4 animate-spin" /> {t('creatingALinkCode')}
                </p>
             )}
             {createCode.isError && (
                <p className="text-sm text-destructive" role="alert">
                   {createCode.error instanceof Error
                      ? createCode.error.message
-                     : 'Could not create a link code.'}
+                     : t('couldNotCreateALink')}
                </p>
             )}
             {code && (
                <ol className="flex flex-col gap-4 text-sm list-decimal pl-5">
                   <li>
-                     Add{' '}
+                     {t('add')}{' '}
                      {botUsername ? (
                         <a
                            className="font-medium underline underline-offset-2"
@@ -138,12 +139,12 @@ export function ProjectTelegramLinkDialog({
                            @{botUsername}
                         </a>
                      ) : (
-                        'the Circle bot'
+                        t('theCircleBot')
                      )}{' '}
-                     to your Telegram group.
+                     {t('toYourTelegramGroup')}
                   </li>
                   <li className="flex flex-col gap-2">
-                     Send this message in the group:
+                     {t('sendThisMessageInThe')}
                      <div className="flex items-center gap-2">
                         <code className="flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-sm">
                            {code.command}
@@ -153,15 +154,18 @@ export function ProjectTelegramLinkDialog({
                            variant="outline"
                            size="icon"
                            onClick={copyCommand}
-                           aria-label="Copy link command"
+                           aria-label={t('copyLinkCommand')}
                         >
                            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
                         </Button>
                      </div>
                      <span className="text-xs text-muted-foreground" aria-live="polite">
                         {secondsLeft > 0
-                           ? `Code expires in ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}. Waiting for the group…`
-                           : 'This code has expired.'}
+                           ? t('codeExpiresInWaitingFor', {
+                                value: Math.floor(secondsLeft / 60),
+                                value2: String(secondsLeft % 60).padStart(2, '0'),
+                             })
+                           : t('thisCodeHasExpired')}
                      </span>
                   </li>
                </ol>
@@ -170,7 +174,7 @@ export function ProjectTelegramLinkDialog({
             {code && secondsLeft === 0 && (
                <DialogFooter>
                   <Button type="button" variant="outline" onClick={() => requestCode()}>
-                     New code
+                     {t('newCode')}
                   </Button>
                </DialogFooter>
             )}

@@ -8,38 +8,55 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import QueryErrorState from '@/components/common/query-error-state';
 import { useArchivedIssues, useRestoreIssue } from '@/hooks/queries/use-issues-query';
 import { ROUTES } from '@/constants/routes';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 export default function TeamArchives() {
+   const tCatalog = useTranslations('catalog');
+   const { formatDateTime } = useFormatters();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const { data: issues = [], isLoading, isError, error, refetch } = useArchivedIssues(teamId);
    const restoreMutation = useRestoreIssue();
 
    if (isLoading) {
       return (
-         <div className="p-6 text-sm text-muted-foreground">Loading recently deleted issues…</div>
+         <div className="p-6 text-sm text-muted-foreground">
+            {t('loadingRecentlyDeletedIssues')}
+         </div>
       );
    }
 
    if (isError) {
-      return <QueryErrorState subject="team archive" error={error} onRetry={refetch} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.teamArchive')}
+            error={error}
+            onRetry={refetch}
+         />
+      );
    }
 
    return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-6">
          <div>
-            <p className="text-xs uppercase tracking-wide text-muted-foreground">Team archive</p>
+            <p className="text-xs uppercase tracking-wide text-muted-foreground">
+               {t('teamArchive')}
+            </p>
             <h1 className="mt-1 flex items-center gap-2 text-xl font-semibold">
-               <Archive className="size-5" /> Recently deleted issues
+               <Archive className="size-5" /> {t('recentlyDeletedIssues')}
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-               Deleted issues remain available here for restoration while they are retained.
+               {t('deletedIssuesRemainAvailableHere')}
             </p>
          </div>
 
          {issues.length === 0 ? (
             <Card>
                <CardContent className="p-8 text-center text-sm text-muted-foreground">
-                  No recently deleted issues.
+                  {t('noRecentlyDeletedIssues')}
                </CardContent>
             </Card>
          ) : (
@@ -58,10 +75,11 @@ export default function TeamArchives() {
                               <span>{issue.title}</span>
                            </CardTitle>
                            <p className="mt-1 text-xs text-muted-foreground">
-                              Deleted{' '}
                               {issue.deletedAt
-                                 ? new Date(issue.deletedAt).toLocaleString()
-                                 : 'recently'}
+                                 ? t('deletedOn', {
+                                      date: formatDateTime(new Date(issue.deletedAt)),
+                                   })
+                                 : t('deletedRecently')}
                            </p>
                         </div>
                         <Button
@@ -71,7 +89,7 @@ export default function TeamArchives() {
                            onClick={() => restoreMutation.mutate(issue.identifier)}
                         >
                            <RotateCcw className="size-3.5" />
-                           Restore
+                           {tCommon('restore')}
                         </Button>
                      </CardHeader>
                   </Card>

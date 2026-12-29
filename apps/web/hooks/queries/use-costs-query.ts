@@ -10,6 +10,7 @@ import {
 } from '@/services/costs.service';
 import { costKeys } from './keys';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 /** Guests never see costs. The server enforces this; the UI only hides the entry points. */
 export function useIsCostsHidden() {
@@ -51,38 +52,48 @@ function useCostMutation<TInput>(
 }
 
 export function useCreateCost() {
+   const t = useTranslations('shared');
+
    return useCostMutation((payload: CreateCostPayload) => costsService.create(payload), {
-      success: 'Cost added',
-      failure: 'Failed to add cost',
+      success: t('costAdded'),
+      failure: t('failedToAddCost'),
    });
 }
 
 export function useUpdateCost() {
+   const t = useTranslations('shared');
+
    return useCostMutation(
       ({ id, changes }: { id: string; changes: UpdateCostPayload }) =>
          costsService.update(id, changes),
-      { success: 'Cost saved', failure: 'Failed to save cost' }
+      { success: t('costSaved'), failure: t('failedToSaveCost') }
    );
 }
 
 export function useSetCostPrice() {
+   const t = useTranslations('shared');
+
    return useCostMutation(
       ({ id, month, price }: { id: string; month: string; price: SetCostPricePayload }) =>
          costsService.setPrice(id, month, price),
-      { success: 'Price changed', failure: 'Failed to change price' }
+      { success: t('priceChanged'), failure: t('failedToChangePrice') }
    );
 }
 
 export function useRemoveCostPrice() {
+   const t = useTranslations('shared');
+
    return useCostMutation(
       ({ id, month }: { id: string; month: string }) => costsService.removePrice(id, month),
-      { success: 'Price removed', failure: 'Failed to remove price' }
+      { success: t('priceRemoved'), failure: t('failedToRemovePrice') }
    );
 }
 
 export function useRemoveCost() {
+   const t = useTranslations('shared');
+
    return useCostMutation((id: string) => costsService.remove(id), {
-      success: 'Cost deleted',
-      failure: 'Failed to delete cost',
+      success: t('costDeleted'),
+      failure: t('failedToDeleteCost'),
    });
 }
