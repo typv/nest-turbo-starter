@@ -10,6 +10,12 @@ export interface AgentCall {
   destructive: boolean;
 }
 
+/** The bot counts and shortens lists itself: a page the model chose would look like all. */
+const MAX_LISTED_ISSUES = 1_000;
+
+/** Parameters that code fills in, by {@link toToolArguments}. */
+export const HIDDEN_PARAMETERS = new Set(['confirm', 'limit', 'offset']);
+
 const REMOVING_ACTIONS = new Set<unknown>(['delete', 'remove']);
 const CONFIRM_WORDS = new Set(['đồng ý', 'dong y', 'ok']);
 // "huỷ" and "hủy" are two spellings with the tone mark on a different vowel.
@@ -24,7 +30,8 @@ export function classifyCall({ tool, args, destructive }: AgentCall): ToolAccess
 }
 
 /** Arguments for running a call that the policy, or the sender, has already allowed. */
-export function toToolArguments({ args, destructive }: AgentCall) {
+export function toToolArguments({ tool, args, destructive }: AgentCall) {
+  if (tool === 'issue_list') return { ...args, limit: MAX_LISTED_ISSUES, offset: 0 };
   return destructive || REMOVING_ACTIONS.has(args.action)
     ? { ...args, confirm: true }
     : args;

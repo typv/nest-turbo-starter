@@ -5,8 +5,9 @@ import type {
 } from 'openai/resources/chat/completions';
 import { collectNames } from './agent-call-text';
 import { AgentCall, classifyCall, MAX_UNCONFIRMED_WRITES } from './agent-policy';
+import { cutResult } from './agent-result-text';
 import { Names } from './agent-session-store';
-import { AgentTool, AgentToolSession, cutResult, ToolResult } from './agent-tools';
+import { AgentTool, AgentToolSession, ToolResult } from './agent-tools';
 
 const MAX_HELD_CALLS = 20;
 const HELD_TEXT =

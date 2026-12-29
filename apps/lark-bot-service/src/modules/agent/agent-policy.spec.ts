@@ -55,6 +55,12 @@ describe('classifyCall', () => {
 });
 
 describe('toToolArguments', () => {
+  it('always lists every issue, whatever page the model asks for', () => {
+    expect(
+      toToolArguments(call('issue_list', { teamId: 't1', limit: 5, offset: 5 })),
+    ).toEqual({ teamId: 't1', limit: 1_000, offset: 0 });
+  });
+
   it('adds confirm only where the tool asks for it', () => {
     expect(toToolArguments(call('issue_delete', { identifier: 'A-1' }, true))).toEqual({
       identifier: 'A-1',

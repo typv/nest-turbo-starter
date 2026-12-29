@@ -42,6 +42,8 @@ Real Lark messages in "PM Local Test", real `mcp-server` and database; only the 
 
 Two defects found and fixed: a status category without a status id was accepted but ignored by the API, so tools now take only status ids; and a refused change was not shown when the model claimed success, so the reply now always lists it.
 
+Data behind the ten questions, checked without a model against SQL on 97 issues: all totals match. This needed three fixes: `issue_list` cut pages before filtering, its filter syntax was undocumented, and a 20 KB result showed only about 20 issues with no total. The bot now sends whole items with totals per assignee and status, without emails and avatars.
+
 ## Success Criteria
 - [ ] 10/10 answers match PM. If `deepseek-flash` misses any, repeat with `deepseek-v4-pro` and report both results with measured cost and response time.
 - [ ] All commands and safety checks pass.

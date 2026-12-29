@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createServer, Server } from 'node:http';
 import { AddressInfo } from 'node:net';
-import { AgentToolsClient, AgentToolSession, cutResult } from './agent-tools';
+import { AgentToolsClient, AgentToolSession } from './agent-tools';
 
 const TOOLS: Tool[] = [
   { name: 'issue_list', inputSchema: { type: 'object', properties: {} } },
@@ -151,15 +151,5 @@ describe('AgentToolsClient', () => {
     await expect(tools.connect('circle_agent_other', signal)).rejects.toMatchObject({
       code: 401,
     });
-  });
-});
-
-describe('cutResult', () => {
-  it('cuts long results between characters and says so', () => {
-    expect(cutResult('ngắn')).toBe('ngắn');
-    const cut = cutResult(`a${'ệ'.repeat(10_000)}`);
-    expect(Buffer.byteLength(cut)).toBeLessThan(20 * 1024 + 120);
-    expect(cut).not.toContain('�');
-    expect(cut).toContain('Narrow the query');
   });
 });

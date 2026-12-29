@@ -4,14 +4,12 @@ import { ErrorCode, Tool } from '@modelcontextprotocol/sdk/types.js';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ChatCompletionFunctionTool } from 'openai/resources/chat/completions';
-import { AgentCall, toToolArguments } from './agent-policy';
+import { AgentCall, HIDDEN_PARAMETERS, toToolArguments } from './agent-policy';
+import { resultText } from './agent-result-text';
 import { EXPOSED_TOOLS } from './agent-tool-catalog';
 import { errorSummary } from './error-summary';
 
 const TOOL_TIMEOUT_MS = 30_000;
-const MAX_RESULT_BYTES = 20 * 1024;
-const CUT_NOTE =
-  '\n[Result cut at 20 KB. Narrow the query with filters, a smaller limit or an offset.]';
 
 export interface AgentTool {
   name: string;
@@ -75,22 +73,17 @@ export function toAgentTools(tools: Tool[]): AgentTool[] {
     }));
 }
 
-/** `confirm` is left out: confirming is up to the sender, not to the model. */
 function toParameters(inputSchema: Tool['inputSchema']): Record<string, unknown> {
   const { $schema: _schema, required, properties, ...schema } = inputSchema;
-  const { confirm: _confirm, ...visible } = properties ?? {};
   return {
     ...schema,
-    properties: visible,
-    ...(required && { required: required.filter((name) => name !== 'confirm') }),
+    properties: Object.fromEntries(
+      Object.entries(properties ?? {}).filter(([name]) => !HIDDEN_PARAMETERS.has(name)),
+    ),
+    ...(required && {
+      required: required.filter((name) => !HIDDEN_PARAMETERS.has(name)),
+    }),
   };
-}
-
-/** Limits what one result adds to the conversation. */
-export function cutResult(text: string): string {
-  const bytes = Buffer.from(text);
-  if (bytes.length <= MAX_RESULT_BYTES) return text;
-  return bytes.subarray(0, MAX_RESULT_BYTES).toString().replace(/�$/, '') + CUT_NOTE;
 }
 
 async function callTool(
@@ -109,7 +102,7 @@ async function callTool(
     const data = parseJson(text);
     return {
       status: 'done',
-      text: data === undefined ? text : JSON.stringify(data),
+      text: data === undefined ? text : resultText(data),
       data,
     };
   } catch (error) {
