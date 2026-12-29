@@ -120,6 +120,7 @@ export function CostList({ items, today, rates, showProject, actions }: CostList
                   : lastMonth;
             const price = priceInEffect(item, month);
             const rate = exchangeRateOf(price, month, rates);
+            const amount = formatVnd(toVnd(price, month, rates));
             return (
                <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -137,8 +138,8 @@ export function CostList({ items, today, rates, showProject, actions }: CostList
                            .join(' · ')}
                      </div>
                   </div>
-                  <div className="shrink-0 text-right text-sm tabular-nums">
-                     {formatVnd(toVnd(price, month, rates))}
+                  <div className="max-w-1/2 shrink-0 text-right text-sm tabular-nums">
+                     {item.kind === 'monthly' ? t('amountPerMonth', { amount }) : amount}
                      {price.currency === 'USD' && (
                         <div className="text-xs text-muted-foreground">
                            {formatOriginal(price)} × {rate === null ? '—' : formatVnd(rate)}

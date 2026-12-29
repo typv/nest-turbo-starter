@@ -45,6 +45,7 @@
    "type": "Loại",
    "billing": "Cách tính",
    "fullMonth": "Trọn tháng",
+   "amountPerMonth": "{amount}/tháng",
    "onDemand": "On-demand",
    "fullMonthHint": "Tính đủ tiền vào mỗi tháng có ngày trả.",
    "onDemandHint": "Số tiền là giá trọn tháng. Tháng chỉ dùng một số ngày thì tính theo ngày.",

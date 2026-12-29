@@ -52,6 +52,8 @@ test('a monthly cost counts by day on demand and in full when prepaid', async ({
       '—',
       '₫558,000',
    ]);
+   // The list shows the price of a full month, whatever the months above add up to.
+   await expect(page.getByText('₫186,000/month')).toBeVisible();
 });
 
 test('costs follow the workspace rate of each month unless they have their own', async ({

@@ -45,6 +45,7 @@
    "type": "Type",
    "billing": "Billing",
    "fullMonth": "Full month",
+   "amountPerMonth": "{amount}/month",
    "onDemand": "On-demand",
    "fullMonthHint": "Counted in full in every month with a payment.",
    "onDemandHint": "The amount is the price of a full month. A month in use for only some days counts by day.",
