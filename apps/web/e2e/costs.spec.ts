@@ -53,3 +53,75 @@ test('a monthly cost counts by day on demand and in full when prepaid', async ({
       '₫558,000',
    ]);
 });
+
+test('costs follow the workspace rate of each month unless they have their own', async ({
+   page,
+}) => {
+   const amounts = (name: string) =>
+      page
+         .getByRole('table', { name: 'Monthly costs' })
+         .getByRole('row')
+         .filter({ has: page.getByRole('rowheader', { name }) })
+         .getByRole('cell');
+   const setRate = async (month: string, year: string, rate: string) => {
+      await page.getByRole('button', { name: 'Exchange rates' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Exchange rates' });
+      const [monthSelect, yearSelect] = [0, 1].map((i) => dialog.getByRole('combobox').nth(i));
+      await monthSelect.click();
+      await page.getByRole('option', { name: month }).click();
+      await yearSelect.click();
+      await page.getByRole('option', { name: year }).click();
+      await dialog.getByLabel('Exchange rate (VND per USD)').fill(rate);
+      return dialog;
+   };
+   const addCost = async (name: string, ownRate?: string) => {
+      await page.getByRole('button', { name: 'Add cost' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add cost' });
+      await dialog.getByLabel('Name').fill(name);
+      await dialog.getByLabel('Amount').fill('40');
+      await dialog.getByLabel('Currency').click();
+      await page.getByRole('option', { name: 'USD' }).click();
+      if (ownRate) {
+         await dialog.getByLabel('Exchange rate', { exact: true }).click();
+         await page.getByRole('option', { name: 'Own rate' }).click();
+         await dialog.getByLabel('Exchange rate (VND per USD)').fill(ownRate);
+      }
+      await dialog.getByLabel('First payment date').fill('2026-12-15');
+      await dialog.getByRole('button', { name: 'Save' }).click();
+      await expect(dialog).toBeHidden();
+   };
+
+   await signIn(page);
+   await page.goto(COSTS);
+   const first = await setRate('December', '2026', '26000');
+   await expect(
+      first.getByText('Applies to every month until you add another rate.')
+   ).toBeVisible();
+   await first.getByRole('button', { name: 'Save' }).click();
+   await expect(first).toBeHidden();
+   await addCost('EC2');
+   await addCost('Card', '27000');
+
+   const second = await setRate('February', '2027', '26500');
+   await expect(second.getByText('Changes Feb 2027 and every month after it.')).toBeVisible();
+   await second.getByRole('button', { name: 'Save' }).click();
+   await expect(second).toBeHidden();
+   await expect(amounts('EC2')).toHaveText([
+      '₫1,040,000',
+      '₫1,040,000',
+      '₫1,060,000',
+      '₫1,060,000',
+      '₫4,200,000',
+   ]);
+   await expect(amounts('Card').first()).toHaveText('₫1,080,000');
+   await expect(amounts('Card').last()).toHaveText('₫4,320,000');
+
+   await page.getByRole('button', { name: 'Exchange rates' }).click();
+   await page.getByRole('button', { name: 'Remove rate from Feb 2027' }).click();
+   const confirm = page.getByRole('alertdialog');
+   await expect(confirm.getByText('Changes Feb 2027 and every month after it.')).toBeVisible();
+   await confirm.getByRole('button', { name: 'Delete' }).click();
+   await expect(page.getByRole('button', { name: 'Remove rate from Feb 2027' })).toBeHidden();
+   await page.keyboard.press('Escape');
+   await expect(amounts('EC2').last()).toHaveText('₫4,160,000');
+});

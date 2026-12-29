@@ -8,8 +8,15 @@ import {
    DropdownMenuItem,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { endDate, priceInEffect, projectLabel, startDate, toVnd } from '@/lib/cost-report';
-import type { CostItem } from '@/services/costs.service';
+import {
+   endDate,
+   exchangeRateOf,
+   priceInEffect,
+   projectLabel,
+   startDate,
+   toVnd,
+} from '@/lib/cost-report';
+import type { CostItem, ExchangeRate } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
 import type { Translator } from '@/i18n/types';
 import { useCostFormatters } from '@/i18n/use-formatters';
@@ -93,11 +100,12 @@ interface CostListProps {
    items: CostItem[];
    /** YYYY-MM-DD */
    today: string;
+   rates: ExchangeRate[];
    showProject: boolean;
    actions: CostActions;
 }
 
-export function CostList({ items, today, showProject, actions }: CostListProps) {
+export function CostList({ items, today, rates, showProject, actions }: CostListProps) {
    const t = useTranslations('workspace');
    const tCatalog = useTranslations('catalog');
    const formatters = useCostFormatters();
@@ -105,7 +113,13 @@ export function CostList({ items, today, showProject, actions }: CostListProps) 
    return (
       <ul className="divide-y rounded-lg border">
          {items.map((item) => {
-            const price = priceInEffect(item, item.endMonth ?? today.slice(0, 7));
+            const lastMonth = item.endMonth ?? today.slice(0, 7);
+            const month =
+               item.kind === 'one_time' || item.startMonth > lastMonth
+                  ? item.startMonth
+                  : lastMonth;
+            const price = priceInEffect(item, month);
+            const rate = exchangeRateOf(price, month, rates);
             return (
                <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -124,10 +138,13 @@ export function CostList({ items, today, showProject, actions }: CostListProps) 
                      </div>
                   </div>
                   <div className="shrink-0 text-right text-sm tabular-nums">
-                     {formatVnd(toVnd(price))}
+                     {formatVnd(toVnd(price, month, rates))}
                      {price.currency === 'USD' && (
                         <div className="text-xs text-muted-foreground">
-                           {formatOriginal(price)} × {formatVnd(price.exchangeRate)}
+                           {formatOriginal(price)} × {rate === null ? '—' : formatVnd(rate)}
+                           {rates.length > 0 && price.exchangeRate !== null && (
+                              <> · {t('ownRate')}</>
+                           )}
                         </div>
                      )}
                   </div>

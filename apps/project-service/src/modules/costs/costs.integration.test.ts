@@ -17,9 +17,13 @@ import { CostsService } from './costs.service';
 import {
   CostReportQueryDto,
   CreateCostDto,
+  RateWorkspaceDto,
   SetCostPriceDto,
+  SetExchangeRateDto,
   UpdateCostDto,
 } from './dto/cost.dto';
+import { ExchangeRatesController } from './exchange-rates.controller';
+import { ExchangeRatesService } from './exchange-rates.service';
 import {
   Cost,
   CostPrice,
@@ -44,8 +48,14 @@ let orm: MikroORM<PostgreSqlDriver>;
 
 // tsx does not emit Nest's design metadata; declare what the pipe and DI need.
 Inject(CostsService)(CostsController, undefined, 0);
-const paramTypes = (method: string, types: unknown[]) =>
-  Reflect.defineMetadata('design:paramtypes', types, CostsController.prototype, method);
+Inject(ExchangeRatesService)(ExchangeRatesController, undefined, 0);
+const paramTypes = (
+  method: string,
+  types: unknown[],
+  controller: { prototype: object } = CostsController,
+) => Reflect.defineMetadata('design:paramtypes', types, controller.prototype, method);
+paramTypes('setRate', [String, SetExchangeRateDto, String], ExchangeRatesController);
+paramTypes('removeRate', [String, RateWorkspaceDto, String], ExchangeRatesController);
 paramTypes('report', [CostReportQueryDto, String]);
 paramTypes('create', [CreateCostDto, String]);
 paramTypes('update', [String, UpdateCostDto, String]);
@@ -56,7 +66,7 @@ paramTypes('setPrice', [String, String, SetCostPriceDto, String]);
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({ secret: SECRET }),
   ],
-  controllers: [CostsController],
+  controllers: [CostsController, ExchangeRatesController],
   providers: [
     { provide: EntityManager, useFactory: () => orm.em },
     {
@@ -74,6 +84,12 @@ paramTypes('setPrice', [String, String, SetCostPriceDto, String]);
       provide: CostsService,
       useFactory: (em: EntityManager, access: CostsAccess) =>
         new CostsService(em, access),
+      inject: [EntityManager, CostsAccess],
+    },
+    {
+      provide: ExchangeRatesService,
+      useFactory: (em: EntityManager, access: CostsAccess) =>
+        new ExchangeRatesService(em, access),
       inject: [EntityManager, CostsAccess],
     },
     {
@@ -212,7 +228,8 @@ describe('Costs API', () => {
       RequestContext.create(orm.em, next),
     );
     app.useGlobalPipes(new PayloadValidationPipe());
-    await app.init();
+    // Listening once keeps supertest from closing the server under parallel requests.
+    await app.listen(0, '127.0.0.1');
     const jwt = app.get(JwtService);
     for (const id of MEMBERS) {
       tokens[id] = jwt.sign({ sub: id, email: `${id}@example.test` });
@@ -493,6 +510,59 @@ describe('Costs API', () => {
     );
     const longest = await report('owner', 'workspaceId=acme&from=2024-02&to=2026-01');
     assert.equal(longest.status, 200);
+  });
+
+  it('converts with the workspace rate of each month', async () => {
+    const usd = { amount: 40, currency: 'USD', exchangeRate: null };
+    const early = await send('owner', 'post', '/costs', { ...vps, ...usd });
+    assert.equal(early.status, 400, 'a price cannot follow rates that do not exist');
+
+    const setRate = (month: string, rate: unknown, scope = 'onward', member = 'owner') =>
+      send(member, 'put', `/costs/rates/${month}`, { workspaceId: 'acme', rate, scope });
+    const removeRate = (month: string, member = 'owner') =>
+      send(member, 'delete', `/costs/rates/${month}?workspaceId=acme`);
+
+    assert.equal((await setRate('2026-02', 25_000)).status, 200);
+    assert.equal((await removeRate('2026-02')).status, 400);
+    const following = await create(usd);
+    const own = await create({ ...usd, exchangeRate: 20_000 });
+    assert.deepEqual(await series(following), Array(8).fill(1_000_000));
+
+    const both = await Promise.all([
+      setRate('2026-04', 26_000, 'onward', 'admin'),
+      setRate('2026-06', 27_500.5, 'month'),
+    ]);
+    assert.deepEqual(
+      both.map((response) => response.status),
+      [200, 200],
+    );
+    const [a, b, c] = [1_000_000, 1_040_000, 1_100_020];
+    const seen = await series(following);
+    assert.deepEqual(seen.slice(0, 6), [a, a, a, b, b, c]);
+    assert.equal((await item(following)).prices[0].exchangeRate, null);
+    assert.deepEqual(await series(own), Array(8).fill(800_000));
+
+    assert.equal((await removeRate('2026-04')).status, 200);
+    assert.deepEqual((await series(following)).slice(2, 5), [a, a, a]);
+    assert.equal((await removeRate('2026-04')).status, 404);
+
+    const memberReport = await report('member');
+    assert.equal(memberReport.body.rates[0].month, '2026-02');
+    const refused = [
+      [403, () => setRate('2026-05', 1, 'onward', 'member')],
+      [403, () => removeRate('2026-02', 'member')],
+      [403, () => setRate('2026-05', 1, 'onward', 'guest')],
+      [404, () => setRate('2026-05', 1, 'onward', 'outsider')],
+      [400, () => setRate('2026-5', 1)],
+      [422, () => setRate('2026-05', 0)],
+      [422, () => setRate('2026-05', '26000')],
+      [422, () => setRate('2026-05', null)],
+      [422, () => setRate('2026-05', 1, 'always')],
+    ] as const;
+    for (const [index, [status, call]] of refused.entries()) {
+      // oxlint-disable-next-line no-await-in-loop -- one call at a time keeps failures readable
+      assert.equal((await call()).status, status, `call ${index}`);
+    }
   });
 
   it('refuses amounts that are too large', async () => {

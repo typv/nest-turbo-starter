@@ -34,6 +34,9 @@ describe('CreateCostDto', () => {
   it('requires a positive exchange rate for USD only', async () => {
     await expect(create({ currency: 'USD', exchangeRate: 26000 })).resolves.toBeDefined();
     await expect(create({ currency: 'USD' })).rejects.toThrow('Bad Request');
+    await expect(create({ currency: 'USD', exchangeRate: null })).resolves.toMatchObject({
+      exchangeRate: null,
+    });
     await expect(create({ currency: 'USD', exchangeRate: '' })).rejects.toThrow(
       'Bad Request',
     );

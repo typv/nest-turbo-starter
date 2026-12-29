@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { englishTranslator } from '../i18n/testing';
 import type { CostItem } from '../services/costs.service';
 import {
+   type AmountDraft,
    chartRows,
    chartSeries,
    createCostFormatters,
@@ -20,6 +21,7 @@ import {
    startDate,
    summarize,
    toDate,
+   toVnd,
 } from './cost-report';
 
 const t = englishTranslator('catalog');
@@ -246,14 +248,36 @@ describe('money', () => {
    });
 
    it('accepts only complete amounts', () => {
-      const vnd = { amount: '200000', currency: 'VND' as const, exchangeRate: '' };
-      assert.deepEqual(parseAmount(vnd), { amount: 200000, currency: 'VND', exchangeRate: 1 });
+      const parse = (draft: AmountDraft) => parseAmount(draft, '2026-01', []);
+      const own = { exchangeRate: '', followsWorkspace: false };
+      const vnd = { ...own, amount: '200000', currency: 'VND' as const };
+      assert.deepEqual(parse(vnd), { amount: 200000, currency: 'VND', exchangeRate: 1 });
       for (const amount of ['', ' ', '-1', '1.234', 'abc', '1e20', '2000000000000']) {
-         assert.equal(parseAmount({ ...vnd, amount }), null, amount);
+         assert.equal(parse({ ...vnd, amount }), null, amount);
       }
-      const usd = { amount: '10.5', currency: 'USD' as const, exchangeRate: '26000' };
-      assert.deepEqual(parseAmount(usd), { amount: 10.5, currency: 'USD', exchangeRate: 26000 });
-      assert.equal(parseAmount({ ...usd, exchangeRate: '' }), null);
-      assert.equal(parseAmount({ ...usd, exchangeRate: '0' }), null);
+      const usd = { ...vnd, amount: '10.5', currency: 'USD' as const, exchangeRate: '26000' };
+      assert.deepEqual(parse(usd), { amount: 10.5, currency: 'USD', exchangeRate: 26000 });
+      assert.equal(parse({ ...usd, exchangeRate: '' }), null);
+      assert.equal(parse({ ...usd, exchangeRate: '0' }), null);
+   });
+
+   it('follows the workspace rate of the month', () => {
+      const rates = [
+         { month: '2026-01', rate: 25_000 },
+         { month: '2026-03', rate: 26_000 },
+      ];
+      const draft = {
+         amount: '40',
+         currency: 'USD' as const,
+         exchangeRate: '',
+         followsWorkspace: true,
+      };
+      const value = parseAmount(draft, '2026-01', rates)!;
+      assert.equal(value.exchangeRate, null);
+      assert.equal(toVnd(value, '2026-02', rates), 1_000_000);
+      assert.equal(toVnd(value, '2026-03', rates), 1_040_000);
+      assert.equal(toVnd({ ...value, exchangeRate: 20_000 }, '2026-03', rates), 800_000);
+      const vnd = parseAmount({ ...draft, currency: 'VND' }, '2026-01', rates);
+      assert.equal(vnd?.exchangeRate, 1);
    });
 });

@@ -10,7 +10,14 @@ export type CostPriceScope = 'month' | 'onward';
 export interface CostAmount {
    amount: number;
    currency: CostCurrency;
-   exchangeRate: number;
+   /** VND for one unit: 1 for VND, null to follow the rates of the workspace. */
+   exchangeRate: number | null;
+}
+
+/** VND for one USD from `month` (YYYY-MM) until the next rate. */
+export interface ExchangeRate {
+   month: string;
+   rate: number;
 }
 
 export interface CostPrice extends CostAmount {
@@ -52,6 +59,8 @@ export interface CostReport {
    workspaceId: string;
    canManageShared: boolean;
    months: string[];
+   /** Sorted by month. */
+   rates: ExchangeRate[];
    items: CostItem[];
 }
 
@@ -82,6 +91,12 @@ export interface SetCostPricePayload extends CostAmount {
    scope: CostPriceScope;
 }
 
+export interface SetExchangeRatePayload {
+   workspaceId: string;
+   rate: number;
+   scope: CostPriceScope;
+}
+
 export const costsService = {
    getReport(query: CostReportQuery): Promise<CostReport> {
       return apiClient<CostReport>('/circle/api/costs/report', { params: { ...query } });
@@ -107,6 +122,20 @@ export const costsService = {
 
    removePrice(id: string, month: string): Promise<{ id: string }> {
       return apiClient(`/circle/api/costs/${id}/prices/${month}`, { method: 'DELETE' });
+   },
+
+   setRate(month: string, payload: SetExchangeRatePayload): Promise<{ rates: ExchangeRate[] }> {
+      return apiClient(`/circle/api/costs/rates/${month}`, {
+         method: 'PUT',
+         body: JSON.stringify(payload),
+      });
+   },
+
+   removeRate(month: string, workspaceId: string): Promise<{ rates: ExchangeRate[] }> {
+      return apiClient(`/circle/api/costs/rates/${month}`, {
+         method: 'DELETE',
+         params: { workspaceId },
+      });
    },
 
    remove(id: string): Promise<{ id: string }> {

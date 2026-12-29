@@ -24,6 +24,8 @@ import {
   SetCostPriceDto,
   UpdateCostDto,
 } from './dto/cost.dto';
+import type { MonthRate } from './exchange-rates';
+import { loadExchangeRates } from './exchange-rates.service';
 import { Cost, CostPrice, Project } from '../../data-access';
 
 const MAX_REPORT_MONTHS = 24;
@@ -34,17 +36,21 @@ function toPriceValue(price: CostPrice): CostPriceValue {
     month: price.effectiveMonth,
     amount: Number(price.amount),
     currency: price.currency,
-    exchangeRate: Number(price.exchangeRate),
+    exchangeRate: price.exchangeRate == null ? null : Number(price.exchangeRate),
   };
 }
 
-function toAmount(dto: CostAmountDto): CostAmount {
+function toAmount(dto: CostAmountDto, rates: MonthRate[]): CostAmount {
   const value = {
     amount: dto.amount,
     currency: dto.currency,
-    exchangeRate: dto.currency === 'USD' ? dto.exchangeRate! : 1,
+    exchangeRate: dto.currency === 'USD' ? (dto.exchangeRate ?? null) : 1,
   };
-  if (toVnd(value) > MAX_VND) {
+  if (value.exchangeRate === null && rates.length === 0) {
+    throw new BadRequestException('This workspace has no exchange rate yet');
+  }
+  const highest = value.exchangeRate ?? Math.max(...rates.map(({ rate }) => rate));
+  if (toVnd(value.amount, highest) > MAX_VND) {
     throw new BadRequestException(`A cost cannot exceed ${MAX_VND} VND`);
   }
   return value;
@@ -124,15 +130,17 @@ export class CostsService {
       },
       { orderBy: { createdAt: 'asc', id: 'asc' } },
     );
-    const [pricesByCost, projects] = await Promise.all([
+    const [pricesByCost, projects, rates] = await Promise.all([
       this.loadPrices(costs),
       this.loadProjects(costs),
+      loadExchangeRates(this.em, scope.workspaceId),
     ]);
 
     return {
       workspaceId: scope.workspaceId,
       canManageShared: scope.canManageShared,
       months,
+      rates,
       items: costs.map((cost) => {
         const project = cost.projectId ? projects.get(cost.projectId) : undefined;
         const prices = pricesByCost.get(cost.id) ?? [];
@@ -153,7 +161,7 @@ export class CostsService {
           endMonth: timeline.endMonth,
           endDay: timeline.endDay,
           prices,
-          monthly: monthlyAmounts(timeline, months, cutoff),
+          monthly: monthlyAmounts(timeline, months, cutoff, rates),
         };
       }),
     };
@@ -163,7 +171,8 @@ export class CostsService {
     const scope = await this.access.resolveScope(memberId, dto.workspaceId);
     const projectId = dto.projectId ?? null;
     await this.access.assertTarget(scope, projectId);
-    const price = { ...toAmount(dto), month: dto.month };
+    const rates = await loadExchangeRates(this.em, scope.workspaceId);
+    const price = { ...toAmount(dto, rates), month: dto.month };
     const cost = new Cost({
       id: v7(),
       workspaceId: scope.workspaceId,
@@ -216,8 +225,8 @@ export class CostsService {
 
   setPrice(id: string, month: string, dto: SetCostPriceDto, memberId: string) {
     assertMonth(month);
-    const amount = toAmount(dto);
     return this.change(id, memberId, async (tx, cost, prices) => {
+      const amount = toAmount(dto, await loadExchangeRates(tx, cost.workspaceId));
       const timeline = toTimeline(cost, prices);
       await this.savePrices(tx, id, reprice(timeline, month, amount, dto.scope));
     });
@@ -279,7 +288,7 @@ export class CostsService {
         effectiveMonth: price.month,
         amount: String(price.amount),
         currency: price.currency,
-        exchangeRate: String(price.exchangeRate),
+        exchangeRate: price.exchangeRate === null ? null : String(price.exchangeRate),
       })),
     );
   }

@@ -17,6 +17,7 @@ import {
 } from 'class-validator';
 import type { CostBilling, CostCurrency, CostKind } from '../../../data-access';
 import type { PriceScope } from '../cost-timeline';
+import type { RateScope } from '../exchange-rates';
 
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 
@@ -49,12 +50,15 @@ export class CostAmountDto {
   @IsIn(['VND', 'USD'])
   currency: CostCurrency;
 
-  @ApiPropertyOptional({ description: 'VND for one USD; required for USD' })
-  @ValidateIf((dto: CostAmountDto) => dto.currency === 'USD')
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'VND for one USD; required for USD, null follows the workspace rates',
+  })
+  @ValidateIf((dto: CostAmountDto) => dto.currency === 'USD' && dto.exchangeRate !== null)
   @AsSent()
   @IsNumber({ maxDecimalPlaces: 4 })
   @IsPositive()
-  exchangeRate?: number;
+  exchangeRate?: number | null;
 }
 
 export class CreateCostDto extends CostAmountDto {
@@ -153,6 +157,26 @@ export class SetCostPriceDto extends CostAmountDto {
   @ApiProperty({ enum: ['month', 'onward'] })
   @IsIn(['month', 'onward'])
   scope: PriceScope;
+}
+
+export class RateWorkspaceDto {
+  @ApiProperty({ example: 'acme' })
+  @IsString()
+  @IsNotEmpty()
+  workspaceId: string;
+}
+
+export class SetExchangeRateDto extends RateWorkspaceDto {
+  @ApiProperty({ example: 26000, description: 'VND for one USD' })
+  @AsSent()
+  @IsNumber({ maxDecimalPlaces: 4 })
+  @IsPositive()
+  @Max(1_000_000)
+  rate: number;
+
+  @ApiProperty({ enum: ['month', 'onward'] })
+  @IsIn(['month', 'onward'])
+  scope: RateScope;
 }
 
 export class CostReportQueryDto {

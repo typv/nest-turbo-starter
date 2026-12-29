@@ -30,8 +30,8 @@ import {
    splitDate,
    startDate,
 } from '@/lib/cost-report';
-import type { CostBilling, CostItem, CostKind } from '@/services/costs.service';
-import { AmountFields, EMPTY_AMOUNT } from './amount-fields';
+import type { CostBilling, CostItem, CostKind, ExchangeRate } from '@/services/costs.service';
+import { AmountFields, emptyAmount } from './amount-fields';
 import { CostDateFields } from './cost-date-fields';
 import { useTranslations } from 'use-intl';
 
@@ -40,6 +40,7 @@ interface CostFormDialogProps {
    canManageShared: boolean;
    /** YYYY-MM-DD */
    today: string;
+   rates: ExchangeRate[];
    /** Preselected project of a new cost. */
    projectId?: string;
    /** Edits this cost; its amounts are changed in the price dialog. */
@@ -54,6 +55,7 @@ export function CostFormDialog({
    workspaceId,
    canManageShared,
    today,
+   rates,
    projectId,
    item,
    isStopping = false,
@@ -83,9 +85,10 @@ export function CostFormDialog({
    const [end, setEnd] = useState(
       (item && endDate(item)) ?? (savedStart > today ? savedStart : today)
    );
-   const [draft, setDraft] = useState(EMPTY_AMOUNT);
+   const [draft, setDraft] = useState(() => emptyAmount(rates));
 
-   const amount = parseAmount(draft);
+   const amountMonth = splitDate(start || today).month;
+   const amount = parseAmount(draft, amountMonth, rates);
    const isMonthly = kind === 'monthly';
    const lastDate = isMonthly && hasEnd ? end : null;
    const firstDate = start || (item && `${item.startMonth}-01`);
@@ -189,7 +192,13 @@ export function CostFormDialog({
                            </SelectContent>
                         </Select>
                      </div>
-                     <AmountFields draft={draft} onChange={setDraft} disabled={isPending} />
+                     <AmountFields
+                        draft={draft}
+                        onChange={setDraft}
+                        month={amountMonth}
+                        rates={rates}
+                        disabled={isPending}
+                     />
                   </>
                )}
                {isMonthly && (

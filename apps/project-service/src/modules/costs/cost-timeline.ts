@@ -1,4 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
+import { type MonthRate, rateAt } from './exchange-rates';
+import { nextMonth } from './months';
 import type { CostBilling, CostCurrency, CostKind } from '../../data-access';
 import { calendarDateInTimeZone } from '../cycles/cycle-settings';
 
@@ -8,8 +10,8 @@ const COST_TIME_ZONE = 'Asia/Ho_Chi_Minh';
 export interface CostAmount {
   amount: number;
   currency: CostCurrency;
-  /** VND for one unit of `currency`; always 1 for VND. */
-  exchangeRate: number;
+  /** VND for one unit of `currency`: 1 for VND, null to follow the workspace. */
+  exchangeRate: number | null;
 }
 
 /** An amount that applies from `month` (YYYY-MM) until the next price. */
@@ -40,13 +42,6 @@ export interface MonthlyAmount {
 
 export type PriceScope = 'month' | 'onward';
 
-export function nextMonth(month: string) {
-  const [year, index] = month.split('-').map(Number);
-  return index === 12
-    ? `${String(year + 1).padStart(4, '0')}-01`
-    : `${month.slice(0, 5)}${String(index + 1).padStart(2, '0')}`;
-}
-
 export function monthsBetween(from: string, to: string) {
   const months: string[] = [];
   for (let month = from; month <= to; month = nextMonth(month)) months.push(month);
@@ -68,7 +63,7 @@ export function sortPrices(prices: CostPriceValue[]) {
 }
 
 /** Rounded per cost and month, so any grouping of the results adds up exactly. */
-export function toVnd({ amount, exchangeRate }: CostAmount) {
+export function toVnd(amount: number, exchangeRate: number): number {
   return Math.round(amount * exchangeRate);
 }
 
@@ -86,22 +81,25 @@ function amountInMonth(
   cost: CostTimeline,
   price: CostPriceValue,
   month: string,
+  rates: MonthRate[],
 ): MonthlyAmount | null {
   const { kind, billing, startDay, endMonth, endDay } = cost;
   const total = daysInMonth(month);
   const lastDay = month === endMonth ? (endDay ?? total) : total;
   const row = { month, priceMonth: price.month };
+  const exchangeRate = price.exchangeRate ?? rateAt(rates, month);
+  if (exchangeRate === undefined) throw new Error(`No exchange rate for ${month}`);
 
   if (kind === 'monthly' && billing === 'on_demand') {
     const isFirstMonth = month === sortPrices(cost.prices)[0].month;
     const firstDay = isFirstMonth ? dayInMonth(startDay ?? 1, month) : 1;
     const usedDays = lastDay - firstDay + 1;
-    const vnd = Math.round((price.amount * price.exchangeRate * usedDays) / total);
+    const vnd = Math.round((price.amount * exchangeRate * usedDays) / total);
     return { ...row, vnd, paidDay: null, usedDays };
   }
   const paidDay = startDay === null ? null : dayInMonth(startDay, month);
   if (paidDay !== null && paidDay > lastDay) return null;
-  return { ...row, vnd: toVnd(price), paidDay, usedDays: null };
+  return { ...row, vnd: toVnd(price.amount, exchangeRate), paidDay, usedDays: null };
 }
 
 /** Months without a cost are left out. Nothing counts after `cutoff`. */
@@ -109,10 +107,11 @@ export function monthlyAmounts(
   cost: CostTimeline,
   months: string[],
   cutoff?: string | null,
+  rates: MonthRate[] = [],
 ): MonthlyAmount[] {
   return months.flatMap((month) => {
     const price = cutoff && month > cutoff ? undefined : priceAt(cost, month);
-    return (price && amountInMonth(cost, price, month)) ?? [];
+    return (price && amountInMonth(cost, price, month, rates)) ?? [];
   });
 }
 

@@ -6,10 +6,10 @@ import {
   monthlyAmounts,
   monthsBetween,
   moveStart,
-  nextMonth,
   reprice,
   toVnd,
 } from './cost-timeline';
+import { nextMonth } from './months';
 
 const vnd = (month: string, amount: number): CostPriceValue => ({
   month,
@@ -52,10 +52,8 @@ describe('months', () => {
 
 describe('toVnd', () => {
   it('converts with the stored rate and rounds to whole dong', () => {
-    expect(
-      toVnd({ ...vnd('2026-01', 12.34), currency: 'USD', exchangeRate: 26_000 }),
-    ).toBe(320_840);
-    expect(toVnd(vnd('2026-01', 99.6))).toBe(100);
+    expect(toVnd(12.34, 26_000)).toBe(320_840);
+    expect(toVnd(99.6, 1)).toBe(100);
   });
 });
 
@@ -165,6 +163,55 @@ describe('monthlyAmounts with days', () => {
       },
     ]);
     expect(daysInMonth('2028-02')).toBe(29);
+  });
+});
+
+describe('monthlyAmounts with workspace rates', () => {
+  const rates = [
+    { month: '2026-12', rate: 26_000 },
+    { month: '2027-02', rate: 26_500 },
+  ];
+  const usd = (month: string, exchangeRate: number | null): CostPriceValue => ({
+    month,
+    amount: 40,
+    currency: 'USD',
+    exchangeRate,
+  });
+  const inVnd = (cost: CostTimeline, from: string, to: string) =>
+    monthlyAmounts(cost, monthsBetween(from, to), null, rates).map((row) => row.vnd);
+
+  it('uses the rate of each month', () => {
+    expect(inVnd(monthly([usd('2026-12', null)]), '2026-12', '2027-03')).toEqual([
+      1_040_000, 1_040_000, 1_060_000, 1_060_000,
+    ]);
+  });
+
+  it('uses the first rate for the months before it', () => {
+    expect(inVnd(monthly([usd('2026-10', null)]), '2026-10', '2026-12')).toEqual([
+      1_040_000, 1_040_000, 1_040_000,
+    ]);
+  });
+
+  it('leaves a price with its own rate alone', () => {
+    const cost = monthly([usd('2026-12', 27_000), usd('2027-03', null)]);
+    expect(inVnd(cost, '2027-01', '2027-03')).toEqual([1_080_000, 1_080_000, 1_060_000]);
+  });
+
+  it('counts the days in use at the rate of the month', () => {
+    const cost = {
+      ...monthly([usd('2026-12', null)], '2027-03'),
+      billing: 'on_demand' as const,
+      startDay: 15,
+      endDay: 10,
+    };
+    expect(inVnd(cost, '2026-12', '2027-03')).toEqual([
+      570_323, 1_040_000, 1_060_000, 341_935,
+    ]);
+  });
+
+  it('converts a one-time cost at the rate of its month', () => {
+    const cost = { ...monthly([usd('2027-02', null)]), kind: 'one_time' as const };
+    expect(inVnd(cost, '2026-12', '2027-03')).toEqual([1_060_000]);
   });
 });
 

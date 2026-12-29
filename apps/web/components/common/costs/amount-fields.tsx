@@ -10,33 +10,55 @@ import {
    SelectValue,
 } from '@/components/ui/select';
 import { type AmountDraft, parseAmount, toVnd } from '@/lib/cost-report';
-import type { CostAmount, CostCurrency } from '@/services/costs.service';
+import { rateAt } from '@/lib/exchange-rates';
+import type { CostAmount, CostCurrency, ExchangeRate } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
 
-export const EMPTY_AMOUNT: AmountDraft = { amount: '', currency: 'VND', exchangeRate: '' };
-
-export function toAmountDraft({ amount, currency, exchangeRate }: CostAmount): AmountDraft {
+/** A new USD amount follows the workspace as soon as it has a rate. */
+export function emptyAmount(rates: ExchangeRate[]): AmountDraft {
    return {
+      amount: '',
+      currency: 'VND',
+      exchangeRate: '',
+      followsWorkspace: rates.length > 0,
+   };
+}
+
+export function toAmountDraft(
+   { amount, currency, exchangeRate }: CostAmount,
+   rates: ExchangeRate[]
+): AmountDraft {
+   return {
+      ...emptyAmount(rates),
+
       amount: String(amount),
       currency,
-      exchangeRate: currency === 'USD' ? String(exchangeRate) : '',
+      ...(currency === 'USD' && {
+         exchangeRate: exchangeRate === null ? '' : String(exchangeRate),
+         followsWorkspace: exchangeRate === null,
+      }),
    };
 }
 
 interface AmountFieldsProps {
    draft: AmountDraft;
    onChange: (draft: AmountDraft) => void;
+   /** Month in which the amount starts, for its rate. */
+   month: string;
+   rates: ExchangeRate[];
    disabled?: boolean;
 }
 
-export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
-   const { formatVnd } = useCostFormatters();
+export function AmountFields({ draft, onChange, month, rates, disabled }: AmountFieldsProps) {
+   const { formatMonth, formatVnd } = useCostFormatters();
    const t = useTranslations('workspace');
 
-   const value = parseAmount(draft);
+   const value = parseAmount(draft, month, rates);
    const isUsd = draft.currency === 'USD';
-   const isFilled = draft.amount.trim() !== '' && (!isUsd || draft.exchangeRate.trim() !== '');
+   const needsRate = isUsd && !draft.followsWorkspace;
+   const isFilled = draft.amount.trim() !== '' && (!needsRate || draft.exchangeRate.trim() !== '');
+   const workspaceRate = isUsd && draft.followsWorkspace ? rateAt(rates, month) : null;
    const isInvalid = isFilled && !value;
 
    return (
@@ -75,7 +97,35 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
                </Select>
             </div>
          </div>
-         {isUsd && (
+         {isUsd && rates.length > 0 && (
+            <div className="space-y-2">
+               <Label htmlFor="cost-rate-source">{t('exchangeRate')}</Label>
+               <Select
+                  value={draft.followsWorkspace ? 'workspace' : 'own'}
+                  onValueChange={(source) =>
+                     onChange({ ...draft, followsWorkspace: source === 'workspace' })
+                  }
+                  disabled={disabled}
+               >
+                  <SelectTrigger id="cost-rate-source">
+                     <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                     <SelectItem value="workspace">{t('workspaceRate')}</SelectItem>
+                     <SelectItem value="own">{t('ownRate')}</SelectItem>
+                  </SelectContent>
+               </Select>
+               {workspaceRate !== null && (
+                  <p className="text-xs text-muted-foreground">
+                     {t('workspaceRateInMonth', {
+                        month: formatMonth(month),
+                        rate: formatVnd(workspaceRate),
+                     })}
+                  </p>
+               )}
+            </div>
+         )}
+         {needsRate && (
             <div className="space-y-2">
                <Label htmlFor="cost-exchange-rate">{t('exchangeRateVndPerUsd')}</Label>
                <Input
@@ -99,7 +149,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
             {isInvalid
                ? t('useDigitsOnlyWithA')
                : value
-                 ? `= ${formatVnd(toVnd(value))}`
+                 ? `= ${formatVnd(toVnd(value, month, rates))}`
                  : t('enterTheNumberWithoutThousands')}
          </p>
       </div>

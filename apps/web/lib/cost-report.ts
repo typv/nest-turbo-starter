@@ -6,7 +6,9 @@ import type {
    CostItem,
    CostKind,
    CostMonth,
+   ExchangeRate,
 } from '../services/costs.service';
+import { parseRate, rateAt } from './exchange-rates';
 
 export type CostGroupBy = 'project' | 'item' | 'kind';
 
@@ -117,26 +119,45 @@ export function createCostFormatters(locale: Locale) {
    };
 }
 
+/** The rate of an amount in a month: its own, or the one of the workspace. */
+export function exchangeRateOf(
+   { exchangeRate }: CostAmount,
+   month: string,
+   rates: ExchangeRate[]
+): number | null {
+   return exchangeRate ?? rateAt(rates, month);
+}
+
 /** Matches the rounding of the server. */
-export const toVnd = ({ amount, exchangeRate }: CostAmount) => Math.round(amount * exchangeRate);
+export function toVnd(value: CostAmount, month: string, rates: ExchangeRate[]): number {
+   return Math.round(value.amount * (exchangeRateOf(value, month, rates) ?? 0));
+}
 
 export interface AmountDraft {
    amount: string;
    currency: CostCurrency;
    exchangeRate: string;
+   /** Uses the rates of the workspace instead of `exchangeRate`. */
+   followsWorkspace: boolean;
 }
 
 /** Null until the draft can be saved. */
-export function parseAmount(draft: AmountDraft): CostAmount | null {
+export function parseAmount(
+   draft: AmountDraft,
+   month: string,
+   rates: ExchangeRate[]
+): CostAmount | null {
    const isUsd = draft.currency === 'USD';
    if (!/^\d+(\.\d{1,2})?$/.test(draft.amount.trim())) return null;
-   if (isUsd && !/^\d+(\.\d{1,4})?$/.test(draft.exchangeRate.trim())) return null;
+   const followsWorkspace = isUsd && draft.followsWorkspace;
+   const ownRate = isUsd ? parseRate(draft.exchangeRate) : 1;
+   if (!followsWorkspace && ownRate === null) return null;
    const value = {
       amount: Number(draft.amount),
       currency: draft.currency,
-      exchangeRate: isUsd ? Number(draft.exchangeRate) : 1,
+      exchangeRate: followsWorkspace ? null : ownRate,
    };
-   return value.exchangeRate > 0 && toVnd(value) <= MAX_VND ? value : null;
+   return toVnd(value, month, rates) <= MAX_VND ? value : null;
 }
 
 /* ---------------------------------- Prices --------------------------------- */
