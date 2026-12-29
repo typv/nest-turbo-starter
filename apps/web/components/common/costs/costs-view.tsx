@@ -72,10 +72,9 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    const [dialog, setDialog] = useState<OpenDialog | null>(null);
    const closeDialog = () => setDialog(null);
 
-   const range = recentMonths(Number(view.range));
-   const currentMonth = range.at(-1)!;
+   const [currentMonth] = recentMonths(1);
    const { data, error, isPending, isPlaceholderData, refetch } = useCostReport(
-      { workspaceId: orgId, from: range[0], to: currentMonth, projectId },
+      { workspaceId: orgId, from: view.from, to: view.to, projectId },
       !isHidden
    );
 
@@ -144,7 +143,11 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                   className={cn('space-y-4 transition-opacity', isPlaceholderData && 'opacity-60')}
                   aria-busy={isPlaceholderData}
                >
-                  <CostSummary months={data.months} items={shown.items} />
+                  <CostSummary
+                     months={data.months}
+                     items={shown.items}
+                     currentMonth={currentMonth}
+                  />
                   {shown.groups.length > 0 ? (
                      <>
                         <CostChart rows={shown.rows} series={shown.series} />

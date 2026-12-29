@@ -10,6 +10,7 @@ import {
    groupCosts,
    nextPriceMonth,
    parseAmount,
+   periodProblem,
    priceInEffect,
    projectOptions,
    recentMonths,
@@ -39,6 +40,13 @@ describe('months', () => {
    it('ends at the current month and crosses years', () => {
       assert.deepEqual(recentMonths(3, new Date(2026, 1, 28)), ['2025-12', '2026-01', '2026-02']);
       assert.deepEqual(recentMonths(2, new Date(2026, 2, 31)), ['2026-02', '2026-03']);
+   });
+
+   it('accepts a period of 1 to 24 months in order', () => {
+      assert.equal(periodProblem('2026-03', '2026-03'), null);
+      assert.equal(periodProblem('2025-02', '2027-01'), null);
+      assert.match(periodProblem('2025-01', '2027-01')!, /24 months/);
+      assert.match(periodProblem('2026-04', '2026-03')!, /start month/);
    });
 
    it('formats a month for people', () => {

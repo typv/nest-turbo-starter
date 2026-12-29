@@ -10,6 +10,7 @@ import {
    SelectValue,
 } from '@/components/ui/select';
 import { COST_KIND_LABELS, type CostGroupBy } from '@/lib/cost-report';
+import { CostPeriodPicker } from './cost-period-picker';
 import type { CostView } from './use-cost-view';
 
 const GROUP_LABELS: Record<CostGroupBy, string> = {
@@ -61,15 +62,7 @@ export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
 
    return (
       <div className="flex flex-wrap items-center gap-2">
-         <ToolbarSelect
-            label="Period"
-            value={view.range}
-            options={[
-               { value: '6', label: '6 months' },
-               { value: '12', label: '12 months' },
-            ]}
-            onChange={view.setRange}
-         />
+         <CostPeriodPicker view={view} />
          <ToolbarSelect
             label="Group by"
             value={view.groupBy}

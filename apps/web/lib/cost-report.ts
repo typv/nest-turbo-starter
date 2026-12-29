@@ -27,6 +27,19 @@ export function recentMonths(count: number, now = new Date()) {
    );
 }
 
+/** The report API serves at most this many months at once. */
+export const MAX_PERIOD_MONTHS = 24;
+
+/** Explains why a period cannot be shown, or returns null for a valid one. */
+export function periodProblem(from: string, to: string) {
+   if (from > to) return 'The start month must not be after the end month.';
+   const [fromYear, fromIndex] = from.split('-').map(Number);
+   const [toYear, toIndex] = to.split('-').map(Number);
+   return (toYear - fromYear) * 12 + toIndex - fromIndex >= MAX_PERIOD_MONTHS
+      ? `Choose at most ${MAX_PERIOD_MONTHS} months.`
+      : null;
+}
+
 const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
 
 export function formatMonth(month: string) {
