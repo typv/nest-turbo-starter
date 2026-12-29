@@ -1,6 +1,6 @@
-# Telegram project notifications
+# Telegram notifications
 
-Each project can post its activity to one or more Telegram groups. One Circle bot serves every workspace; groups are linked per project with a one-time code, so nobody pastes chat IDs.
+Each project can post its activity to one or more Telegram groups, and each workspace can post the progress of its targets. One Circle bot serves every workspace; groups are linked to a project or a workspace with a one-time code, so nobody pastes chat IDs. A group can be linked to both; the links are independent.
 
 ## How it works
 
@@ -25,7 +25,7 @@ Delivery is at-least-once. A crash between Telegram accepting a message and the 
 | `TELEGRAM_BOT_SERVICE_APP_PORT` | telegram-bot-service | Health endpoint port (default `3306`). |
 | `TELEGRAM_BOT_POLL_INTERVAL_MS` | telegram-bot-service | Delivery claim interval (default `3000`). |
 
-4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
+4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables, `Migration20261229150000` the `target*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
 
 **Run exactly one replica.** Telegram allows one `getUpdates` consumer per bot; a second instance (or a webhook set on the bot) makes both log `Another getUpdates consumer or a webhook is active` and back off. Delivery itself is safe with several workers, but linking needs one.
 
@@ -39,7 +39,32 @@ Allowed for workspace owners/admins, team leads/admins of the project's teams, a
 2. Add the bot to the group, then send the command in the group. The bot replies `Connected to <project>`; the dialog closes when the group appears.
 3. Expand a group to choose its events. Defaults: project deleted, project update posted, milestone added/completed, issue created, status changed, assignee changed, new comment.
 
-A code works once and only for its project. `/link` sent in a private chat gets instructions instead.
+A code works once and only for the project or workspace it was created for. `/link` sent in a private chat gets instructions instead.
+
+## Workspace targets
+
+Only workspace owners and admins link groups and set reminder times. Open **Targets** → **Notifications**, then **Connect group** and send the `/link` command as above (at most 10 codes per workspace per hour). The bot confirms in Vietnamese, the language of all target messages.
+
+Every linked group receives all three kinds of message; there is no event filter:
+
+| Event | Sent when |
+|---|---|
+| `target.progress` | A result is recorded |
+| `target.reached` | A recorded result takes the target from below its value to at least its value |
+| `target.reminder` | A reminder time passes; one message lists every running target that is not reached, those due first at the top (at most 20) |
+
+Editing a target, deleting a result and archiving send nothing.
+
+Reminders are off until enabled. `project-service` checks the times every minute in the workspace's time zone (default `Asia/Ho_Chi_Minh`):
+
+- A time is sent once, also after a restart. If several times passed while the service was down, only the latest is sent.
+- Saving the settings never sends a time that has already passed.
+- With no active group or no running target, the time is skipped, not postponed.
+- While Telegram is unreachable, a new reminder replaces the unsent one (`superseded`). Messages about recorded results are all kept.
+
+Turning reminders off does not stop messages about results; pause the group for that.
+
+**Rolling back:** a `telegram-bot-service` older than target messages cannot render them and drops them. Pause the workspace's groups before rolling the bot back, and resume them afterwards.
 
 ## Health and troubleshooting
 
@@ -64,7 +89,7 @@ A group upgraded to a supergroup is followed automatically (`migrate_to_chat_id`
 
 | Table | Contents |
 |---|---|
-| `integration_subscriptions` | Project ↔ chat, event filter, status. Unique per channel + project + chat. |
+| `integration_subscriptions` | Project or workspace (`scope_type`) ↔ chat, event filter, status. Unique per channel + scope + chat. |
 | `integration_events` | One row per published activity: type, actor, rendered summary, link path. |
 | `integration_deliveries` | One row per event × subscription: status, attempts, lease, next attempt. |
 | `integration_link_codes` | SHA-256 of each code, scope, expiry, used time. Plain codes are never stored. |

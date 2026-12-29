@@ -41,6 +41,8 @@ import { ProjectTemplate } from './project/project-template.entity';
 import { ProjectUpdate } from './project/project-update.entity';
 import { Project } from './project/project.entity';
 import { Review } from './review/review.entity';
+import { TargetReminderSettings } from './target/target-reminder-settings.entity';
+import { Target, TargetEntry } from './target/target.entity';
 import { TeamMember } from './team/team-member.entity';
 import { Team } from './team/team.entity';
 import { SavedView } from './view/saved-view.entity';
@@ -66,6 +68,7 @@ export * from './review';
 export * from './integration';
 export * from './api-key';
 export * from './cost';
+export * from './target';
 
 export const ALL_ENTITIES = [
   Workspace,
@@ -117,6 +120,9 @@ export const ALL_ENTITIES = [
   TeamDocument,
   Cost,
   CostPrice,
+  Target,
+  TargetEntry,
+  TargetReminderSettings,
   Notification,
   NotificationPreference,
   MemberPreference,

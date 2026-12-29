@@ -35,6 +35,7 @@ export const ROUTES = {
       MEMBERS: (orgId: string) => `/${orgId}/members`,
       DOCUMENTS: (orgId: string) => `/${orgId}/documents`,
       COSTS: (orgId: string) => `/${orgId}/costs`,
+      TARGETS: (orgId: string) => `/${orgId}/targets`,
       SETTINGS: (orgId: string) => `/${orgId}/settings`,
       SETTINGS_PROFILE: (orgId: string) => `/${orgId}/settings/profile`,
       SETTINGS_PREFERENCES: (orgId: string) => `/${orgId}/settings/preferences`,

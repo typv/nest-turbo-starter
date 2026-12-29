@@ -237,6 +237,7 @@
    "issues": "Issues",
    "documents": "Documents",
    "costs": "Costs",
+   "targets": "Targets",
    "projectHasDependencies": "Project has dependencies",
    "projectHasBlockingDependency": "Project has blocking dependency",
    "projectHasBlockedByDependency": "Project has blocked-by dependency",

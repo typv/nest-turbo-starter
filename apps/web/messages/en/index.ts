@@ -8,6 +8,7 @@ import issues from './issues.json';
 import projects from './projects.json';
 import settings from './settings.json';
 import workspace from './workspace.json';
+import targets from './targets.json';
 
 const messages = {
    common,
@@ -20,6 +21,7 @@ const messages = {
    projects,
    settings,
    workspace,
+   targets,
 };
 
 export default messages;

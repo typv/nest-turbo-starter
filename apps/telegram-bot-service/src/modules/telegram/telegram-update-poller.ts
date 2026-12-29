@@ -13,8 +13,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { firstValueFrom, Observable, timeout } from 'rxjs';
 import { TelegramApiClient, TelegramApiError } from './telegram-api-client';
 import { errorName } from './telegram-delivery-worker';
-import { parseLinkCommand } from './telegram-link-command';
-import { escapeHtml } from './telegram-message-renderer';
+import { connectedReply, parseLinkCommand } from './telegram-link-command';
 
 const CHANNEL = 'telegram';
 const LONG_POLL_SECONDS = 30;
@@ -178,10 +177,7 @@ export class TelegramUpdatePoller implements OnApplicationBootstrap, OnModuleDes
       return;
     }
     if (command.kind === 'missing_code') {
-      await this.reply(
-        message.chat.id,
-        'Send /link CODE using the code from the project settings in Circle.',
-      );
+      await this.reply(message.chat.id, 'Send /link CODE using the code from Circle.');
       return;
     }
 
@@ -196,8 +192,8 @@ export class TelegramUpdatePoller implements OnApplicationBootstrap, OnModuleDes
     await this.reply(
       message.chat.id,
       result.success
-        ? `Connected to <b>${escapeHtml(result.scopeName ?? 'the project')}</b>. Project activity will be posted here.`
-        : 'This code is invalid or has expired. Create a new one in the project settings.',
+        ? connectedReply(result.scopeType, result.scopeName)
+        : 'This code is invalid or has expired. Create a new one in Circle.',
     );
   }
 

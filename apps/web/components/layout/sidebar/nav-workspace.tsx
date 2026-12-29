@@ -8,6 +8,7 @@ import {
    Layers,
    LucideIcon,
    Settings,
+   Target,
    UserRound,
    Wallet,
 } from 'lucide-react';
@@ -32,6 +33,7 @@ import { useEffect, useState } from 'react';
 import { CustomizeSidebarDialog } from './customize-sidebar-dialog';
 import { ROUTES } from '@/constants/routes';
 import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
+import { useIsWorkspaceGuest } from '@/hooks/queries/use-workspaces-query';
 import { useTranslations } from 'use-intl';
 import type { MessageKey } from '@/i18n/types';
 
@@ -75,6 +77,12 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
       getUrl: (orgId) => ROUTES.WORKSPACE.COSTS(orgId),
    },
    {
+      key: 'targets',
+      nameKey: 'targets',
+      icon: Target,
+      getUrl: (orgId) => ROUTES.WORKSPACE.TARGETS(orgId),
+   },
+   {
       key: 'teams',
       nameKey: 'teams',
       icon: ContactRound,
@@ -96,6 +104,7 @@ export function NavWorkspace() {
    const pathname = usePathname();
    const { visibility, order } = useSidebarPrefsStore();
    const costsHidden = useIsCostsHidden();
+   const isGuest = useIsWorkspaceGuest();
    const [customizeOpen, setCustomizeOpen] = useState(false);
    const [mounted, setMounted] = useState(false);
    useEffect(() => setMounted(true), []);
@@ -112,6 +121,7 @@ export function NavWorkspace() {
    const items = orderedNav.filter(
       (item) =>
          (item.key !== 'costs' || !costsHidden) &&
+         (item.key !== 'targets' || !isGuest) &&
          (mounted ? isSidebarItemVisible(visibility[item.key], 0) : true)
    );
 

@@ -12,11 +12,12 @@ export interface TelegramSubscription {
    updatedAt: string;
 }
 
-export interface ProjectTelegramIntegration {
+export interface TelegramIntegration {
    canManage: boolean;
    botUsername: string | null;
-   eventTypes: string[];
-   defaultEventFilter: string[];
+   /** Only when the events can be chosen per group. */
+   eventTypes?: string[];
+   defaultEventFilter?: string[];
    subscriptions: TelegramSubscription[];
 }
 
@@ -32,34 +33,45 @@ export interface UpdateTelegramSubscriptionPayload {
    status?: 'active' | 'disabled';
 }
 
-const basePath = (projectId: string) =>
-   `/circle/api/projects/${encodeURIComponent(projectId)}/integrations/telegram`;
+/** What the groups follow: a project's activity or a workspace's targets. */
+export interface TelegramScope {
+   type: 'project' | 'workspace';
+   /** Workspaces also accept their slug. */
+   id: string;
+}
 
-export const projectTelegramIntegrationService = {
-   get(projectId: string) {
-      return apiClient<ProjectTelegramIntegration>(basePath(projectId));
+const basePath = ({ type, id }: TelegramScope) =>
+   `/circle/api/${type}s/${encodeURIComponent(id)}/integrations/telegram`;
+
+export const telegramIntegrationService = {
+   get(scope: TelegramScope) {
+      return apiClient<TelegramIntegration>(basePath(scope));
    },
 
-   createLinkCode(projectId: string) {
-      return apiClient<TelegramLinkCode>(`${basePath(projectId)}/link-codes`, {
+   createLinkCode(scope: TelegramScope) {
+      return apiClient<TelegramLinkCode>(`${basePath(scope)}/link-codes`, {
          method: 'POST',
       });
    },
 
-   update(projectId: string, subscriptionId: string, payload: UpdateTelegramSubscriptionPayload) {
+   update(
+      scope: TelegramScope,
+      subscriptionId: string,
+      payload: UpdateTelegramSubscriptionPayload
+   ) {
       return apiClient<TelegramSubscription>(
-         `${basePath(projectId)}/${encodeURIComponent(subscriptionId)}`,
+         `${basePath(scope)}/${encodeURIComponent(subscriptionId)}`,
          { method: 'PATCH', body: JSON.stringify(payload) }
       );
    },
 
-   remove(projectId: string, subscriptionId: string) {
+   remove(scope: TelegramScope, subscriptionId: string) {
       return apiClient<{ success: boolean }>(
-         `${basePath(projectId)}/${encodeURIComponent(subscriptionId)}`,
+         `${basePath(scope)}/${encodeURIComponent(subscriptionId)}`,
          { method: 'DELETE' }
       );
    },
 };
 
-export const projectTelegramIntegrationKey = (projectId: string) =>
-   ['project-telegram-integration', projectId] as const;
+export const telegramIntegrationKey = (scope: TelegramScope) =>
+   ['telegram-integration', scope.type, scope.id] as const;
