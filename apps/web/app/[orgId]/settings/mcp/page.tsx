@@ -3,7 +3,7 @@ import Header from '@/components/layout/headers/settings/header';
 import MainLayout from '@/components/layout/main-layout';
 import type { Metadata } from 'next';
 
-export const metadata: Metadata = { title: 'Hướng dẫn MCP' };
+export const metadata: Metadata = { title: 'MCP setup guide' };
 
 export default function Page() {
    return (

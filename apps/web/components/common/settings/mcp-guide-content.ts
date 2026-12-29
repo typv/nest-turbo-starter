@@ -12,7 +12,7 @@ interface McpClientGuide {
 }
 
 /** Stands in for the member's own key; the guide never shows a real one. */
-const KEY_PLACEHOLDER = 'circle_KEY_CUA_BAN';
+const KEY_PLACEHOLDER = 'circle_YOUR_KEY';
 
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 
@@ -22,14 +22,14 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
       name: 'Claude Code',
       steps: [
          {
-            text: 'Chạy lệnh này trong terminal. --scope user giúp dùng được ở mọi thư mục.',
+            text: 'Run this command in a terminal. --scope user makes it available in every folder.',
             code: `claude mcp add --scope user --transport http circle ${MCP_URL} \\\n  --header "Authorization: Bearer ${KEY_PLACEHOLDER}"`,
          },
          {
-            text: 'Kiểm tra kết nối. Dòng circle phải báo Connected.',
+            text: 'Check the connection. The circle line should say Connected.',
             code: 'claude mcp list',
          },
-         { text: 'Mở lại Claude Code để nhận các tool mới.' },
+         { text: 'Restart Claude Code to load the new tools.' },
       ],
    },
    {
@@ -37,7 +37,7 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
       name: 'Cursor',
       steps: [
          {
-            text: 'Thêm đoạn này vào ~/.cursor/mcp.json. Nếu file đã có server khác, chỉ thêm mục circle vào mcpServers.',
+            text: 'Add this to ~/.cursor/mcp.json. If the file already lists other servers, add only the circle entry to mcpServers.',
             code: json({
                mcpServers: {
                   circle: {
@@ -47,7 +47,7 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
                },
             }),
          },
-         { text: 'Mở phần MCP trong Settings của Cursor và kiểm tra circle đã bật.' },
+         { text: 'Open MCP in Cursor Settings and check that circle is enabled.' },
       ],
    },
    {
@@ -55,7 +55,7 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
       name: 'VS Code',
       steps: [
          {
-            text: 'Tạo file .vscode/mcp.json trong dự án. File này không chứa key nên có thể commit.',
+            text: 'Create .vscode/mcp.json in your project. The file contains no key, so it is safe to commit.',
             code: json({
                inputs: [
                   {
@@ -74,7 +74,9 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
                },
             }),
          },
-         { text: 'Khởi động server circle. VS Code hỏi key ở lần đầu và lưu lại an toàn.' },
+         {
+            text: 'Start the circle server. VS Code asks for the key the first time and stores it securely.',
+         },
       ],
    },
    {
@@ -82,11 +84,11 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
       name: 'Codex',
       steps: [
          {
-            text: 'Thêm đoạn này vào ~/.codex/config.toml.',
+            text: 'Add this to ~/.codex/config.toml.',
             code: `[mcp_servers.circle]\nurl = "${MCP_URL}"\nbearer_token_env_var = "CIRCLE_API_KEY"`,
          },
          {
-            text: 'Đặt key vào biến môi trường trước khi mở Codex.',
+            text: 'Set the key as an environment variable before you open Codex.',
             code: `export CIRCLE_API_KEY="${KEY_PLACEHOLDER}"`,
          },
       ],
@@ -94,37 +96,37 @@ export const MCP_CLIENT_GUIDES: McpClientGuide[] = [
 ];
 
 export const EXAMPLE_PROMPTS = [
-   'Liệt kê các project trong Circle và trạng thái của từng project.',
-   'Tạo issue "Sửa lỗi đăng nhập" cho team Engineering, ưu tiên cao.',
-   'Tóm tắt các issue chưa xong trong project Website.',
-   'Thêm bình luận vào issue ENG-12: đã sửa, chờ kiểm tra.',
+   'List the projects in Circle and the status of each one.',
+   'Create a high-priority issue "Fix login error" for the Engineering team.',
+   'Summarize the unfinished issues in the Website project.',
+   'Comment on issue ENG-12: fixed, waiting for review.',
 ];
 
 export const TOOL_GROUPS = [
-   { name: 'Issue', description: 'Xem, tạo, sửa, xóa, khôi phục, bình luận, liên kết' },
-   { name: 'Project', description: 'Xem, tạo, sửa, xóa, thành viên, cập nhật, milestone' },
-   { name: 'Cycle', description: 'Xem, tạo, sửa, xóa, bắt đầu, lịch sử' },
-   { name: 'Initiative', description: 'Xem, tạo, sửa, xóa, cập nhật' },
-   { name: 'Label và view', description: 'Xem, tạo, sửa, xóa' },
-   { name: 'Team và member', description: 'Xem, tạo, sửa, quản lý thành viên, xóa team' },
-   { name: 'Workspace', description: 'Xem, tạo, tham gia, tạo mã mời' },
+   { name: 'Issues', description: 'View, create, edit, delete, restore, comment, link' },
+   { name: 'Projects', description: 'View, create, edit, delete, members, updates, milestones' },
+   { name: 'Cycles', description: 'View, create, edit, delete, start, history' },
+   { name: 'Initiatives', description: 'View, create, edit, delete, updates' },
+   { name: 'Labels and views', description: 'View, create, edit, delete' },
+   { name: 'Teams and members', description: 'View, create, edit, manage members, delete teams' },
+   { name: 'Workspaces', description: 'View, create, join, create invite codes' },
 ];
 
 export const TROUBLESHOOTING = [
    {
-      problem: 'Lỗi 401 hoặc “A valid Circle API key is required”',
-      fix: 'Key sai, thiếu hoặc đã bị thu hồi. Kiểm tra header có đủ chữ Bearer, một dấu cách rồi mới đến key. Nếu vẫn lỗi, tạo key mới.',
+      problem: 'Error 401 or “A valid Circle API key is required”',
+      fix: 'The key is wrong, missing or revoked. Check that the header has the word Bearer, one space, then the key. If it still fails, create a new key.',
    },
    {
-      problem: 'Đã kết nối nhưng không thấy tool của Circle',
-      fix: 'Đóng rồi mở lại ứng dụng. Với Claude Code, gõ /mcp để xem trạng thái.',
+      problem: 'Connected, but no Circle tools appear',
+      fix: 'Close and reopen the app. In Claude Code, type /mcp to see the status.',
    },
    {
-      problem: 'Không thấy workspace hoặc project cần tìm',
-      fix: 'AI chỉ thấy những gì tài khoản của bạn thấy. Kiểm tra bạn đã tham gia workspace đó trên web chưa.',
+      problem: 'A workspace or project is missing',
+      fix: 'The AI sees only what your account can see. Check on the web that you have joined that workspace.',
    },
    {
-      problem: 'Ứng dụng yêu cầu đăng nhập OAuth',
-      fix: 'Circle chỉ hỗ trợ API key. Hãy dùng ứng dụng cho phép tự đặt header Authorization.',
+      problem: 'The app asks you to sign in with OAuth',
+      fix: 'Circle supports API keys only. Use an app that lets you set the Authorization header.',
    },
 ];

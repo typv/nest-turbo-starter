@@ -21,7 +21,7 @@ function CodeBlock({ code }: { code: string }) {
          <pre className="min-w-0 flex-1 overflow-x-auto py-2 font-mono text-xs leading-relaxed">
             {code}
          </pre>
-         <CopyButton label="đoạn mã" value={code} />
+         <CopyButton label="code" value={code} />
       </div>
    );
 }
@@ -31,24 +31,24 @@ export default function McpGuide() {
 
    return (
       <SettingsShell
-         title="Hướng dẫn MCP"
-         description="Kết nối Claude Code, Cursor và các ứng dụng AI khác để xem và cập nhật Circle bằng câu lệnh thường ngày."
+         title="MCP setup guide"
+         description="Connect Claude Code, Cursor and other AI apps to view and update Circle in plain language."
       >
          <SettingsSection
-            title="1. Tạo API key"
-            description="Mỗi người tự tạo key riêng, mỗi thiết bị hoặc ứng dụng một key. Key chỉ hiện một lần."
+            title="1. Create an API key"
+            description="Each person creates their own keys, one per device or app. A key is shown only once."
             action={
                <Button size="xs" asChild>
-                  <Link href={ROUTES.WORKSPACE.SETTINGS_SECURITY(orgId)}>Mở trang tạo key</Link>
+                  <Link href={ROUTES.WORKSPACE.SETTINGS_SECURITY(orgId)}>Create a key</Link>
                </Button>
             }
          >
-            <CopyField label="Địa chỉ MCP server" value={MCP_URL} />
+            <CopyField label="MCP server URL" value={MCP_URL} />
          </SettingsSection>
 
          <SettingsSection
-            title="2. Kết nối ứng dụng"
-            description="Thay circle_KEY_CUA_BAN bằng key bạn vừa tạo."
+            title="2. Connect your app"
+            description="Replace circle_YOUR_KEY with the key you just created."
          >
             <Tabs defaultValue={MCP_CLIENT_GUIDES[0].id} className="gap-4">
                <TabsList className="max-w-full justify-start overflow-x-auto">
@@ -73,7 +73,7 @@ export default function McpGuide() {
             </Tabs>
          </SettingsSection>
 
-         <SettingsSection title="3. Thử một câu lệnh">
+         <SettingsSection title="3. Try a prompt">
             <SettingsCard>
                {EXAMPLE_PROMPTS.map((prompt) => (
                   <SettingsRow
@@ -85,7 +85,7 @@ export default function McpGuide() {
             </SettingsCard>
          </SettingsSection>
 
-         <SettingsSection title="AI làm được gì">
+         <SettingsSection title="What the AI can do">
             <SettingsCard>
                {TOOL_GROUPS.map((group) => (
                   <SettingsRow
@@ -97,28 +97,31 @@ export default function McpGuide() {
             </SettingsCard>
          </SettingsSection>
 
-         <SettingsSection title="Quyền và bảo mật">
+         <SettingsSection title="Permissions and security">
             <ul className="list-disc space-y-2 pl-5 text-sm">
                <li>
-                  Key có toàn bộ quyền của tài khoản bạn, kể cả xóa dữ liệu. Hãy giữ key như mật
-                  khẩu.
+                  A key has all the permissions of your account, including deleting data. Protect it
+                  like a password.
                </li>
-               <li>Không gửi key qua chat và không commit file có chứa key.</li>
-               <li>Đọc kỹ yêu cầu trước khi cho phép AI xóa hoặc sửa nhiều mục cùng lúc.</li>
+               <li>Do not send keys in chat or commit files that contain them.</li>
                <li>
-                  Key không tự hết hạn. Khi lộ key hoặc đổi máy, bấm Revoke trong{' '}
+                  Read each request carefully before you let the AI delete or edit many items at
+                  once.
+               </li>
+               <li>
+                  Keys do not expire. If a key leaks or you change devices, select Revoke in{' '}
                   <Link
                      href={ROUTES.WORKSPACE.SETTINGS_SECURITY(orgId)}
                      className="underline underline-offset-4"
                   >
                      Security & access
                   </Link>
-                  . Key mất quyền ngay.
+                  . The key stops working immediately.
                </li>
             </ul>
          </SettingsSection>
 
-         <SettingsSection title="Khi gặp lỗi">
+         <SettingsSection title="Troubleshooting">
             <SettingsCard>
                {TROUBLESHOOTING.map((item) => (
                   <SettingsRow key={item.problem} title={item.problem} description={item.fix} />
