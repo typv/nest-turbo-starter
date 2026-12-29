@@ -19,14 +19,18 @@ import { useEffect, useRef, useState } from 'react';
 import Notifications from './notifications';
 import { AddViewDialog } from './add-view-dialog';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 const ISSUE_VIEW_TABS = [
-   { label: 'Active', segment: 'active' },
-   { label: 'Backlog', segment: 'backlog' },
-   { label: 'All issues', segment: 'all' },
-];
+   { labelKey: 'active', segment: 'active' },
+   { labelKey: 'backlog', segment: 'backlog' },
+   { labelKey: 'allIssues', segment: 'all' },
+] as const;
 
 function IssueViewTabs() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const pathname = usePathname();
    const searchParams = useSearchParams();
@@ -39,7 +43,12 @@ function IssueViewTabs() {
 
    if (error) {
       return (
-         <QueryErrorState subject="issue views" error={error} onRetry={() => refetch()} compact />
+         <QueryErrorState
+            subject={tCatalog('subject.issueViews')}
+            error={error}
+            onRetry={() => refetch()}
+            compact
+         />
       );
    }
 
@@ -84,7 +93,7 @@ function IssueViewTabs() {
                         : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50'
                   )}
                >
-                  {tab.label}
+                  {t(tab.labelKey)}
                </Link>
             );
          })}
@@ -111,7 +120,7 @@ function IssueViewTabs() {
                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <button
                            className="opacity-0 group-hover:opacity-100 hover:text-foreground text-muted-foreground p-0.5 rounded transition-opacity"
-                           title="View options"
+                           title={t('viewOptions')}
                         >
                            <MoreHorizontal className="size-3" />
                         </button>
@@ -122,7 +131,7 @@ function IssueViewTabs() {
                            className="text-red-500 hover:text-red-600 focus:text-red-600 flex items-center gap-2 cursor-pointer"
                         >
                            <Trash2 className="size-3.5" />
-                           Delete view
+                           {t('deleteView')}
                         </DropdownMenuItem>
                      </DropdownMenuContent>
                   </DropdownMenu>
@@ -133,7 +142,7 @@ function IssueViewTabs() {
          {/* Add View button matching Linear's "create view" affordance */}
          <button
             onClick={() => setIsAddViewOpen(true)}
-            title="Add view"
+            title={t('addView')}
             className="px-2 h-7 inline-flex items-center justify-center rounded-full border border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors cursor-pointer shrink-0"
          >
             <div className="relative flex items-center justify-center">
@@ -148,6 +157,9 @@ function IssueViewTabs() {
 }
 
 export default function HeaderNav() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { isSearchOpen, toggleSearch, closeSearch, setSearchQuery, searchQuery } =
       useSearchStore();
    const searchInputRef = useRef<HTMLInputElement>(null);
@@ -212,7 +224,7 @@ export default function HeaderNav() {
                            }
                         }
                      }}
-                     placeholder="Search issues..."
+                     placeholder={tCommon('searchIssues')}
                      className="pl-8 h-7 text-sm"
                      onKeyDown={(e) => {
                         if (e.key === 'Escape') {
@@ -232,7 +244,7 @@ export default function HeaderNav() {
                      size="icon"
                      onClick={toggleSearch}
                      className="h-8 w-8"
-                     aria-label="Search"
+                     aria-label={t('search')}
                   >
                      <SearchIcon className="h-4 w-4" />
                   </Button>

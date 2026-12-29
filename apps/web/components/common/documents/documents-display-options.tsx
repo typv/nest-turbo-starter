@@ -12,8 +12,11 @@ import {
 } from '@/components/ui/select';
 import { useDocumentsDisplayStore, DocOrdering } from '@/store/documents-display-store';
 import { SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 export function DocumentsDisplayOptions() {
+   const t = useTranslations('workspace');
+
    const { ordering, pinToTop, setOrdering, setPinToTop } = useDocumentsDisplayStore();
 
    return (
@@ -25,21 +28,21 @@ export function DocumentsDisplayOptions() {
          </PopoverTrigger>
          <PopoverContent align="end" className="w-64 p-3 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-               <span className="text-xs text-muted-foreground">Order by</span>
+               <span className="text-xs text-muted-foreground">{t('orderBy')}</span>
                <Select value={ordering} onValueChange={(val: DocOrdering) => setOrdering(val)}>
                   <SelectTrigger className="w-32 h-7 text-xs">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="name">Name (A-Z)</SelectItem>
-                     <SelectItem value="updatedAt">Last edited</SelectItem>
-                     <SelectItem value="createdAt">Date created</SelectItem>
+                     <SelectItem value="name">{t('nameAZ')}</SelectItem>
+                     <SelectItem value="updatedAt">{t('lastEdited')}</SelectItem>
+                     <SelectItem value="createdAt">{t('dateCreated')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-border/40">
-               <span className="text-xs text-muted-foreground">Pin favorites to top</span>
+               <span className="text-xs text-muted-foreground">{t('pinFavoritesToTop')}</span>
                <input
                   type="checkbox"
                   checked={pinToTop}

@@ -17,18 +17,27 @@ import { Button } from '../../ui/button';
 import { IssueDragType, IssueGrid } from './issue-grid';
 import { IssueLine } from './issue-line';
 import type { CreateIssueOptions } from '@/store/create-issue-store';
+import { useTranslations } from 'use-intl';
 
 /**
  * Generic descriptor of an issue group. Groups are usually statuses but the
  * "Display" settings also allow grouping by assignee / priority / project.
  */
+const DROP_LABELS = {
+   status: 'dropToUpdateStatus',
+   priority: 'dropToUpdatePriority',
+   assignee: 'dropToUpdateAssignee',
+   project: 'dropToUpdateProject',
+   milestone: 'dropToUpdateMilestone',
+} as const;
+
 export interface IssueGroupDescriptor {
    id: string;
    name: string;
    color: string;
    icon: ReactNode;
    /** Which field this column represents; enables board drop for that field. */
-   groupBy?: 'status' | 'priority' | 'assignee' | 'project' | 'milestone';
+   groupBy?: keyof typeof DROP_LABELS;
    status?: Status;
    priority?: Priority;
    assignee?: User | null;
@@ -166,6 +175,8 @@ const IssueGridList: FC<IssueGridListProps> = ({
    onToggleSelection,
    onFocusIssue,
 }) => {
+   const t = useTranslations('issues');
+
    const ref = useRef<HTMLDivElement>(null);
    const {
       updateIssue,
@@ -240,7 +251,7 @@ const IssueGridList: FC<IssueGridListProps> = ({
                >
                   <div className="bg-background border border-border rounded-md p-3 shadow-md max-w-[90%]">
                      <p className="text-sm font-medium text-center">
-                        Drop to update {group.groupBy === 'milestone' ? 'milestone' : group.groupBy}
+                        {group.groupBy && t(DROP_LABELS[group.groupBy])}
                      </p>
                   </div>
                </motion.div>

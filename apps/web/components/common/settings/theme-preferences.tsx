@@ -12,12 +12,14 @@ import { Check, ChevronDown, Pipette } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { SettingsCard, SettingsRow } from './shared';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 /* ------------------------------- theme list ------------------------------- */
 
 interface ThemeOption {
    id: string;
-   label: string;
+   labelKey: MessageKey<'settings'>;
    swatch: { bg: string; fg: string; accent: string };
 }
 
@@ -31,30 +33,36 @@ const SWATCHES: Record<string, ThemeOption['swatch']> = {
    'custom': { bg: '#1c1a2b', fg: '#eeeefc', accent: '#605e92' },
 };
 
-const LABELS: Record<string, string> = {
-   'system': 'System preference',
-   'light': 'Light',
-   'pure-light': 'Pure Light',
-   'dark': 'Dark',
-   'magic-blue': 'Magic Blue',
-   'classic-dark': 'Classic Dark',
-   'custom': 'Custom',
+const LABEL_KEYS: Record<string, MessageKey<'settings'>> = {
+   'system': 'themeSystem',
+   'light': 'themeLight',
+   'pure-light': 'themePureLight',
+   'dark': 'themeDark',
+   'magic-blue': 'themeMagicBlue',
+   'classic-dark': 'themeClassicDark',
+   'custom': 'themeCustom',
 };
 
-const option = (id: string): ThemeOption => ({ id, label: LABELS[id], swatch: SWATCHES[id] });
+const option = (id: string): ThemeOption => ({
+   id,
+   labelKey: LABEL_KEYS[id],
+   swatch: SWATCHES[id],
+});
 
 const LIGHT_VARIANTS = ['light', 'pure-light'].map(option);
 const DARK_VARIANTS = ['dark', 'magic-blue', 'classic-dark'].map(option);
 const ALL_OPTIONS = [option('system'), ...LIGHT_VARIANTS, ...DARK_VARIANTS, option('custom')];
 
 function ThemeSwatch({ swatch }: { swatch: ThemeOption['swatch'] }) {
+   const t = useTranslations('settings');
+
    return (
       <span
          className="inline-flex items-center gap-1 rounded-full border border-black/10 px-1.5 py-px text-[10px] font-medium shrink-0"
          style={{ backgroundColor: swatch.bg, color: swatch.fg }}
       >
          <span className="size-1 rounded-full" style={{ backgroundColor: swatch.accent }} />
-         Aa
+         {t('aa')}
       </span>
    );
 }
@@ -68,12 +76,13 @@ function ThemeSelect({
    value: string;
    onChange: (id: string) => void;
 }) {
+   const t = useTranslations('settings');
    const current = options.find((candidate) => candidate.id === value) ?? options[0];
    return (
       <DropdownMenu>
          <DropdownMenuTrigger className="h-8 px-2.5 rounded-md border bg-container text-sm inline-flex items-center gap-1.5 hover:bg-accent transition-colors outline-none">
             <ThemeSwatch swatch={current.swatch} />
-            {current.label}
+            {t(current.labelKey)}
             <ChevronDown className="size-3.5 text-muted-foreground" />
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end" className="min-w-52">
@@ -84,7 +93,7 @@ function ThemeSelect({
                   className="flex items-center gap-2 text-sm"
                >
                   <ThemeSwatch swatch={candidate.swatch} />
-                  <span className="flex-1">{candidate.label}</span>
+                  <span className="flex-1">{t(candidate.labelKey)}</span>
                   {value === candidate.id && <Check className="size-3.5" />}
                </DropdownMenuItem>
             ))}
@@ -142,6 +151,8 @@ function ContrastField({ value, onChange }: { value: number; onChange: (value: n
  * variables, import/export via the clipboard).
  */
 export function ThemePreferences() {
+   const t = useTranslations('settings');
+
    const {
       mode,
       lightVariant,
@@ -181,9 +192,9 @@ export function ThemePreferences() {
    const copyTheme = async () => {
       try {
          await navigator.clipboard.writeText(JSON.stringify(custom, null, 2));
-         toast.success('Theme copied to clipboard');
+         toast.success(t('themeCopiedToClipboard'));
       } catch {
-         toast.error('Could not access the clipboard');
+         toast.error(t('couldNotAccessTheClipboard'));
       }
    };
 
@@ -193,9 +204,9 @@ export function ThemePreferences() {
          if (typeof parsed !== 'object' || parsed === null) throw new Error('invalid');
          setCustom(parsed);
          setMode('custom');
-         toast.success('Theme imported from clipboard');
+         toast.success(t('themeImportedFromClipboard'));
       } catch {
-         toast.error('Clipboard does not contain a valid theme');
+         toast.error(t('clipboardDoesNotContainA'));
       }
    };
 
@@ -203,8 +214,8 @@ export function ThemePreferences() {
       <>
          <SettingsCard>
             <SettingsRow
-               title="Interface theme"
-               description="Select or customize your interface color scheme"
+               title={t('interfaceTheme')}
+               description={t('selectOrCustomizeYourInterface')}
                trailing={
                   <ThemeSelect
                      options={ALL_OPTIONS}
@@ -216,8 +227,8 @@ export function ThemePreferences() {
             {mode !== 'custom' && (
                <>
                   <SettingsRow
-                     title="Light"
-                     description="Theme to use for light system appearance"
+                     title={t('light')}
+                     description={t('themeToUseForLight')}
                      trailing={
                         <ThemeSelect
                            options={LIGHT_VARIANTS}
@@ -227,8 +238,8 @@ export function ThemePreferences() {
                      }
                   />
                   <SettingsRow
-                     title="Dark"
-                     description="Theme to use for dark system appearance"
+                     title={t('dark')}
+                     description={t('themeToUseForDark')}
                      trailing={
                         <ThemeSelect
                            options={DARK_VARIANTS}
@@ -242,7 +253,7 @@ export function ThemePreferences() {
             {mode === 'custom' && (
                <>
                   <SettingsRow
-                     title="Accent"
+                     title={t('accent')}
                      trailing={
                         <ColorField
                            value={custom.accent}
@@ -251,7 +262,7 @@ export function ThemePreferences() {
                      }
                   />
                   <SettingsRow
-                     title="Background"
+                     title={t('background')}
                      trailing={
                         <ColorField
                            value={custom.background}
@@ -260,7 +271,7 @@ export function ThemePreferences() {
                      }
                   />
                   <SettingsRow
-                     title="Contrast"
+                     title={t('contrast')}
                      trailing={
                         <ContrastField
                            value={custom.contrast}
@@ -276,7 +287,7 @@ export function ThemePreferences() {
             <>
                <SettingsCard>
                   <SettingsRow
-                     title="Custom sidebar theme"
+                     title={t('customSidebarTheme')}
                      trailing={
                         <Switch
                            checked={custom.sidebar}
@@ -287,7 +298,7 @@ export function ThemePreferences() {
                   {custom.sidebar && (
                      <>
                         <SettingsRow
-                           title="Accent"
+                           title={t('accent')}
                            trailing={
                               <ColorField
                                  value={custom.sidebarAccent}
@@ -296,7 +307,7 @@ export function ThemePreferences() {
                            }
                         />
                         <SettingsRow
-                           title="Background"
+                           title={t('background')}
                            trailing={
                               <ColorField
                                  value={custom.sidebarBackground}
@@ -305,7 +316,7 @@ export function ThemePreferences() {
                            }
                         />
                         <SettingsRow
-                           title="Contrast"
+                           title={t('contrast')}
                            trailing={
                               <ContrastField
                                  value={custom.sidebarContrast}
@@ -318,20 +329,20 @@ export function ThemePreferences() {
                </SettingsCard>
                <SettingsCard>
                   <SettingsRow
-                     title="Sharing"
+                     title={t('sharing')}
                      trailing={
                         <span className="inline-flex items-center gap-4 text-sm">
                            <button
                               onClick={importTheme}
                               className="hover:text-foreground text-muted-foreground transition-colors"
                            >
-                              Import theme
+                              {t('importTheme')}
                            </button>
                            <button
                               onClick={copyTheme}
                               className="hover:text-foreground text-muted-foreground transition-colors"
                            >
-                              Copy current theme
+                              {t('copyCurrentTheme')}
                            </button>
                         </span>
                      }

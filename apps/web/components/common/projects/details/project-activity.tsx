@@ -12,14 +12,10 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useIsWorkspaceAdmin } from '@/hooks/queries/use-workspaces-query';
 import { cn } from '@/lib/utils';
-import {
-   projectUpdateHealthColor,
-   projectUpdateHealthLabel,
-   type ProjectUpdateHealth,
-} from '@/lib/project-health';
+import { projectUpdateHealthColor, type ProjectUpdateHealth } from '@/lib/project-health';
 import type { ProjectUpdate } from '@/mock-data/project-details';
 import { useAuthStore } from '@/store/auth-store';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Ellipsis } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ProjectSidePanel } from './project-side-panel';
@@ -30,13 +26,14 @@ interface ProjectActivityProps {
 }
 
 function HealthBadge({ health }: { health: ProjectUpdateHealth }) {
+   const tCatalog = useTranslations('catalog');
    return (
       <span className="inline-flex items-center gap-1.5 text-xs font-medium rounded-full border px-2 py-0.5">
          <span
             className="size-2 rounded-full"
             style={{ backgroundColor: projectUpdateHealthColor[health] }}
          />
-         {projectUpdateHealthLabel[health]}
+         {tCatalog(`health.${health}`)}
       </span>
    );
 }
@@ -50,6 +47,10 @@ function UpdateCard({
    projectId: string;
    currentUserId?: string;
 }) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const updateMutation = useUpdateProjectUpdate();
    const deleteMutation = useDeleteProjectUpdate();
    const [editing, setEditing] = useState(false);
@@ -105,9 +106,9 @@ function UpdateCard({
             ) : (
                <span className="size-5 rounded-full bg-muted" aria-hidden="true" />
             )}
-            <span className="font-medium">{update.author?.name ?? 'Unknown member'}</span>
+            <span className="font-medium">{update.author?.name ?? tCommon('unknownMember')}</span>
             <span className="text-xs text-muted-foreground">
-               {format(parseISO(update.date), 'MMM d')}
+               {formatDate(parseISO(update.date), 'MMM d')}
             </span>
             <div className="ml-auto flex items-center gap-2">
                <HealthBadge health={editing ? health : update.health} />
@@ -118,22 +119,24 @@ function UpdateCard({
                            variant="ghost"
                            size="icon"
                            className="size-7"
-                           aria-label="Project update actions"
+                           aria-label={t('projectUpdateActions')}
                         >
                            <Ellipsis className="size-3.5" />
                         </Button>
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={startEditing}>Edit update</DropdownMenuItem>
+                        <DropdownMenuItem onClick={startEditing}>
+                           {t('editUpdate')}
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                            className="text-destructive"
                            onClick={() => {
-                              if (window.confirm('Delete this project update?')) {
+                              if (window.confirm(t('deleteThisProjectUpdate'))) {
                                  deleteMutation.mutate({ projectId, updateId: update.id });
                               }
                            }}
                         >
-                           Delete update
+                           {t('deleteUpdate')}
                         </DropdownMenuItem>
                      </DropdownMenuContent>
                   </DropdownMenu>
@@ -149,20 +152,20 @@ function UpdateCard({
                      onChange={(event) => setHealth(event.target.value as ProjectUpdateHealth)}
                      className="h-8 rounded-md border bg-background px-2 text-xs"
                   >
-                     <option value="on-track">On track</option>
-                     <option value="at-risk">At risk</option>
-                     <option value="off-track">Off track</option>
+                     <option value="on-track">{t('onTrack')}</option>
+                     <option value="at-risk">{t('atRisk')}</option>
+                     <option value="off-track">{t('offTrack')}</option>
                   </select>
                   <div className="flex gap-2">
                      <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button
                         size="sm"
                         disabled={updateMutation.isPending || !text.trim()}
                         onClick={save}
                      >
-                        {updateMutation.isPending ? 'Saving...' : 'Save'}
+                        {updateMutation.isPending ? tCommon('saving') : tCommon('save')}
                      </Button>
                   </div>
                </div>
@@ -209,11 +212,20 @@ import {
    usePostProjectUpdate,
    useUpdateProjectUpdate,
 } from '@/hooks/queries/use-projects-query';
+import { useTranslations } from 'use-intl';
 import { useIssues } from '@/hooks/queries/use-issues-query';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useFormatters } from '@/i18n/use-formatters';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 /** Project "Activity" tab: update composer + monthly timeline. */
 export default function ProjectActivity({ projectId }: ProjectActivityProps) {
+   const tCatalog = useTranslations('catalog');
+   const { formatDate } = useFormatters();
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const {
       data: project,
@@ -252,11 +264,11 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
    const updatesByMonth = useMemo(() => {
       const groups = new Map<string, ProjectUpdate[]>();
       for (const update of updates) {
-         const month = format(parseISO(update.date), 'MMMM');
+         const month = formatDate(parseISO(update.date), 'MMMM');
          groups.set(month, [...(groups.get(month) ?? []), update]);
       }
       return [...groups.entries()];
-   }, [updates]);
+   }, [formatDate, updates]);
 
    const completedPercent =
       issues.length > 0
@@ -268,18 +280,32 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
          : 0;
 
    if (isProjectError) {
-      return <QueryErrorState subject="project" error={projectError} onRetry={refetchProject} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.project')}
+            error={projectError}
+            onRetry={refetchProject}
+         />
+      );
    }
 
    if (isDetailError) {
       return (
-         <QueryErrorState subject="project activity" error={detailError} onRetry={refetchDetail} />
+         <QueryErrorState
+            subject={tCatalog('subject.projectActivity')}
+            error={detailError}
+            onRetry={refetchDetail}
+         />
       );
    }
 
    if (isIssuesError) {
       return (
-         <QueryErrorState subject="project issues" error={issuesError} onRetry={refetchIssues} />
+         <QueryErrorState
+            subject={tCatalog('subject.projectIssues')}
+            error={issuesError}
+            onRetry={refetchIssues}
+         />
       );
    }
 
@@ -290,15 +316,13 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
    if (!project) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Project not found</p>
-            <p className="text-xs text-muted-foreground">
-               This project does not exist or has been removed.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('projectNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisProjectDoesNotExist')}</p>
             <Link
                href={`/${orgId ?? ''}/projects`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to projects
+               {t('backToProjects')}
             </Link>
          </div>
       );
@@ -335,13 +359,13 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                               type="button"
                               onClick={() => setMode(value)}
                               className={cn(
-                                 'px-2 py-1 rounded-[5px] capitalize transition-colors',
+                                 'px-2 py-1 rounded-[5px] transition-colors',
                                  mode === value
                                     ? 'bg-accent text-foreground'
                                     : 'text-muted-foreground hover:text-foreground'
                               )}
                            >
-                              {value}
+                              {tCatalog(`composerMode.${value}`)}
                            </button>
                         ))}
                      </div>
@@ -351,7 +375,7 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                               <HealthBadge health={health} />
                            </DropdownMenuTrigger>
                            <DropdownMenuContent align="start" className="w-40">
-                              {(Object.keys(projectUpdateHealthLabel) as ProjectUpdateHealth[]).map(
+                              {(Object.keys(projectUpdateHealthColor) as ProjectUpdateHealth[]).map(
                                  (value) => (
                                     <DropdownMenuItem key={value} onClick={() => setHealth(value)}>
                                        <span
@@ -360,7 +384,7 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                                              backgroundColor: projectUpdateHealthColor[value],
                                           }}
                                        />
-                                       {projectUpdateHealthLabel[value]}
+                                       {tCatalog(`health.${value}`)}
                                     </DropdownMenuItem>
                                  )
                               )}
@@ -372,43 +396,43 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                   <textarea
                      value={text}
                      onChange={(event) => setText(event.target.value)}
-                     placeholder={
-                        mode === 'update' ? 'Write a project update…' : 'Leave a comment…'
-                     }
+                     placeholder={mode === 'update' ? t('writeAProjectUpdate') : t('leaveAComment')}
                      className="mt-3 w-full min-h-24 resize-y bg-transparent text-sm outline-none placeholder:text-muted-foreground"
                   />
 
                   {mode === 'update' && (
                      <div className="mt-1 border-l-2 pl-4 py-1 flex flex-col gap-1.5 text-xs text-muted-foreground">
                         <div className="flex gap-6">
-                           <span className="w-20">Priority</span>
+                           <span className="w-20">{tCommon('priority')}</span>
                            <span>
-                              No priority →{' '}
-                              <span className="text-foreground">{project.priority.name}</span>
+                              {t('noPriority')}{' '}
+                              <span className="text-foreground">
+                                 {priorityLabel(project.priority)}
+                              </span>
                            </span>
                         </div>
                         <div className="flex gap-6">
-                           <span className="w-20">Lead</span>
+                           <span className="w-20">{tCommon('lead')}</span>
                            <span>
                               <span className="text-foreground">
-                                 {project.lead?.name ?? 'No lead'}
+                                 {project.lead?.name ?? tCommon('noLead')}
                               </span>{' '}
-                              assigned
+                              {t('assigned')}
                            </span>
                         </div>
                         <div className="flex gap-6">
-                           <span className="w-20">Target date</span>
+                           <span className="w-20">{t('targetDate')}</span>
                            <span>
-                              set to{' '}
+                              {t('setTo')}{' '}
                               <span className="text-foreground">
                                  {project.targetDate
-                                    ? format(parseISO(project.targetDate), 'MMM do')
+                                    ? formatDate(parseISO(project.targetDate), 'MMM do')
                                     : '—'}
                               </span>
                            </span>
                         </div>
                         <div className="flex gap-6">
-                           <span className="w-20">Progress</span>
+                           <span className="w-20">{tCommon('progress')}</span>
                            <span>
                               0% → <span className="text-foreground">{completedPercent}%</span>
                            </span>
@@ -423,7 +447,7 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                            onClick={handlePost}
                            disabled={text.trim() === '' || postUpdateMutation.isPending}
                         >
-                           Post {mode === 'update' ? 'update' : 'comment'}
+                           {mode === 'update' ? t('postUpdate') : t('postComment')}
                         </Button>
                      </div>
                   </div>
@@ -434,7 +458,7 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                {/* Persisted activity */}
                {activities.length > 0 && (
                   <div className="mt-8">
-                     <h3 className="text-lg font-semibold mb-3">Activity</h3>
+                     <h3 className="text-lg font-semibold mb-3">{tCommon('activity')}</h3>
                      <div className="flex flex-col gap-2">
                         {activities.map((activity) => (
                            <div
@@ -456,11 +480,11 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                                  />
                               )}
                               <span className="text-foreground">
-                                 {activity.user?.name ?? 'Unknown member'}
+                                 {activity.user?.name ?? tCommon('unknownMember')}
                               </span>
                               <span>{activity.text}</span>
                               <span className="ml-auto text-xs">
-                                 {format(parseISO(activity.date), 'MMM d')}
+                                 {formatDate(parseISO(activity.date), 'MMM d')}
                               </span>
                            </div>
                         ))}
@@ -471,12 +495,14 @@ export default function ProjectActivity({ projectId }: ProjectActivityProps) {
                {/* Timeline */}
                {updatesByMonth.length === 0 ? (
                   <p className="mt-10 text-sm text-muted-foreground text-center">
-                     No updates yet — post the first one to keep the team in the loop.
+                     {t('noUpdatesYetPostThe')}
                   </p>
                ) : (
                   updatesByMonth.map(([month, monthUpdates]) => (
                      <div key={month} className="mt-8">
-                        <h3 className="text-lg font-semibold mb-3">{month}</h3>
+                        <h3 className="text-lg font-semibold mb-3 first-letter:uppercase">
+                           {month}
+                        </h3>
                         <div className="flex flex-col gap-3">
                            {monthUpdates.map((update) => (
                               <UpdateCard

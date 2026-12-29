@@ -1,5 +1,6 @@
 import { getCookie, setCookie, removeCookie } from '@/lib/utils/cookies';
 import { API_BASE_URL } from './base-url';
+import { storeText } from '@/i18n/store-text';
 
 export type QueryParamValue =
    | string
@@ -128,7 +129,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
             if (typeof window !== 'undefined') {
                window.location.href = '/login';
             }
-            throw new Error('Session expired. Please log in again.');
+            throw new Error(storeText('sessionExpired'));
          }
       }
 

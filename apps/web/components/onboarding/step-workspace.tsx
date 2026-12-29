@@ -6,15 +6,16 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SITE_HOST } from '@/lib/utils/site-url';
+import { useTranslations } from 'use-intl';
 
 export const GRADIENT_PRESETS = [
-   { label: 'Sunset', value: 'from-orange-600 to-amber-500' },
-   { label: 'Indigo', value: 'from-indigo-600 to-violet-500' },
-   { label: 'Emerald', value: 'from-emerald-600 to-teal-500' },
-   { label: 'Rose', value: 'from-rose-600 to-pink-500' },
-   { label: 'Cyan', value: 'from-blue-600 to-cyan-500' },
-   { label: 'Fuchsia', value: 'from-fuchsia-600 to-purple-500' },
-];
+   { labelKey: 'sunset', value: 'from-orange-600 to-amber-500' },
+   { labelKey: 'indigo', value: 'from-indigo-600 to-violet-500' },
+   { labelKey: 'emerald', value: 'from-emerald-600 to-teal-500' },
+   { labelKey: 'rose', value: 'from-rose-600 to-pink-500' },
+   { labelKey: 'cyan', value: 'from-blue-600 to-cyan-500' },
+   { labelKey: 'fuchsia', value: 'from-fuchsia-600 to-purple-500' },
+] as const;
 
 function slugify(text: string): string {
    return text
@@ -47,6 +48,9 @@ export function StepWorkspace({
    setWorkspaceIcon,
    onNext,
 }: StepWorkspaceProps) {
+   const t = useTranslations('auth');
+   const tCommon = useTranslations('common');
+
    const [isSlugCustomized, setIsSlugCustomized] = React.useState(false);
 
    const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -76,14 +80,12 @@ export function StepWorkspace({
          <div className="space-y-1 text-center sm:text-left">
             <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-orange-500/10 text-orange-500 text-[11px] font-medium tracking-wide">
                <Sparkles className="size-3" />
-               Step 1 of 3
+               {t('step1Of3')}
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
-               Create your workspace
+               {t('createYourWorkspace')}
             </h2>
-            <p className="text-xs text-muted-foreground">
-               A workspace is your team&apos;s home for projects, issues, and cycles.
-            </p>
+            <p className="text-xs text-muted-foreground">{t('aWorkspaceIsYourTeams')}</p>
          </div>
 
          {/* Live Preview Card */}
@@ -95,11 +97,11 @@ export function StepWorkspace({
             </div>
             <div className="flex-1 min-w-0">
                <p className="text-sm font-semibold truncate text-foreground">
-                  {workspaceName.trim() || 'Your Company / Team'}
+                  {workspaceName.trim() || t('yourCompanyTeam')}
                </p>
                <p className="text-xs text-muted-foreground font-mono truncate flex items-center gap-1 mt-0.5">
                   <Globe className="size-3 shrink-0" />
-                  {SITE_HOST}/{workspaceSlug || 'workspace-url'}
+                  {SITE_HOST}/{workspaceSlug || t('workspaceUrl')}
                </p>
             </div>
          </div>
@@ -108,13 +110,13 @@ export function StepWorkspace({
          <div className="space-y-4">
             <div className="space-y-1.5">
                <Label htmlFor="ws-name" className="text-xs font-medium text-foreground">
-                  Workspace Name <span className="text-destructive">*</span>
+                  {t('workspaceName')} <span className="text-destructive">*</span>
                </Label>
                <Input
                   id="ws-name"
                   value={workspaceName}
                   onChange={handleNameChange}
-                  placeholder="Acme Corp, Vercel, Linear..."
+                  placeholder={t('acmeCorpVercelLinear')}
                   className="h-10 text-sm bg-background/60 border-input"
                   autoFocus
                   required
@@ -123,7 +125,7 @@ export function StepWorkspace({
 
             <div className="space-y-1.5">
                <Label htmlFor="ws-slug" className="text-xs font-medium text-foreground">
-                  Workspace URL Identifier
+                  {t('workspaceUrlIdentifier')}
                </Label>
                <div className="flex items-center rounded-md border border-input bg-background/60 focus-within:ring-1 focus-within:ring-ring">
                   <span className="pl-3 text-xs text-muted-foreground font-mono select-none">
@@ -133,7 +135,7 @@ export function StepWorkspace({
                      id="ws-slug"
                      value={workspaceSlug}
                      onChange={handleSlugChange}
-                     placeholder="acme-corp"
+                     placeholder={t('acmeCorp')}
                      className="h-10 text-xs font-mono border-0 focus-visible:ring-0 shadow-none bg-transparent"
                   />
                </div>
@@ -141,7 +143,9 @@ export function StepWorkspace({
 
             {/* Gradient Selector */}
             <div className="space-y-2">
-               <Label className="text-xs font-medium text-foreground">Workspace Color Style</Label>
+               <Label className="text-xs font-medium text-foreground">
+                  {t('workspaceColorStyle')}
+               </Label>
                <div className="flex items-center gap-2.5 pt-0.5">
                   {GRADIENT_PRESETS.map((preset) => (
                      <button
@@ -168,7 +172,7 @@ export function StepWorkspace({
                disabled={!workspaceName.trim()}
                className="h-9 px-5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 transition-all shadow-sm"
             >
-               Continue
+               {tCommon('continue')}
                <ArrowRight className="size-3.5 ml-1.5" />
             </Button>
          </div>

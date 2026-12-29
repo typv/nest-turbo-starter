@@ -29,35 +29,37 @@ import {
    LayoutList,
    SlidersHorizontal,
 } from 'lucide-react';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const GROUPINGS: { value: GroupingKey; label: string }[] = [
-   { value: 'status', label: 'Status' },
-   { value: 'status-type', label: 'Status type' },
-   { value: 'assignee', label: 'Assignee' },
-   { value: 'project', label: 'Project' },
-   { value: 'priority', label: 'Priority' },
-   { value: 'cycle', label: 'Cycle' },
-   { value: 'label', label: 'Label' },
-   { value: 'parent', label: 'Parent issue' },
-   { value: 'milestone', label: 'Milestone' },
-   { value: 'none', label: 'No grouping' },
+const GROUPINGS: { value: GroupingKey; labelKey: MessageKey<'layout'> }[] = [
+   { value: 'status', labelKey: 'status' },
+   { value: 'status-type', labelKey: 'statusType' },
+   { value: 'assignee', labelKey: 'assignee' },
+   { value: 'project', labelKey: 'project3' },
+   { value: 'priority', labelKey: 'priority' },
+   { value: 'cycle', labelKey: 'cycle' },
+   { value: 'label', labelKey: 'label' },
+   { value: 'parent', labelKey: 'parentIssue2' },
+   { value: 'milestone', labelKey: 'milestone' },
+   { value: 'none', labelKey: 'noGrouping' },
 ];
 
-const BOARD_COLUMNS: { value: GroupingKey; label: string }[] = GROUPINGS.filter(
+const BOARD_COLUMNS: { value: GroupingKey; labelKey: MessageKey<'layout'> }[] = GROUPINGS.filter(
    (option) => option.value !== 'none'
 );
 
-const ORDERINGS: { value: OrderingKey; label: string }[] = [
-   { value: 'manual', label: 'Manual' },
-   { value: 'title', label: 'Title' },
-   { value: 'status', label: 'Status' },
-   { value: 'priority', label: 'Priority' },
-   { value: 'assignee', label: 'Assignee' },
-   { value: 'estimate', label: 'Estimate' },
-   { value: 'updated', label: 'Updated' },
-   { value: 'created', label: 'Created' },
-   { value: 'due-date', label: 'Due date' },
-   { value: 'time-in-status', label: 'Time in status' },
+const ORDERINGS: { value: OrderingKey; labelKey: MessageKey<'layout'> }[] = [
+   { value: 'manual', labelKey: 'manual' },
+   { value: 'title', labelKey: 'title' },
+   { value: 'status', labelKey: 'status' },
+   { value: 'priority', labelKey: 'priority' },
+   { value: 'assignee', labelKey: 'assignee' },
+   { value: 'estimate', labelKey: 'estimate' },
+   { value: 'updated', labelKey: 'updated' },
+   { value: 'created', labelKey: 'created' },
+   { value: 'due-date', labelKey: 'dueDate' },
+   { value: 'time-in-status', labelKey: 'timeInStatus' },
 ];
 
 interface DisplayOptionsProps {
@@ -77,6 +79,10 @@ export function DisplayOptions({
    onCancel,
    hasUnsavedChanges,
 }: DisplayOptionsProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { viewType, setViewType } = useViewStore();
    const {
       grouping,
@@ -121,7 +127,7 @@ export function DisplayOptions({
          <PopoverTrigger asChild>
             <Button className="relative h-7 px-2.5 text-xs" size="xs" variant="secondary">
                <SlidersHorizontal className="size-3.5 mr-1 text-muted-foreground" />
-               Display
+               {t('display')}
                {(!isDefault || viewType === 'grid' || hasUnsavedChanges) && (
                   <span className="absolute right-0 top-0 w-2 h-2 bg-indigo-500 rounded-full" />
                )}
@@ -139,7 +145,7 @@ export function DisplayOptions({
                         onClick={onCancel}
                         className="text-xs text-muted-foreground hover:text-foreground font-medium px-2 py-0.5"
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </button>
                   )}
                   {onSave && (
@@ -147,7 +153,7 @@ export function DisplayOptions({
                         onClick={onSave}
                         className="text-xs bg-foreground text-background font-medium px-2.5 py-1 rounded hover:opacity-90 transition-opacity"
                      >
-                        Save
+                        {tCommon('save')}
                      </button>
                   )}
                </div>
@@ -168,7 +174,7 @@ export function DisplayOptions({
                            )}
                         >
                            <LayoutList className="size-3.5" />
-                           List
+                           {t('list')}
                         </button>
                         <button
                            onClick={() => setViewType('grid')}
@@ -180,12 +186,12 @@ export function DisplayOptions({
                            )}
                         >
                            <LayoutGrid className="size-3.5" />
-                           Board
+                           {t('board')}
                         </button>
                      </div>
                   </TooltipTrigger>
                   <TooltipContent side="top" className="text-xs">
-                     Toggle layout view
+                     {t('toggleLayoutView')}
                   </TooltipContent>
                </Tooltip>
             </div>
@@ -196,7 +202,7 @@ export function DisplayOptions({
                   <>
                      <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                           Grouping
+                           {tCommon('grouping')}
                         </span>
                         <Select
                            value={selectedGrouping}
@@ -212,7 +218,7 @@ export function DisplayOptions({
                                     value={option.value}
                                     className="text-xs"
                                  >
-                                    {option.label}
+                                    {t(option.labelKey)}
                                  </SelectItem>
                               ))}
                            </SelectContent>
@@ -220,14 +226,16 @@ export function DisplayOptions({
                      </div>
 
                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground pl-0.5">Sub-grouping</span>
+                        <span className="text-xs text-muted-foreground pl-0.5">
+                           {t('subGrouping')}
+                        </span>
                         <Select value="none" disabled>
                            <SelectTrigger className="h-7 w-36 text-xs opacity-60">
-                              <SelectValue placeholder="No grouping" />
+                              <SelectValue placeholder={tCommon('noGrouping')} />
                            </SelectTrigger>
                            <SelectContent>
                               <SelectItem value="none" className="text-xs">
-                                 No grouping
+                                 {tCommon('noGrouping')}
                               </SelectItem>
                            </SelectContent>
                         </Select>
@@ -238,7 +246,7 @@ export function DisplayOptions({
                      <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                            <Columns3 className="size-3.5" />
-                           Columns
+                           {t('columns')}
                         </span>
                         <Select
                            value={selectedGrouping}
@@ -254,7 +262,7 @@ export function DisplayOptions({
                                     value={option.value}
                                     className="text-xs"
                                  >
-                                    {option.label}
+                                    {t(option.labelKey)}
                                  </SelectItem>
                               ))}
                            </SelectContent>
@@ -262,14 +270,14 @@ export function DisplayOptions({
                      </div>
 
                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground pl-0.5">Rows</span>
+                        <span className="text-xs text-muted-foreground pl-0.5">{t('rows')}</span>
                         <Select value="none" disabled>
                            <SelectTrigger className="h-7 w-36 text-xs opacity-60">
-                              <SelectValue placeholder="No grouping" />
+                              <SelectValue placeholder={tCommon('noGrouping')} />
                            </SelectTrigger>
                            <SelectContent>
                               <SelectItem value="none" className="text-xs">
-                                 No grouping
+                                 {tCommon('noGrouping')}
                               </SelectItem>
                            </SelectContent>
                         </Select>
@@ -280,7 +288,7 @@ export function DisplayOptions({
                {/* Ordering with asc/desc toggle */}
                <div className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                     Ordering
+                     {tCommon('ordering')}
                   </span>
                   <div className="flex items-center gap-1">
                      <Button
@@ -288,7 +296,7 @@ export function DisplayOptions({
                         size="icon"
                         onClick={toggleSortDirection}
                         className="size-7 text-muted-foreground hover:text-foreground"
-                        title={sortDirection === 'asc' ? 'Ascending' : 'Descending'}
+                        title={sortDirection === 'asc' ? t('ascending') : t('descending')}
                      >
                         {sortDirection === 'asc' ? (
                            <ArrowUpNarrowWide className="size-3.5" />
@@ -307,7 +315,7 @@ export function DisplayOptions({
                                  value={option.value}
                                  className="text-xs"
                               >
-                                 {option.label}
+                                 {t(option.labelKey)}
                               </SelectItem>
                            ))}
                         </SelectContent>
@@ -320,7 +328,7 @@ export function DisplayOptions({
                      htmlFor="order-completed-recency"
                      className="text-xs text-muted-foreground font-normal cursor-pointer"
                   >
-                     Order completed by recency
+                     {t('orderCompletedByRecency')}
                   </Label>
                   <Switch
                      id="order-completed-recency"
@@ -332,7 +340,7 @@ export function DisplayOptions({
 
             <div className="border-t px-3 py-3 flex flex-col gap-2.5">
                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">Completed issues</span>
+                  <span className="text-xs text-muted-foreground">{t('completedIssues')}</span>
                   <Select
                      value={completedIssues}
                      onValueChange={(v) => setCompletedIssues(v as CompletedIssuesFilter)}
@@ -342,10 +350,10 @@ export function DisplayOptions({
                      </SelectTrigger>
                      <SelectContent>
                         <SelectItem value="all" className="text-xs">
-                           All
+                           {t('all')}
                         </SelectItem>
                         <SelectItem value="none" className="text-xs">
-                           None
+                           {tCommon('none')}
                         </SelectItem>
                      </SelectContent>
                   </Select>
@@ -356,7 +364,7 @@ export function DisplayOptions({
                      htmlFor="show-sub-issues"
                      className="text-xs text-muted-foreground font-normal cursor-pointer"
                   >
-                     Show sub-issues
+                     {t('showSubIssues')}
                   </Label>
                   <Switch
                      id="show-sub-issues"
@@ -369,7 +377,7 @@ export function DisplayOptions({
             {/* List / Board specific options */}
             <div className="border-t px-3 py-3 flex flex-col gap-2.5">
                <span className="text-xs font-medium text-foreground">
-                  {viewType === 'list' ? 'List options' : 'Board options'}
+                  {viewType === 'list' ? t('listOptions') : t('boardOptions')}
                </span>
 
                {viewType === 'list' ? (
@@ -379,7 +387,7 @@ export function DisplayOptions({
                            htmlFor="nested-sub-issues"
                            className="text-xs text-muted-foreground font-normal cursor-pointer"
                         >
-                           Nested sub-issues
+                           {t('nestedSubIssues')}
                         </Label>
                         <Switch
                            id="nested-sub-issues"
@@ -392,7 +400,7 @@ export function DisplayOptions({
                            htmlFor="show-empty-groups"
                            className="text-xs text-muted-foreground font-normal cursor-pointer"
                         >
-                           Show empty groups
+                           {t('showEmptyGroups')}
                         </Label>
                         <Switch
                            id="show-empty-groups"
@@ -407,7 +415,7 @@ export function DisplayOptions({
                         htmlFor="show-empty-columns"
                         className="text-xs text-muted-foreground font-normal cursor-pointer"
                      >
-                        Show empty columns
+                        {t('showEmptyColumns')}
                      </Label>
                      <Switch
                         id="show-empty-columns"
@@ -418,21 +426,21 @@ export function DisplayOptions({
                )}
 
                <span className="text-xs text-muted-foreground mt-1 font-medium">
-                  Display properties
+                  {tCommon('displayProperties')}
                </span>
                <div className="flex flex-wrap gap-1.5">
                   {DISPLAY_PROPERTIES.map((property) => (
                      <button
-                        key={property.key}
-                        onClick={() => toggleDisplayProperty(property.key)}
+                        key={property}
+                        onClick={() => toggleDisplayProperty(property)}
                         className={cn(
                            'px-2 py-0.5 rounded text-xs border transition-colors cursor-pointer',
-                           displayProperties[property.key]
+                           displayProperties[property]
                               ? 'bg-accent/80 border-border text-foreground font-medium'
                               : 'border-transparent bg-muted/40 text-muted-foreground/80 hover:text-foreground'
                         )}
                      >
-                        {property.label}
+                        {tCatalog(`issueProperty.${property}`)}
                      </button>
                   ))}
                </div>
@@ -443,13 +451,13 @@ export function DisplayOptions({
                   onClick={resetDisplaySettings}
                   className="text-xs text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
                >
-                  Reset
+                  {t('reset')}
                </button>
                <button
                   onClick={() => resetDisplaySettings()}
                   className="text-xs text-indigo-500 dark:text-indigo-400 hover:underline cursor-pointer"
                >
-                  Set default for everyone
+                  {tCommon('setDefaultForEveryone')}
                </button>
             </div>
          </PopoverContent>

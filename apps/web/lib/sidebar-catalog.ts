@@ -59,81 +59,81 @@ export const workspaceItems = [
 
 export const accountItems = [
    {
-      name: 'Account',
+      nameKey: 'navAccount',
       url: '/settings/account',
       icon: UserRound,
    },
    {
-      name: 'Preferences',
+      nameKey: 'navPreferences',
       url: '/settings/preferences',
       icon: Settings,
    },
    {
-      name: 'Profile',
+      nameKey: 'navProfile',
       url: '/settings/profile',
       icon: UserRound,
    },
    {
-      name: 'Notifications',
+      nameKey: 'navNotifications',
       url: '/settings/notifications',
       icon: Bell,
    },
    {
-      name: 'Security & access',
+      nameKey: 'navSecurityAccess',
       url: '/settings/security',
       icon: KeyRound,
    },
    {
-      name: 'Connected accounts',
+      nameKey: 'navConnectedAccounts',
       url: '/settings/connected-accounts',
       icon: Users,
    },
-];
+] as const;
 
 export const featuresItems = [
    {
-      name: 'Labels',
+      nameKey: 'navLabels',
       url: '/settings/labels',
       icon: Tag,
    },
    {
-      name: 'Projects',
+      nameKey: 'navProjects',
       url: '/settings/projects',
       icon: Box,
    },
    {
-      name: 'Initiatives',
+      nameKey: 'navInitiatives',
       url: '/settings/initiatives',
       icon: Layers,
    },
    {
-      name: 'Customer requests',
+      nameKey: 'navCustomerRequests',
       url: '/settings/customer-requests',
       icon: Inbox,
    },
    {
-      name: 'Templates',
+      nameKey: 'navTemplates',
       url: '/settings/templates',
       icon: FileText,
    },
    {
-      name: 'Asks',
+      nameKey: 'navAsks',
       url: '/settings/asks',
       icon: MessageSquare,
    },
    {
-      name: 'SLAs',
+      nameKey: 'navSlas',
       url: '/settings/slas',
       icon: Clock,
    },
    {
-      name: 'Emojis',
+      nameKey: 'navEmojis',
       url: '/settings/emojis',
       icon: MessageSquare,
    },
    {
-      name: 'Integrations',
+      nameKey: 'navIntegrations',
       url: '/settings/integrations',
       icon: Zap,
    },
-];
+] as const;

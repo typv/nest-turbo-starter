@@ -1,0 +1,262 @@
+{
+   "priority": {
+      "no-priority": "Không ưu tiên",
+      "urgent": "Khẩn cấp",
+      "high": "Cao",
+      "medium": "Trung bình",
+      "low": "Thấp"
+   },
+   "priorityIcon": {
+      "none": "Không ưu tiên",
+      "urgent": "Ưu tiên khẩn cấp",
+      "high": "Ưu tiên cao",
+      "medium": "Ưu tiên trung bình",
+      "low": "Ưu tiên thấp"
+   },
+   "health": {
+      "on-track": "Đúng tiến độ",
+      "at-risk": "Có rủi ro",
+      "off-track": "Chậm tiến độ",
+      "no-update": "Chưa cập nhật"
+   },
+   "projectHealth": {
+      "on-track": "Đúng tiến độ",
+      "at-risk": "Có rủi ro",
+      "off-track": "Chậm tiến độ",
+      "no-update": "Chưa cập nhật"
+   },
+   "projectHealthDescription": {
+      "no-update": "Dự án chưa được cập nhật trong 30 ngày qua.",
+      "off-track": "Dự án đang chậm tiến độ và có thể bị trễ.",
+      "on-track": "Dự án đang đúng tiến độ và đúng lịch.",
+      "at-risk": "Dự án đang có rủi ro và có thể bị trễ."
+   },
+   "issueStatusType": {
+      "triage": "Chờ phân loại",
+      "backlog": "Backlog",
+      "unstarted": "Chưa bắt đầu",
+      "started": "Đang làm",
+      "completed": "Hoàn thành",
+      "canceled": "Đã hủy"
+   },
+   "projectStatusType": {
+      "backlog": "Backlog",
+      "unstarted": "Đã lên kế hoạch",
+      "started": "Đang thực hiện",
+      "completed": "Hoàn thành",
+      "canceled": "Đã hủy"
+   },
+   "initiativeStatus": {
+      "active": "Đang thực hiện",
+      "planned": "Đã lên kế hoạch",
+      "completed": "Hoàn thành"
+   },
+   "cycleStatus": {
+      "planned": "Đã lên kế hoạch",
+      "upcoming": "Sắp tới",
+      "current": "Hiện tại",
+      "completed": "Hoàn thành"
+   },
+   "costKind": {
+      "monthly": "Hằng tháng",
+      "one_time": "1 lần"
+   },
+   "issueProperty": {
+      "id": "ID",
+      "status": "Trạng thái",
+      "assignee": "Người phụ trách",
+      "priority": "Độ ưu tiên",
+      "project": "Dự án",
+      "cycle": "Cycle",
+      "dueDate": "Hạn chót",
+      "milestone": "Milestone",
+      "labels": "Label",
+      "links": "Liên kết",
+      "timeInStatus": "Thời gian ở trạng thái",
+      "created": "Ngày tạo",
+      "updated": "Cập nhật"
+   },
+   "projectProperty": {
+      "milestones": "Milestone",
+      "priority": "Độ ưu tiên",
+      "status": "Trạng thái",
+      "health": "Tình trạng",
+      "lead": "Trưởng dự án",
+      "members": "Thành viên",
+      "startDate": "Ngày bắt đầu",
+      "targetDate": "Ngày đích",
+      "issues": "Issue",
+      "labels": "Label",
+      "dependencies": "Phụ thuộc",
+      "created": "Ngày tạo",
+      "updated": "Cập nhật",
+      "completed": "Hoàn thành"
+   },
+   "group": {
+      "noLabel": "Không có label",
+      "noParent": "Không có issue cha",
+      "parentNotInView": "Issue cha không nằm trong chế độ xem",
+      "noCycle": "Không có cycle",
+      "cycle": "Cycle {number}",
+      "unknownCycle": "Cycle không xác định",
+      "allProjects": "Mọi dự án",
+      "noLead": "Chưa có trưởng dự án",
+      "noMembers": "Chưa có thành viên"
+   },
+   "cost": {
+      "shared": "Chi phí chung",
+      "deletedProject": "{name} (đã xóa)",
+      "other": "Khác ({count})",
+      "startAfterEnd": "Tháng bắt đầu không được sau tháng kết thúc.",
+      "tooManyMonths": "Chọn tối đa {count} tháng."
+   },
+   "duration": {
+      "lessThanMinute": "'<'1 phút",
+      "minutes": "{count} phút",
+      "hours": "{count} giờ",
+      "days": "{count} ngày",
+      "weeks": "{count} tuần",
+      "months": "{count} tháng",
+      "years": "{count} năm"
+   },
+   "integrationEventGroup": {
+      "project": "Dự án",
+      "issue": "Issue"
+   },
+   "integrationEvent": {
+      "project": {
+         "updated": "Đổi thuộc tính dự án",
+         "health_update": "Đăng cập nhật dự án",
+         "milestone_added": "Thêm milestone",
+         "milestone_updated": "Sửa milestone",
+         "milestone_deleted": "Xóa milestone",
+         "milestone_toggled": "Hoàn thành hoặc mở lại milestone",
+         "deleted": "Xóa dự án"
+      },
+      "issue": {
+         "created": "Tạo issue",
+         "status_changed": "Đổi trạng thái",
+         "assigned": "Đổi người phụ trách",
+         "commented": "Bình luận mới",
+         "priority_changed": "Đổi độ ưu tiên",
+         "title_changed": "Đổi tiêu đề",
+         "description_changed": "Đổi mô tả",
+         "estimate_changed": "Đổi ước lượng"
+      }
+   },
+   "telegramError": {
+      "botRemoved": "Bot đã bị xóa khỏi nhóm hoặc không gửi được tin ở đó. Hãy thêm lại bot rồi bật lại.",
+      "noRights": "Bot không được phép gửi tin trong nhóm này. Hãy cho thành viên (hoặc bot) gửi tin rồi bật lại.",
+      "chatNotFound": "Telegram không còn tìm thấy nhóm này. Hãy liên kết lại nhóm.",
+      "other": "Lỗi khi gửi tin ({code})."
+   },
+   "issueFilter": {
+      "title": "Tiêu đề",
+      "id": "ID",
+      "status": "Trạng thái",
+      "statusType": "Loại trạng thái",
+      "assignee": "Người phụ trách",
+      "priority": "Độ ưu tiên",
+      "estimate": "Ước lượng",
+      "labels": "Label",
+      "project": "Dự án",
+      "milestone": "Milestone",
+      "cycle": "Cycle",
+      "dueDate": "Hạn chót",
+      "createdDate": "Ngày tạo",
+      "unassigned": "Chưa giao",
+      "noProject": "Không có dự án",
+      "noCycle": "Không có cycle",
+      "noMilestone": "Không có milestone"
+   },
+   "teamProperty": {
+      "membership": "Tư cách thành viên",
+      "owners": "Chủ sở hữu",
+      "projects": "Dự án",
+      "cycle": "Cycle",
+      "created": "Ngày tạo",
+      "updated": "Cập nhật",
+      "members": "Thành viên"
+   },
+   "role": {
+      "Guest": "Khách",
+      "Member": "Thành viên",
+      "Admin": "Quản trị viên",
+      "Application": "Ứng dụng"
+   },
+   "subject": {
+      "assignees": "danh sách người phụ trách",
+      "attachments": "file đính kèm",
+      "automationPreferences": "tùy chọn tự động hóa",
+      "costs": "chi phí",
+      "cycleIssues": "issue của cycle",
+      "cycles": "danh sách cycle",
+      "document": "tài liệu",
+      "documents": "danh sách tài liệu",
+      "folders": "danh sách thư mục",
+      "initiative": "initiative",
+      "initiativeOptions": "các lựa chọn cho initiative",
+      "initiativeProjects": "dự án của initiative",
+      "initiatives": "danh sách initiative",
+      "issue": "issue",
+      "issueActivity": "hoạt động của issue",
+      "issueStatuses": "trạng thái issue",
+      "issueTemplates": "template issue",
+      "issueViews": "chế độ xem issue",
+      "issues": "danh sách issue",
+      "members": "danh sách thành viên",
+      "notifications": "thông báo",
+      "preview": "bản xem trước",
+      "project": "dự án",
+      "projectActivity": "hoạt động của dự án",
+      "projectDetails": "chi tiết dự án",
+      "projectIssues": "issue của dự án",
+      "projectLeads": "danh sách trưởng dự án",
+      "projectMembers": "thành viên dự án",
+      "projectMilestones": "milestone của dự án",
+      "projectStatuses": "trạng thái dự án",
+      "projectTeams": "team của dự án",
+      "projectTemplates": "template dự án",
+      "projectViews": "chế độ xem của dự án",
+      "projects": "danh sách dự án",
+      "review": "lượt review",
+      "reviews": "danh sách review",
+      "savedView": "chế độ xem đã lưu",
+      "savedViews": "các chế độ xem đã lưu",
+      "searchResults": "kết quả tìm kiếm",
+      "team": "team",
+      "teamArchive": "kho lưu trữ của team",
+      "teamMembers": "thành viên team",
+      "teamOptions": "các lựa chọn cho team",
+      "teams": "danh sách team",
+      "trash": "thùng rác",
+      "viewIssues": "issue của chế độ xem",
+      "viewOptions": "tùy chọn chế độ xem",
+      "viewProjects": "dự án của chế độ xem",
+      "views": "danh sách chế độ xem",
+      "workspaceTeams": "team trong workspace",
+      "workspaces": "danh sách workspace",
+      "yourIssues": "issue của bạn"
+   },
+   "updateHealth": {
+      "on-track": "Đúng tiến độ",
+      "at-risk": "Có rủi ro",
+      "off-track": "Chậm tiến độ",
+      "no-update": "Chưa cập nhật"
+   },
+   "tab": {
+      "overview": "Tổng quan",
+      "activity": "Hoạt động",
+      "projects": "Dự án",
+      "issues": "Issue"
+   },
+   "composerMode": {
+      "comment": "Bình luận",
+      "update": "Cập nhật"
+   },
+   "presence": {
+      "online": "Trực tuyến",
+      "away": "Vắng mặt",
+      "offline": "Ngoại tuyến"
+   }
+}

@@ -21,6 +21,7 @@ import { useViews } from '@/hooks/queries/use-views-query';
 import { useIssueStatuses } from '@/hooks/queries/use-issue-statuses-query';
 import { workflowStatuses } from '@/lib/issue-statuses';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface AllIssuesProps {
    /**
@@ -31,6 +32,9 @@ interface AllIssuesProps {
 }
 
 export default function AllIssues({ categories }: AllIssuesProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+
    const { teamId } = useParams<{ teamId: string }>();
    const searchParams = useSearchParams();
    const activeViewId = searchParams.get('view');
@@ -107,11 +111,19 @@ export default function AllIssues({ categories }: AllIssuesProps) {
    );
 
    if (isError) {
-      return <QueryErrorState subject="issues" error={error} onRetry={refetch} />;
+      return (
+         <QueryErrorState subject={tCatalog('subject.issues')} error={error} onRetry={refetch} />
+      );
    }
 
    if (isViewsError) {
-      return <QueryErrorState subject="saved views" error={viewsError} onRetry={refetchViews} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.savedViews')}
+            error={viewsError}
+            onRetry={refetchViews}
+         />
+      );
    }
 
    if (isSearching) {
@@ -134,9 +146,9 @@ export default function AllIssues({ categories }: AllIssuesProps) {
                   totalIssues={scopedIssues}
                   statuses={statuses}
                   isViewTypeGrid={isViewTypeGrid}
-                  emptyStateTitle="No issues yet"
-                  emptyStateSubtitle="Track bugs, tasks, and feature requests for your team."
-                  emptyStateDescription="Click the button below to create your first issue."
+                  emptyStateTitle={t('noIssuesYet')}
+                  emptyStateSubtitle={t('trackBugsTasksAndFeature')}
+                  emptyStateDescription={t('clickTheButtonBelowTo')}
                />
             </div>
 

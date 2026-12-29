@@ -3,6 +3,7 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { INTEGRATION_EVENT_GROUPS } from '@/lib/integration-event-labels';
+import { useTranslations } from 'use-intl';
 
 interface ProjectTelegramEventFilterProps {
    idPrefix: string;
@@ -21,6 +22,7 @@ export function ProjectTelegramEventFilter({
    disabled,
    onChange,
 }: ProjectTelegramEventFilterProps) {
+   const t = useTranslations('catalog');
    const selected = new Set(value);
    const toggle = (type: string, checked: boolean) => {
       const next = new Set(selected);
@@ -32,24 +34,24 @@ export function ProjectTelegramEventFilter({
    return (
       <div className="grid gap-4 sm:grid-cols-2">
          {INTEGRATION_EVENT_GROUPS.map((group) => (
-            <fieldset key={group.label} className="flex flex-col gap-2">
+            <fieldset key={group.id} className="flex flex-col gap-2">
                <legend className="text-xs font-medium text-muted-foreground mb-1">
-                  {group.label}
+                  {t(`integrationEventGroup.${group.id}`)}
                </legend>
                {group.events
-                  .filter((event) => available.includes(event.type))
-                  .map((event) => {
-                     const id = `${idPrefix}-${event.type}`;
+                  .filter((type) => available.includes(type))
+                  .map((type) => {
+                     const id = `${idPrefix}-${type}`;
                      return (
-                        <div key={event.type} className="flex items-center gap-2">
+                        <div key={type} className="flex items-center gap-2">
                            <Checkbox
                               id={id}
-                              checked={selected.has(event.type)}
+                              checked={selected.has(type)}
                               disabled={disabled}
-                              onCheckedChange={(checked) => toggle(event.type, checked === true)}
+                              onCheckedChange={(checked) => toggle(type, checked === true)}
                            />
                            <Label htmlFor={id} className="text-sm font-normal">
-                              {event.label}
+                              {t(`integrationEvent.${type}`)}
                            </Label>
                         </div>
                      );

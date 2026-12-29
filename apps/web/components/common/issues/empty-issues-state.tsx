@@ -6,12 +6,13 @@ import { useCreateIssueStore, CreateIssueOptions } from '@/store/create-issue-st
 import { useFilterStore } from '@/store/filter-store';
 import { Check, FilterX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 export interface EmptyIssuesStateProps {
-   title?: string;
-   subtitle?: string;
-   description?: string;
-   actionLabel?: string;
+   title: string;
+   subtitle: string;
+   description: string;
+   actionLabel: string;
    contextOptions?: CreateIssueOptions;
    hasActiveFilters?: boolean;
    className?: string;
@@ -45,14 +46,17 @@ export function LinearStatusIconsGrid({ className }: { className?: string }) {
 }
 
 export function EmptyIssuesState({
-   title = 'Add issues to the project',
-   subtitle = 'Start building your project by creating an issue.',
-   description = 'You can also add teams, team members, and project dates in the project sidebar.',
-   actionLabel = 'Create new issue',
+   title,
+   subtitle,
+   description,
+   actionLabel,
    contextOptions,
    hasActiveFilters = false,
    className,
 }: EmptyIssuesStateProps) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { openModal } = useCreateIssueStore();
    const { clearFilters } = useFilterStore();
 
@@ -68,10 +72,10 @@ export function EmptyIssuesState({
                <FilterX className="size-5" />
             </div>
             <h3 className="text-sm font-semibold text-foreground tracking-tight">
-               No issues match the active filters
+               {t('noIssuesMatchTheActive')}
             </h3>
             <p className="text-xs text-muted-foreground mt-1.5 max-w-xs">
-               Try clearing filters or creating a new issue matching this scope.
+               {t('tryClearingFiltersOrCreating')}
             </p>
             <div className="flex items-center gap-2 mt-5">
                <Button
@@ -81,7 +85,7 @@ export function EmptyIssuesState({
                   onClick={clearFilters}
                   className="h-8 text-xs font-medium border-border/80"
                >
-                  Clear filters
+                  {tCommon('clearFilters')}
                </Button>
                <Button
                   type="button"

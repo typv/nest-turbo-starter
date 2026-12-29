@@ -9,14 +9,16 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
-import { COST_KIND_LABELS, type CostGroupBy } from '@/lib/cost-report';
+import { COST_KINDS, type CostGroupBy } from '@/lib/cost-report';
 import { CostPeriodPicker } from './cost-period-picker';
 import type { CostView } from './use-cost-view';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const GROUP_LABELS: Record<CostGroupBy, string> = {
-   project: 'By project',
-   item: 'By cost',
-   kind: 'By type',
+const GROUP_LABELS: Record<CostGroupBy, MessageKey<'workspace'>> = {
+   project: 'byProject',
+   item: 'byCost',
+   kind: 'byType',
 };
 
 function ToolbarSelect({
@@ -56,6 +58,9 @@ interface CostToolbarProps {
 const ALL = 'all';
 
 export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+
    const groupings = (Object.keys(GROUP_LABELS) as CostGroupBy[]).filter(
       (grouping) => projects || grouping !== 'project'
    );
@@ -64,31 +69,31 @@ export function CostToolbar({ view, projects, onAdd }: CostToolbarProps) {
       <div className="flex flex-wrap items-center gap-2">
          <CostPeriodPicker view={view} />
          <ToolbarSelect
-            label="Group by"
+            label={t('groupBy')}
             value={view.groupBy}
-            options={groupings.map((value) => ({ value, label: GROUP_LABELS[value] }))}
+            options={groupings.map((value) => ({ value, label: t(GROUP_LABELS[value]) }))}
             onChange={view.setGroupBy}
          />
          {projects && (
             <ToolbarSelect
-               label="Filter by project"
+               label={t('filterByProject')}
                value={view.projectId ?? ALL}
-               options={[{ value: ALL, label: 'All projects' }, ...projects]}
+               options={[{ value: ALL, label: t('allProjects') }, ...projects]}
                onChange={(value) => view.setProjectId(value === ALL ? null : value)}
             />
          )}
          <ToolbarSelect
-            label="Filter by type"
+            label={t('filterByType')}
             value={view.kind ?? ALL}
             options={[
-               { value: ALL, label: 'All types' },
-               ...Object.entries(COST_KIND_LABELS).map(([value, label]) => ({ value, label })),
+               { value: ALL, label: t('allTypes') },
+               ...COST_KINDS.map((kind) => ({ value: kind, label: tCatalog(`costKind.${kind}`) })),
             ]}
             onChange={(value) => view.setKind(value === ALL ? null : value)}
          />
          <Button size="sm" className="ml-auto h-8" onClick={onAdd}>
             <Plus className="size-4" />
-            Add cost
+            {t('addCost')}
          </Button>
       </div>
    );

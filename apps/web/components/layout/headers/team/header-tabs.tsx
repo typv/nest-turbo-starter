@@ -3,13 +3,15 @@
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 
 const TEAM_TABS = [
-   { label: 'Overview', segment: 'overview' },
-   { label: 'Members', segment: 'members' },
-];
+   { labelKey: 'overview', segment: 'overview' },
+   { labelKey: 'members', segment: 'members' },
+] as const;
 
 export default function HeaderTabs() {
+   const t = useTranslations('layout');
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const pathname = usePathname();
 
@@ -30,7 +32,7 @@ export default function HeaderTabs() {
                            : 'bg-foreground/5 border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10'
                      )}
                   >
-                     {tab.label}
+                     {t(tab.labelKey)}
                   </Link>
                );
             })}

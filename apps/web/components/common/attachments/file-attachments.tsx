@@ -7,6 +7,8 @@ import QueryErrorState from '@/components/common/query-error-state';
 import { useAttachments, useUploadAttachment } from '@/hooks/queries/use-uploads-query';
 import { MAX_ATTACHMENT_SIZE, type UploadTarget, uploadsService } from '@/services/uploads.service';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 function formatFileSize(bytes: number) {
    if (bytes < 1024) return `${bytes} B`;
@@ -14,17 +16,15 @@ function formatFileSize(bytes: number) {
    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatCreatedAt(value: string) {
-   const date = new Date(value);
-   if (Number.isNaN(date.getTime())) return 'Unknown date';
-   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
-}
-
 interface FileAttachmentsProps {
    target: UploadTarget;
 }
 
 export function FileAttachments({ target }: FileAttachmentsProps) {
+   const tCatalog = useTranslations('catalog');
+   const { formatDate } = useFormatters();
+   const t = useTranslations('issues');
+
    const inputRef = React.useRef<HTMLInputElement>(null);
    const [fileError, setFileError] = React.useState<string | null>(null);
    const [downloadingId, setDownloadingId] = React.useState<string | null>(null);
@@ -37,7 +37,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
       if (!file) return;
 
       if (file.size > MAX_ATTACHMENT_SIZE) {
-         setFileError('Files must be 25 MB or smaller');
+         setFileError(t('filesMustBe25Mb'));
          uploadMutation.reset();
          return;
       }
@@ -53,7 +53,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
          window.location.assign(downloadUrl);
       } catch (downloadError) {
          toast.error(
-            downloadError instanceof Error ? downloadError.message : 'Failed to open attachment'
+            downloadError instanceof Error ? downloadError.message : t('failedToOpenAttachment')
          );
       } finally {
          setDownloadingId(null);
@@ -64,8 +64,8 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
       <section className="mt-6" aria-labelledby="attachments-title">
          <div className="flex items-center justify-between gap-3">
             <h2 id="attachments-title" className="text-sm font-medium text-muted-foreground">
-               Attachments
-               <span className="ml-2 text-xs font-normal">Files up to 25 MB</span>
+               {t('attachments')}
+               <span className="ml-2 text-xs font-normal">{t('filesUpTo25Mb')}</span>
             </h2>
             <>
                <input
@@ -87,7 +87,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
                   ) : (
                      <Paperclip className="size-3.5" />
                   )}
-                  {uploadMutation.isPending ? 'Uploading…' : 'Attach file'}
+                  {uploadMutation.isPending ? t('uploading') : t('attachFile')}
                </Button>
             </>
          </div>
@@ -95,12 +95,12 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
          {isLoading ? (
             <div className="mt-4 flex items-center gap-2 text-xs text-muted-foreground">
                <Loader2 className="size-3.5 animate-spin" />
-               Loading attachments…
+               {t('loadingAttachments')}
             </div>
          ) : isError ? (
             <div className="mt-4">
                <QueryErrorState
-                  subject="attachments"
+                  subject={tCatalog('subject.attachments')}
                   error={error}
                   onRetry={() => void refetch()}
                />
@@ -121,14 +121,16 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
                         </button>
                         <p className="text-xs text-muted-foreground">
                            {formatFileSize(attachment.fileSize)} ·{' '}
-                           {formatCreatedAt(attachment.createdAt)}
+                           {Number.isNaN(Date.parse(attachment.createdAt))
+                              ? t('unknownDate')
+                              : formatDate(new Date(attachment.createdAt), 'MMM d, yyyy')}
                         </p>
                      </div>
                      <button
                         type="button"
                         onClick={() => void openAttachment(attachment.id)}
                         disabled={downloadingId === attachment.id}
-                        aria-label={`Open ${attachment.fileName}`}
+                        aria-label={t('openFileName', { fileName: attachment.fileName })}
                         className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-60"
                      >
                         {downloadingId === attachment.id ? (
@@ -144,7 +146,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
 
          {(uploadMutation.isError || fileError) && (
             <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive">
-               <span>{fileError ?? 'Upload failed. Nothing was added to this issue.'}</span>
+               <span>{fileError ?? t('uploadFailedNothingWasAdded')}</span>
                <Button
                   type="button"
                   size="xxs"
@@ -156,7 +158,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
                   }}
                >
                   <RefreshCw className="size-3" />
-                  Dismiss
+                  {t('dismiss')}
                </Button>
             </div>
          )}

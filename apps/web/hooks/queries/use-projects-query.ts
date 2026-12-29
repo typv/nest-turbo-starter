@@ -12,6 +12,7 @@ import { projectKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export function useProjects(teamId?: string, workspaceId?: string) {
    const { orgId } = useParams<{ orgId?: string }>();
@@ -44,6 +45,8 @@ export function useProjectSubscription(id: string, enabled = true) {
 }
 
 export function useToggleProjectSubscription() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -55,7 +58,7 @@ export function useToggleProjectSubscription() {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update project subscription');
+         toast.error(error.message || t('failedToUpdateProjectSubscription'));
       },
    });
 }
@@ -69,6 +72,8 @@ export function useProjectMembers(id: string, enabled = true) {
 }
 
 export function useUpdateProjectMembers() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -78,10 +83,10 @@ export function useUpdateProjectMembers() {
          queryClient.setQueryData(projectKeys.members(projectId), members);
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Project members updated');
+         toast.success(t('projectMembersUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update project members');
+         toast.error(error.message || t('failedToUpdateProjectMembers'));
       },
    });
 }
@@ -103,21 +108,25 @@ export function useProjectDetail(id: string, enabled = true) {
 }
 
 export function useCreateProject() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: Partial<Project>) => projectsService.createProject(payload),
       onSuccess: (newProject) => {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success(`Project "${newProject.name}" created`);
+         toast.success(t('projectNameCreated', { name: newProject.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create project');
+         toast.error(error.message || t('failedToCreateProject'));
       },
    });
 }
 
 export function useUpdateProject() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -127,15 +136,17 @@ export function useUpdateProject() {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(updated.id) });
          queryClient.invalidateQueries({ queryKey: projectKeys.activity(updated.id) });
-         toast.success('Project updated');
+         toast.success(t('projectUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update project');
+         toast.error(error.message || t('failedToUpdateProject'));
       },
    });
 }
 
 export function useCreateProjectDependency() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -152,15 +163,17 @@ export function useCreateProjectDependency() {
          queryClient.setQueryData(projectKeys.detail(project.id), project);
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(relatedProjectId) });
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Project dependency added');
+         toast.success(t('projectDependencyAdded'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to add project dependency');
+         toast.error(error.message || t('failedToAddProjectDependency'));
       },
    });
 }
 
 export function useDeleteProjectDependency() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -177,15 +190,17 @@ export function useDeleteProjectDependency() {
          queryClient.setQueryData(projectKeys.detail(project.id), project);
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(relatedProjectId) });
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Project dependency removed');
+         toast.success(t('projectDependencyRemoved'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to remove project dependency');
+         toast.error(error.message || t('failedToRemoveProjectDependency'));
       },
    });
 }
 
 export function useDeleteProject() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -193,15 +208,17 @@ export function useDeleteProject() {
       onSuccess: (_, id) => {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
          queryClient.removeQueries({ queryKey: projectKeys.detail(id) });
-         toast.success('Project deleted');
+         toast.success(t('projectDeleted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete project');
+         toast.error(error.message || t('failedToDeleteProject'));
       },
    });
 }
 
 export function usePostProjectUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -209,15 +226,17 @@ export function usePostProjectUpdate() {
          projectsService.postProjectUpdate(projectId, payload),
       onSuccess: (_, { projectId }) => {
          queryClient.invalidateQueries({ queryKey: projectKeys.activity(projectId) });
-         toast.success('Project update posted');
+         toast.success(t('projectUpdatePosted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to post update');
+         toast.error(error.message || t('failedToPostUpdate'));
       },
    });
 }
 
 export function useUpdateProjectUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -233,13 +252,15 @@ export function useUpdateProjectUpdate() {
       onSuccess: (detail, { projectId }) => {
          queryClient.setQueryData(projectKeys.activity(projectId), detail);
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
-         toast.success('Project update edited');
+         toast.success(t('projectUpdateEdited'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to edit project update'),
+      onError: (error: Error) => toast.error(error.message || t('failedToEditProjectUpdate')),
    });
 }
 
 export function useDeleteProjectUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -248,13 +269,15 @@ export function useDeleteProjectUpdate() {
       onSuccess: (detail, { projectId }) => {
          queryClient.setQueryData(projectKeys.activity(projectId), detail);
          queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId) });
-         toast.success('Project update deleted');
+         toast.success(t('projectUpdateDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete project update'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteProjectUpdate')),
    });
 }
 
 export function useAddMilestone() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -268,15 +291,17 @@ export function useAddMilestone() {
       onSuccess: (_, { projectId }) => {
          queryClient.invalidateQueries({ queryKey: projectKeys.activity(projectId) });
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Milestone added');
+         toast.success(t('milestoneAdded'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to add milestone');
+         toast.error(error.message || t('failedToAddMilestone'));
       },
    });
 }
 
 export function useToggleMilestone() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -287,12 +312,14 @@ export function useToggleMilestone() {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update milestone');
+         toast.error(error.message || t('failedToUpdateMilestone'));
       },
    });
 }
 
 export function useUpdateMilestone() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -308,13 +335,15 @@ export function useUpdateMilestone() {
       onSuccess: (detail, { projectId }) => {
          queryClient.setQueryData(projectKeys.activity(projectId), detail);
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Milestone updated');
+         toast.success(t('milestoneUpdated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update milestone'),
+      onError: (error: Error) => toast.error(error.message || t('failedToUpdateMilestone')),
    });
 }
 
 export function useDeleteMilestone() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -323,13 +352,15 @@ export function useDeleteMilestone() {
       onSuccess: (detail, { projectId }) => {
          queryClient.setQueryData(projectKeys.activity(projectId), detail);
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Milestone deleted');
+         toast.success(t('milestoneDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete milestone'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteMilestone')),
    });
 }
 
 export function useReorderMilestones() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -339,6 +370,6 @@ export function useReorderMilestones() {
          queryClient.setQueryData(projectKeys.activity(projectId), detail);
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to reorder milestones'),
+      onError: (error: Error) => toast.error(error.message || t('failedToReorderMilestones')),
    });
 }

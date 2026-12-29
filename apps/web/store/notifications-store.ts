@@ -10,6 +10,7 @@ import {
    snoozeNotification as apiSnoozeNotification,
 } from '@/lib/api/inbox';
 import { create } from 'zustand';
+import { storeText } from '@/i18n/store-text';
 
 interface NotificationsState {
    // Data
@@ -66,7 +67,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
             notifications: [],
             isInitialized: true,
             isLoading: false,
-            error: err instanceof Error ? err.message : 'Could not load notifications',
+            error: err instanceof Error ? err.message : storeText('couldNotLoadNotifications'),
          });
       }
    },
@@ -96,7 +97,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
          set({
             notifications: previous,
             selectedNotification: previousSelected,
-            error: err instanceof Error ? err.message : 'Could not update notification',
+            error: err instanceof Error ? err.message : storeText('couldNotUpdateNotification'),
          });
       }
    },
@@ -121,7 +122,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
          set({
             notifications: previous,
             selectedNotification: previousSelected,
-            error: err instanceof Error ? err.message : 'Could not update notifications',
+            error: err instanceof Error ? err.message : storeText('couldNotUpdateNotifications'),
          });
       }
    },
@@ -146,7 +147,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
          set({
             notifications: previous,
             selectedNotification: previousSelected,
-            error: err instanceof Error ? err.message : 'Could not update notification',
+            error: err instanceof Error ? err.message : storeText('couldNotUpdateNotification'),
          });
       }
    },
@@ -171,7 +172,7 @@ export const useNotificationsStore = create<NotificationsState>((set, get) => ({
          set({
             notifications: previous,
             selectedNotification: previousSelected,
-            error: err instanceof Error ? err.message : 'Could not snooze notification',
+            error: err instanceof Error ? err.message : storeText('couldNotSnoozeNotification'),
          });
          throw err;
       }

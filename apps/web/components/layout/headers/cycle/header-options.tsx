@@ -9,8 +9,12 @@ import { BarChart3, PanelRight } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { DisplayOptions } from '../display-options';
 import { CycleView } from '@/components/common/issues/cycle-issues';
+import { useTranslations } from 'use-intl';
 
 export default function HeaderOptions({ cycleView }: { cycleView: CycleView }) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { teamId } = useParams<{ teamId: string }>();
    const { openPanel, togglePanel } = useRightPanelStore();
    const { data: issues = [] } = useIssues();
@@ -23,7 +27,7 @@ export default function HeaderOptions({ cycleView }: { cycleView: CycleView }) {
       <div className="w-full flex justify-between items-center border-b py-1.5 px-6 h-10">
          <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground">
-               {count} {count === 1 ? 'issue' : 'issues'}
+               {count} {count === 1 ? t('issue') : tCommon('issues')}
             </span>
          </div>
 
@@ -33,7 +37,7 @@ export default function HeaderOptions({ cycleView }: { cycleView: CycleView }) {
                size="xs"
                variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
                onClick={() => togglePanel('insights')}
-               aria-label="Toggle insights panel"
+               aria-label={t('toggleInsightsPanel')}
             >
                <BarChart3 className="size-4" />
             </Button>
@@ -41,7 +45,7 @@ export default function HeaderOptions({ cycleView }: { cycleView: CycleView }) {
                size="xs"
                variant={openPanel === 'cycle-details' ? 'secondary' : 'ghost'}
                onClick={() => togglePanel('cycle-details')}
-               aria-label="Toggle cycle details panel"
+               aria-label={t('toggleCycleDetailsPanel')}
             >
                <PanelRight className="size-4" />
             </Button>

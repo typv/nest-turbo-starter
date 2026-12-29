@@ -15,6 +15,7 @@ import { useCycles } from '@/hooks/queries/use-cycles-query';
 import type { Cycle } from '@/services/cycles.service';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface CycleSelectorProps {
    cycle: Cycle | undefined;
@@ -32,6 +33,9 @@ export function CycleSelector({
    onInteractionStart,
    onChange,
 }: CycleSelectorProps) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string | undefined>(cycle?.id);
@@ -55,9 +59,9 @@ export function CycleSelector({
    const selectedCycle = cycles.find((c) => c.id === value);
 
    return (
-         <Popover
-            modal
-            open={open}
+      <Popover
+         modal
+         open={open}
          onOpenChange={(nextOpen) => {
             setOpen(nextOpen);
             onOpenChange?.(nextOpen);
@@ -73,7 +77,7 @@ export function CycleSelector({
                className="flex items-center justify-center"
             >
                <CyclePlayIcon className="size-4" />
-               <span>{selectedCycle ? selectedCycle.name : 'No cycle'}</span>
+               <span>{selectedCycle ? selectedCycle.name : tCommon('noCycle')}</span>
             </Button>
          </PopoverTrigger>
          <PopoverContent
@@ -82,16 +86,16 @@ export function CycleSelector({
             onPointerDownCapture={() => onInteractionStart?.()}
          >
             <Command>
-               <CommandInput placeholder="Set cycle..." />
+               <CommandInput placeholder={t('setCycle')} />
                <CommandList>
-                  <CommandEmpty>No cycle found.</CommandEmpty>
+                  <CommandEmpty>{t('noCycleFound')}</CommandEmpty>
                   <CommandGroup>
                      <CommandItem
                         value="no-cycle"
                         onSelect={() => handleCycleChange('no-cycle')}
                         className="flex items-center justify-between"
                      >
-                        <span className="text-muted-foreground">No cycle</span>
+                        <span className="text-muted-foreground">{tCommon('noCycle')}</span>
                         {value === undefined && <CheckIcon size={16} className="ml-auto" />}
                      </CommandItem>
                      {cycles.map((c) => (

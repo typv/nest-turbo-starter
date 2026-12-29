@@ -5,8 +5,11 @@ import { IssueFilterTrigger } from '@/components/common/issues/issue-filter-trig
 import { useRightPanelStore } from '@/store/right-panel-store';
 import { BarChart3 } from 'lucide-react';
 import { DisplayOptions } from '../display-options';
+import { useTranslations } from 'use-intl';
 
 export default function HeaderOptions() {
+   const t = useTranslations('layout');
+
    const { openPanel, togglePanel } = useRightPanelStore();
 
    return (
@@ -18,7 +21,7 @@ export default function HeaderOptions() {
                size="xs"
                variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
                onClick={() => togglePanel('insights')}
-               aria-label="Toggle insights panel"
+               aria-label={t('toggleInsightsPanel')}
             >
                <BarChart3 className="size-4" />
             </Button>

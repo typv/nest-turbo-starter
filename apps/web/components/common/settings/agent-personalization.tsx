@@ -7,10 +7,8 @@ export default function AgentPersonalization() {
    return (
       <SettingsPlaceholder
          config={{
-            title: 'Agent personalization',
-            description:
-               'Agent guidance, skills, and MCP connector settings are not configured in this deployment.',
-            emptyLabel: 'Agent personalization unavailable',
+            titleKey: 'agentPersonalization',
+            descriptionKey: 'agentGuidanceSkillsAndMcp',
          }}
       />
    );

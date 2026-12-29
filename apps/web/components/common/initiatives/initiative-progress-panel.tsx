@@ -8,6 +8,8 @@ import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useProjects } from '@/hooks/queries/use-projects-query';
 import { useMemo, useState } from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type BreakdownTab = 'health' | 'status' | 'teams' | 'leads';
 
@@ -20,6 +22,10 @@ interface ProgressPoint {
 
 /** Progress area chart + Health/Status/Teams/Leads breakdown of an initiative. */
 export function InitiativeProgressPanel({ initiative }: { initiative: Initiative }) {
+   const { projectHealthLabel } = useCatalogLabels();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [tab, setTab] = useState<BreakdownTab>('teams');
    const { data: teams = [] } = useTeams();
    const { data: liveProjects = [] } = useProjects();
@@ -36,15 +42,15 @@ export function InitiativeProgressPanel({ initiative }: { initiative: Initiative
       ).length;
       const started = projects.filter((project) => project.status.category === 'started').length;
       return [
-         { label: 'Start', completed: 0, started: 0, scope },
+         { label: t('start'), completed: 0, started: 0, scope },
          {
-            label: 'Now',
+            label: t('now'),
             completed,
             started,
             scope: Math.max(0, scope - completed - started),
          },
       ];
-   }, [projects]);
+   }, [projects, t]);
 
    const rows = useMemo(() => {
       if (tab === 'teams') {
@@ -92,17 +98,17 @@ export function InitiativeProgressPanel({ initiative }: { initiative: Initiative
          if (current) current.count += 1;
          else
             byHealth.set(project.health.id, {
-               label: project.health.name,
+               label: projectHealthLabel(project.health),
                color: project.health.color,
                count: 1,
             });
       }
       return [...byHealth.entries()].map(([key, row]) => ({ key, ...row, icon: undefined }));
-   }, [tab, projects, teams]);
+   }, [tab, projects, teams, projectHealthLabel]);
 
    return (
       <div className="flex flex-col gap-3">
-         <span className="text-sm font-medium">Progress</span>
+         <span className="text-sm font-medium">{tCommon('progress')}</span>
          <div className="h-44 -mx-2">
             <ResponsiveContainer width="100%" height="100%">
                <AreaChart data={series} margin={{ top: 4, right: 4, bottom: 0, left: 4 }}>
@@ -154,10 +160,10 @@ export function InitiativeProgressPanel({ initiative }: { initiative: Initiative
          <div className="flex items-center gap-1.5 flex-wrap">
             {(
                [
-                  ['health', 'Health'],
-                  ['status', 'Status'],
-                  ['teams', 'Teams'],
-                  ['leads', 'Leads'],
+                  ['health', tCommon('health')],
+                  ['status', tCommon('status')],
+                  ['teams', tCommon('teams')],
+                  ['leads', t('leads')],
                ] as const
             ).map(([key, label]) => (
                <button

@@ -12,8 +12,12 @@ import QueryErrorState from '@/components/common/query-error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getBulkIssueAssigneeOptions } from '@/lib/issue-bulk-assignee';
 import type { UpdateIssuePayload } from '@/services/issues.service';
+import { useTranslations } from 'use-intl';
 
 export function SearchIssues() {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { data: serverIssues = [], isPending, isError, error, refetch } = useIssues();
    const { searchQuery, isSearchOpen } = useSearchStore();
    const [selection, dispatchSelection] = useReducer(
@@ -184,18 +188,24 @@ export function SearchIssues() {
             dispatchSelection({ type: 'retain-visible', issueIds: result.failedIdentifiers });
             if (result.failedIdentifiers.length > 0) {
                toast.error(
-                  `Updated ${result.succeeded.length} issues. ${result.failedIdentifiers.length} could not be updated and remain selected.`
+                  t('updatedCountIssuesCount2Could', {
+                     count: result.succeeded.length,
+                     count2: result.failedIdentifiers.length,
+                  })
                );
             } else {
                dispatchSelection({ type: 'clear' });
-               const updatedField = 'assigneeId' in data ? 'Assignee' : 'Priority';
-               toast.success(`${updatedField} updated for ${result.succeeded.length} issues`);
+               const updatedField =
+                  'assigneeId' in data ? tCommon('assignee') : tCommon('priority');
+               toast.success(
+                  t('updatedFieldUpdatedForCount', { updatedField, count: result.succeeded.length })
+               );
             }
          } catch {
-            toast.error('Could not update the selected issues. They remain selected.');
+            toast.error(t('couldNotUpdateTheSelected'));
          }
       },
-      [bulkUpdate, selectedIssueIds]
+      [bulkUpdate, selectedIssueIds, t, tCommon]
    );
    const handleBulkPriorityChange = useCallback(
       (priorityId: string) => void handleBulkUpdate({ priorityId }),
@@ -217,7 +227,7 @@ export function SearchIssues() {
                {isError ? (
                   <div className="mt-4">
                      <QueryErrorState
-                        subject="issue search results"
+                        subject={t('issueSearchResults')}
                         error={error}
                         onRetry={refetch}
                      />
@@ -225,7 +235,7 @@ export function SearchIssues() {
                ) : isPending ? (
                   <div
                      className="mt-4 flex flex-col gap-2 rounded-md border p-4"
-                     aria-label="Loading issue search results"
+                     aria-label={t('loadingIssueSearchResults')}
                   >
                      {[1, 2, 3].map((item) => (
                         <Skeleton key={item} className="h-11 w-full" />
@@ -236,7 +246,7 @@ export function SearchIssues() {
                      <div className="relative" ref={resultsRef}>
                         <div
                            role="region"
-                           aria-label="Issue search results"
+                           aria-label={t('issueSearchResults2')}
                            aria-keyshortcuts="X Shift+ArrowUp Shift+ArrowDown Control+A Meta+A Escape"
                            tabIndex={0}
                            className="outline-none"
@@ -249,7 +259,7 @@ export function SearchIssues() {
                         >
                            <div className="py-2 px-4 border-b bg-muted/50">
                               <h3 className="text-sm font-medium">
-                                 Results ({searchResults.length})
+                                 {t('resultsCount', { count: searchResults.length })}
                               </h3>
                            </div>
                            <div className="divide-y">
@@ -282,7 +292,7 @@ export function SearchIssues() {
                   </div>
                ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                     No results found for &quot;{searchQuery}&quot;
+                     {t('noResultsFoundForSearch', { searchQuery })}
                   </div>
                )}
             </div>

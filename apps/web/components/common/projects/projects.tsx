@@ -20,14 +20,16 @@ import ProjectsList from './projects-list';
 import ProjectsTimeline from './projects-timeline';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 export type ProjectGroup = ProjectGroupBucket;
 
 const TABS = ['all', 'active'] as const;
 
-const TAB_ITEMS: { label: string; value: (typeof TABS)[number] }[] = [
-   { label: 'All projects', value: 'all' },
-   { label: 'Active projects', value: 'active' },
+const TAB_ITEMS: { labelKey: MessageKey<'projects'>; value: (typeof TABS)[number] }[] = [
+   { labelKey: 'allProjects', value: 'all' },
+   { labelKey: 'activeProjects2', value: 'active' },
 ];
 
 /** Status categories considered "active" for the Active projects tab. */
@@ -52,6 +54,10 @@ function projectIncludesTeam(project: Project, teamId: string) {
  * options, views, insights) is scoped to that team's projects.
  */
 export default function Projects({ teamId }: { teamId?: string }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { filters } = useProjectsFilterStore();
    const { viewTypes, grouping, ordering, closedProjects, showEmptyGroups } =
       useProjectsDisplayStore();
@@ -145,8 +151,13 @@ export default function Projects({ teamId }: { teamId?: string }) {
    }, [tab, closedProjects, filters, ordering, teamId, projects]);
 
    const groups = useMemo<ProjectGroup[]>(
-      () => groupProjects(displayed, grouping, { teams, teamId, showEmpty: showEmptyGroups }),
-      [displayed, grouping, showEmptyGroups, teamId, teams]
+      () =>
+         groupProjects(displayed, grouping, tCatalog, {
+            teams,
+            teamId,
+            showEmpty: showEmptyGroups,
+         }),
+      [displayed, grouping, showEmptyGroups, tCatalog, teamId, teams]
    );
 
    if (isLoading) {
@@ -180,12 +191,12 @@ export default function Projects({ teamId }: { teamId?: string }) {
       return (
          <div className="flex h-full items-center justify-center p-6">
             <div className="max-w-md space-y-3 text-center">
-               <h2 className="text-sm font-semibold">Could not load projects</h2>
+               <h2 className="text-sm font-semibold">{t('couldNotLoadProjects')}</h2>
                <p className="text-xs text-muted-foreground">
-                  {error instanceof Error ? error.message : 'The projects request failed.'}
+                  {error instanceof Error ? error.message : t('theProjectsRequestFailed')}
                </p>
                <Button size="sm" variant="secondary" onClick={() => void refetch()}>
-                  Retry
+                  {tCommon('retry')}
                </Button>
             </div>
          </div>
@@ -195,7 +206,7 @@ export default function Projects({ teamId }: { teamId?: string }) {
    if (grouping === 'team' && isTeamsError) {
       return (
          <QueryErrorState
-            subject="teams for project grouping"
+            subject={t('teamsForProjectGrouping')}
             error={teamsError}
             onRetry={() => void refetchTeams()}
          />
@@ -221,7 +232,7 @@ export default function Projects({ teamId }: { teamId?: string }) {
                               : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/50'
                         )}
                      >
-                        {item.label}
+                        {t(item.labelKey)}
                      </button>
                   );
                })}
@@ -233,7 +244,7 @@ export default function Projects({ teamId }: { teamId?: string }) {
                   size="xs"
                   variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
                   onClick={() => togglePanel('insights')}
-                  aria-label="Toggle projects insights panel"
+                  aria-label={t('toggleProjectsInsightsPanel')}
                >
                   <BarChart3 className="size-4" />
                </Button>

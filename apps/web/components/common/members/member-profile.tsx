@@ -24,14 +24,17 @@ import { useRightPanelStore } from '@/store/right-panel-store';
 import { useSearchStore } from '@/store/search-store';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { useViewStore } from '@/store/view-store';
-import { formatDistanceToNowStrict } from 'date-fns';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
+import type { MessageKey } from '@/i18n/types';
 
-const presenceLabel: Record<string, string> = {
-   online: 'Online now',
-   away: 'Away',
-   offline: 'Offline',
+const presenceLabel: Record<string, MessageKey<'workspace'>> = {
+   online: 'onlineNow',
+   away: 'away',
+   offline: 'offline',
 };
 
 interface BreakdownRow {
@@ -52,8 +55,12 @@ function countBy(issues: Issue[], keyOf: (issue: Issue) => string[]): Map<string
 }
 
 function BreakdownList({ rows }: { rows: BreakdownRow[] }) {
+   const tCommon = useTranslations('common');
+
    if (rows.length === 0) {
-      return <p className="text-xs text-muted-foreground px-1 py-3">Nothing to show yet.</p>;
+      return (
+         <p className="text-xs text-muted-foreground px-1 py-3">{tCommon('nothingToShowYet')}</p>
+      );
    }
    return (
       <div className="flex flex-col">
@@ -72,6 +79,7 @@ function BreakdownList({ rows }: { rows: BreakdownRow[] }) {
 
 /** Client-only relative/local time values (avoid SSR hydration mismatches). */
 function useClientTimes(member: Member) {
+   const { formatDistance } = useFormatters();
    const [localTime, setLocalTime] = useState<string | null>(null);
    const [joinedAgo, setJoinedAgo] = useState<string | null>(null);
 
@@ -92,13 +100,9 @@ function useClientTimes(member: Member) {
       };
       update();
       const interval = setInterval(update, 30_000);
-      setJoinedAgo(
-         member.joinedDate
-            ? formatDistanceToNowStrict(new Date(member.joinedDate), { addSuffix: true })
-            : null
-      );
+      setJoinedAgo(member.joinedDate ? formatDistance(new Date(member.joinedDate)) : null);
       return () => clearInterval(interval);
-   }, [member]);
+   }, [formatDistance, member]);
 
    return { localTime, joinedAgo };
 }
@@ -109,6 +113,11 @@ function useClientTimes(member: Member) {
  * per-label / priority / project / team breakdowns.
  */
 export default function MemberProfile({ member }: { member: Member }) {
+   const { roleLabel } = useCatalogLabels();
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { filters } = useFilterStore();
    const issuesQuery = useIssues({ advancedFilters: serializeIssueFilters(filters) });
    const { data: issues = [] } = issuesQuery;
@@ -189,12 +198,12 @@ export default function MemberProfile({ member }: { member: Member }) {
          .filter((priority) => counts.has(priority.id))
          .map((priority) => ({
             key: priority.id,
-            label: priority.name,
+            label: priorityLabel(priority),
             leading: <priority.icon className="size-3.5 text-muted-foreground shrink-0" />,
             count: counts.get(priority.id) ?? 0,
          }))
          .sort((a, b) => b.count - a.count);
-   }, [displayedIssues]);
+   }, [displayedIssues, priorityLabel]);
 
    const projectRows = useMemo<BreakdownRow[]>(() => {
       const counts = countBy(displayedIssues, (issue) => (issue.project ? [issue.project.id] : []));
@@ -233,7 +242,7 @@ export default function MemberProfile({ member }: { member: Member }) {
    if (profileError) {
       return (
          <QueryErrorState
-            subject="member profile data"
+            subject={t('memberProfileData')}
             error={profileError.error}
             onRetry={() => {
                profileQueries.forEach((query) => {
@@ -287,7 +296,8 @@ export default function MemberProfile({ member }: { member: Member }) {
                         <div className="min-w-0">
                            <h2 className="text-base font-semibold truncate">{member.name}</h2>
                            <p className="text-xs text-muted-foreground truncate">
-                              {member.name} · {presenceLabel[liveStatus] ?? presenceLabel.offline}
+                              {member.name} ·{' '}
+                              {t(presenceLabel[liveStatus]) ?? presenceLabel.offline}
                            </p>
                         </div>
                      </div>
@@ -295,23 +305,25 @@ export default function MemberProfile({ member }: { member: Member }) {
 
                   <div className="px-5 py-4 border-b flex flex-col gap-2.5 text-sm">
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0">Email</span>
+                        <span className="text-muted-foreground shrink-0">{tCommon('email')}</span>
                         <span className="truncate">{member.email}</span>
                      </div>
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0">Local time</span>
+                        <span className="text-muted-foreground shrink-0">{t('localTime')}</span>
                         <span>{localTime ?? '—'}</span>
                      </div>
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0">Joined</span>
+                        <span className="text-muted-foreground shrink-0">{tCommon('joined')}</span>
                         <span>{joinedAgo ?? '—'}</span>
                      </div>
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0">Role</span>
-                        <span>{member.role}</span>
+                        <span className="text-muted-foreground shrink-0">{t('role')}</span>
+                        <span>{roleLabel(member.role)}</span>
                      </div>
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0 pt-0.5">Teams</span>
+                        <span className="text-muted-foreground shrink-0 pt-0.5">
+                           {tCommon('teams')}
+                        </span>
                         <div className="flex flex-wrap justify-end gap-1.5">
                            {memberTeams.map((team) => (
                               <span
@@ -324,7 +336,9 @@ export default function MemberProfile({ member }: { member: Member }) {
                         </div>
                      </div>
                      <div className="flex items-start justify-between gap-4">
-                        <span className="text-muted-foreground shrink-0 pt-0.5">Projects</span>
+                        <span className="text-muted-foreground shrink-0 pt-0.5">
+                           {tCommon('projects')}
+                        </span>
                         <div className="flex flex-col items-end gap-1 min-w-0">
                            {memberProjects.slice(0, 4).map((project) => (
                               <span
@@ -340,7 +354,7 @@ export default function MemberProfile({ member }: { member: Member }) {
                            ))}
                            {memberProjects.length > 4 && (
                               <span className="text-xs text-muted-foreground">
-                                 +{memberProjects.length - 4} more
+                                 {t('more', { value: memberProjects.length - 4 })}
                               </span>
                            )}
                         </div>
@@ -351,16 +365,16 @@ export default function MemberProfile({ member }: { member: Member }) {
                      <Tabs defaultValue="labels">
                         <TabsList className="h-8 bg-transparent gap-1 p-0">
                            <TabsTrigger value="labels" className="text-xs px-2.5 rounded-full">
-                              Labels
+                              {tCommon('labels')}
                            </TabsTrigger>
                            <TabsTrigger value="priority" className="text-xs px-2.5 rounded-full">
-                              Priority
+                              {tCommon('priority')}
                            </TabsTrigger>
                            <TabsTrigger value="projects" className="text-xs px-2.5 rounded-full">
-                              Projects
+                              {tCommon('projects')}
                            </TabsTrigger>
                            <TabsTrigger value="teams" className="text-xs px-2.5 rounded-full">
-                              Teams
+                              {tCommon('teams')}
                            </TabsTrigger>
                         </TabsList>
                         <TabsContent value="labels">

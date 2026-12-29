@@ -58,6 +58,7 @@ import { getProjectStatusOptions } from '@/lib/project-status';
 import { findDefaultTeamProjectTemplate } from '@/lib/project-template-default';
 import { useParams } from 'next/navigation';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface CreateProjectDialogProps {
    trigger?: React.ReactNode;
@@ -83,19 +84,13 @@ const PROJECT_ICONS = [
 ];
 
 const HEALTH_OPTIONS = [
-   { id: 'on-track', name: 'On track', color: '#30a46c' },
-   { id: 'at-risk', name: 'At risk', color: '#f76808' },
-   { id: 'off-track', name: 'Off track', color: '#e5484d' },
-   { id: 'no-update', name: 'No update', color: '#95a2b3' },
-];
+   { id: 'on-track', color: '#30a46c' },
+   { id: 'at-risk', color: '#f76808' },
+   { id: 'off-track', color: '#e5484d' },
+   { id: 'no-update', color: '#95a2b3' },
+] as const;
 
-const PRIORITY_OPTIONS = [
-   { id: 'no-priority', name: 'No priority' },
-   { id: 'urgent', name: 'Urgent' },
-   { id: 'high', name: 'High' },
-   { id: 'medium', name: 'Medium' },
-   { id: 'low', name: 'Low' },
-];
+const PRIORITY_OPTIONS = ['no-priority', 'urgent', 'high', 'medium', 'low'] as const;
 
 export function CreateProjectDialog({
    trigger,
@@ -103,6 +98,10 @@ export function CreateProjectDialog({
    onOpenChange: setControlledOpen,
    defaultTeamId,
 }: CreateProjectDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const translate = useTranslations('projects');
+   const translateCommon = useTranslations('common');
+
    const [internalOpen, setInternalOpen] = React.useState(false);
    const isControlled = controlledOpen !== undefined;
    const open = isControlled ? controlledOpen : internalOpen;
@@ -243,17 +242,17 @@ export function CreateProjectDialog({
       e.preventDefault();
       const trimmedName = name.trim();
       if (!trimmedName) {
-         toast.error('Please enter a project name');
+         toast.error(translate('pleaseEnterAProjectName'));
          return;
       }
       if (!teamId) {
-         toast.error('Please select a team');
+         toast.error(translate('pleaseSelectATeam'));
          return;
       }
 
       const selectedStatus = projectStatusOptions.find((status) => status.id === statusId);
       if (!selectedStatus) {
-         toast.error('The selected project status is not available in this workspace');
+         toast.error(translate('theSelectedProjectStatusIs'));
          return;
       }
 
@@ -290,7 +289,7 @@ export function CreateProjectDialog({
             );
          }
 
-         toast.success(`Project "${trimmedName}" created successfully`);
+         toast.success(translate('projectTrimmedNameCreatedSuccessfully', { trimmedName }));
          setName('');
          setSummary('');
          setTargetDate('');
@@ -300,7 +299,8 @@ export function CreateProjectDialog({
          setOpen(false);
       } catch (err: unknown) {
          console.error('Failed to create project:', err);
-         const errorMessage = err instanceof Error ? err.message : 'Could not create project';
+         const errorMessage =
+            err instanceof Error ? err.message : translate('couldNotCreateProject');
          toast.error(errorMessage);
       } finally {
          setIsSubmitting(false);
@@ -317,7 +317,7 @@ export function CreateProjectDialog({
             <DialogTrigger asChild>
                <Button className="relative" size="xs" variant="secondary">
                   <Plus className="size-4" />
-                  <span className="hidden sm:inline ml-1">Create project</span>
+                  <span className="hidden sm:inline ml-1">{translate('createProject')}</span>
                </Button>
             </DialogTrigger>
          )}
@@ -330,11 +330,10 @@ export function CreateProjectDialog({
                      </div>
                      <div>
                         <DialogTitle className="text-base font-semibold">
-                           Create project
+                           {translate('createProject')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                           Projects group related issues, milestones, and cycles toward major
-                           milestones.
+                           {translate('projectsGroupRelatedIssuesMilestones')}
                         </DialogDescription>
                      </div>
                   </div>
@@ -342,7 +341,7 @@ export function CreateProjectDialog({
 
                {optionError && (
                   <QueryErrorState
-                     subject="project creation options"
+                     subject={translate('projectCreationOptions')}
                      error={optionError}
                      onRetry={() => {
                         void Promise.all(optionQueries.map((query) => query.refetch()));
@@ -354,11 +353,11 @@ export function CreateProjectDialog({
                   {/* Name and Team row */}
                   <div className="space-y-1.5">
                      <Label htmlFor="proj-name" className="text-xs font-medium">
-                        Project name <span className="text-destructive">*</span>
+                        {translate('projectName')} <span className="text-destructive">*</span>
                      </Label>
                      <Input
                         id="proj-name"
-                        placeholder="e.g. Next-Gen Design System"
+                        placeholder={translate('eGNextGenDesign')}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isSubmitting}
@@ -371,7 +370,7 @@ export function CreateProjectDialog({
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-1.5">
                         <Label htmlFor="proj-template" className="text-xs font-medium">
-                           Template
+                           {translate('template')}
                         </Label>
                         <Select
                            value={selectedTemplateId}
@@ -379,11 +378,11 @@ export function CreateProjectDialog({
                            disabled={isSubmitting}
                         >
                            <SelectTrigger id="proj-template" className="h-9 text-xs">
-                              <SelectValue placeholder="Start from template" />
+                              <SelectValue placeholder={translate('startFromTemplate')} />
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               <SelectItem value="none" className="text-xs">
-                                 Blank project
+                                 {translate('blankProject')}
                               </SelectItem>
                               {templates
                                  .filter(
@@ -397,9 +396,11 @@ export function CreateProjectDialog({
                                        className="text-xs"
                                     >
                                        {template.name}
-                                       {template.scope === 'team' ? ' · Team' : ''}
+                                       {template.scope === 'team'
+                                          ? ` · ${translateCommon('team')}`
+                                          : ''}
                                        {template.isDefault && template.teamId === teamId
-                                          ? ' · Default'
+                                          ? ` · ${translate('default')}`
                                           : ''}
                                     </SelectItem>
                                  ))}
@@ -409,7 +410,7 @@ export function CreateProjectDialog({
                      {/* Team selector */}
                      <div className="space-y-1.5">
                         <Label htmlFor="proj-team" className="text-xs font-medium">
-                           Team <span className="text-destructive">*</span>
+                           {translateCommon('team')} <span className="text-destructive">*</span>
                         </Label>
                         <Select
                            value={teamId}
@@ -433,7 +434,7 @@ export function CreateProjectDialog({
                            disabled={isSubmitting}
                         >
                            <SelectTrigger id="proj-team" className="h-9 text-xs">
-                              <SelectValue placeholder="Select team" />
+                              <SelectValue placeholder={translate('selectTeam')} />
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               {teams.map((t) => (
@@ -450,9 +451,11 @@ export function CreateProjectDialog({
 
                      <div className="col-span-2 space-y-1.5">
                         <div className="flex items-center justify-between">
-                           <Label className="text-xs font-medium">Additional teams</Label>
+                           <Label className="text-xs font-medium">
+                              {translate('additionalTeams')}
+                           </Label>
                            <span className="text-[11px] text-muted-foreground">
-                              {selectedTeamIds.length} selected
+                              {translate('countSelected', { count: selectedTeamIds.length })}
                            </span>
                         </div>
                         <div className="grid grid-cols-2 gap-2 max-h-24 overflow-y-auto">
@@ -491,11 +494,11 @@ export function CreateProjectDialog({
                      {/* Lead selector */}
                      <div className="space-y-1.5">
                         <Label htmlFor="proj-lead" className="text-xs font-medium">
-                           Project lead
+                           {translate('projectLead')}
                         </Label>
                         <Select value={leadId} onValueChange={setLeadId} disabled={isSubmitting}>
                            <SelectTrigger id="proj-lead" className="h-9 text-xs">
-                              <SelectValue placeholder="Select lead" />
+                              <SelectValue placeholder={translate('selectLead')} />
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               {members.map((m) => (
@@ -518,7 +521,7 @@ export function CreateProjectDialog({
 
                   {/* Icon grid */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Project icon</Label>
+                     <Label className="text-xs font-medium">{translate('projectIcon')}</Label>
                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 p-2 rounded-lg border border-border/40 bg-background/50">
                         {PROJECT_ICONS.map(({ name: iconName, icon: IconComp }) => (
                            <button
@@ -541,7 +544,7 @@ export function CreateProjectDialog({
                   {/* Status, Priority, Health row */}
                   <div className="grid grid-cols-3 gap-2.5">
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Status</Label>
+                        <Label className="text-xs font-medium">{translateCommon('status')}</Label>
                         <Select
                            value={statusId}
                            onValueChange={setStatusId}
@@ -561,7 +564,7 @@ export function CreateProjectDialog({
                      </div>
 
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Priority</Label>
+                        <Label className="text-xs font-medium">{translateCommon('priority')}</Label>
                         <Select
                            value={priorityId}
                            onValueChange={setPriorityId}
@@ -572,10 +575,10 @@ export function CreateProjectDialog({
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               {PRIORITY_OPTIONS.map((p) => (
-                                 <SelectItem key={p.id} value={p.id} className="text-xs">
+                                 <SelectItem key={p} value={p} className="text-xs">
                                     <div className="flex items-center gap-1.5">
-                                       {renderPriorityIcon(p.id, 'size-3.5')}
-                                       <span>{p.name}</span>
+                                       {renderPriorityIcon(p, 'size-3.5')}
+                                       <span>{tCatalog(`priority.${p}`)}</span>
                                     </div>
                                  </SelectItem>
                               ))}
@@ -584,7 +587,7 @@ export function CreateProjectDialog({
                      </div>
 
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Health</Label>
+                        <Label className="text-xs font-medium">{translateCommon('health')}</Label>
                         <Select
                            value={healthId}
                            onValueChange={setHealthId}
@@ -601,7 +604,7 @@ export function CreateProjectDialog({
                                           className="size-2 rounded-full"
                                           style={{ backgroundColor: h.color }}
                                        />
-                                       <span>{h.name}</span>
+                                       <span>{tCatalog(`health.${h.id}`)}</span>
                                     </div>
                                  </SelectItem>
                               ))}
@@ -614,7 +617,7 @@ export function CreateProjectDialog({
                   <div className="grid grid-cols-3 gap-2.5">
                      <div className="space-y-1.5">
                         <Label htmlFor="proj-start" className="text-xs font-medium">
-                           Start date
+                           {translate('startDate')}
                         </Label>
                         <Input
                            id="proj-start"
@@ -628,7 +631,7 @@ export function CreateProjectDialog({
 
                      <div className="space-y-1.5">
                         <Label htmlFor="proj-target" className="text-xs font-medium">
-                           Target date
+                           {translate('targetDate')}
                         </Label>
                         <Input
                            id="proj-target"
@@ -641,18 +644,18 @@ export function CreateProjectDialog({
                      </div>
 
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Initiative</Label>
+                        <Label className="text-xs font-medium">{translate('initiative')}</Label>
                         <Select
                            value={initiativeId}
                            onValueChange={setInitiativeId}
                            disabled={isSubmitting}
                         >
                            <SelectTrigger className="h-8 text-xs">
-                              <SelectValue placeholder="None" />
+                              <SelectValue placeholder={translateCommon('none')} />
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               <SelectItem value="none" className="text-xs">
-                                 None
+                                 {translateCommon('none')}
                               </SelectItem>
                               {initiatives.map((init) => (
                                  <SelectItem key={init.id} value={init.id} className="text-xs">
@@ -670,7 +673,7 @@ export function CreateProjectDialog({
                   {/* Labels selector */}
                   {labels.length > 0 && (
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Labels</Label>
+                        <Label className="text-xs font-medium">{translateCommon('labels')}</Label>
                         <div className="flex flex-wrap gap-1.5 max-h-20 overflow-y-auto">
                            {labels.map((lbl) => {
                               const isSelected = selectedLabelIds.includes(lbl.id);
@@ -702,11 +705,11 @@ export function CreateProjectDialog({
                   {/* Summary */}
                   <div className="space-y-1.5">
                      <Label htmlFor="proj-summary" className="text-xs font-medium">
-                        Summary (optional)
+                        {translate('summaryOptional')}
                      </Label>
                      <Textarea
                         id="proj-summary"
-                        placeholder="Brief summary of what this project will deliver..."
+                        placeholder={translate('briefSummaryOfWhatThis')}
                         value={summary}
                         onChange={(e) => setSummary(e.target.value)}
                         disabled={isSubmitting}
@@ -725,7 +728,7 @@ export function CreateProjectDialog({
                      disabled={isSubmitting}
                      className="h-8 text-xs"
                   >
-                     Cancel
+                     {translateCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -736,10 +739,10 @@ export function CreateProjectDialog({
                      {isSubmitting ? (
                         <>
                            <Loader2 className="size-3.5 animate-spin" />
-                           Creating...
+                           {translateCommon('creating')}
                         </>
                      ) : (
-                        'Create project'
+                        translate('createProject')
                      )}
                   </Button>
                </DialogFooter>

@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/auth-store';
 import { useAgentChatStore } from '@/store/agent-chat-store';
 import { ArrowUp, Bot, Box, Search, Workflow, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 const exampleIcons = { Box, Search, Workflow } as const;
 
@@ -86,6 +87,8 @@ function ChatComposer({
    autoFocus?: boolean;
    large?: boolean;
 }) {
+   const t = useTranslations('workspace');
+
    const [value, setValue] = useState('');
 
    const submit = () => {
@@ -106,7 +109,7 @@ function ChatComposer({
                   submit();
                }
             }}
-            placeholder="Ask the agent…"
+            placeholder={t('askTheAgent')}
             className={cn(
                'w-full resize-none bg-transparent px-4 pt-3.5 text-sm outline-none placeholder:text-muted-foreground',
                large ? 'min-h-16' : 'min-h-12'
@@ -119,7 +122,7 @@ function ChatComposer({
                   className="size-7 rounded-full"
                   onClick={submit}
                   disabled={value.trim() === ''}
-                  aria-label="Send"
+                  aria-label={t('send')}
                >
                   <ArrowUp className="size-4" />
                </Button>
@@ -130,6 +133,9 @@ function ChatComposer({
 }
 
 export default function AgentChat() {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { chats, activeChatId, sendMessage } = useAgentChatStore();
    const currentUser = useAuthStore((state) => state.user);
    const { data: examples = [], isLoading, isError, error, refetch } = useAgentExamples();
@@ -147,7 +153,7 @@ export default function AgentChat() {
    if (isLoading) {
       return (
          <div className="w-full h-full flex items-center justify-center p-6">
-            <p className="text-sm text-muted-foreground">Checking Agent availability…</p>
+            <p className="text-sm text-muted-foreground">{t('checkingAgentAvailability')}</p>
          </div>
       );
    }
@@ -156,14 +162,12 @@ export default function AgentChat() {
       return (
          <div className="w-full h-full flex items-center justify-center p-6">
             <div className="max-w-md space-y-3 text-center">
-               <h2 className="text-sm font-semibold">Agent is not available</h2>
+               <h2 className="text-sm font-semibold">{t('agentIsNotAvailable')}</h2>
                <p className="text-xs text-muted-foreground">
-                  {error instanceof Error
-                     ? error.message
-                     : 'The workspace Agent integration is not configured.'}
+                  {error instanceof Error ? error.message : t('theWorkspaceAgentIntegrationIs')}
                </p>
                <Button size="sm" variant="secondary" onClick={() => void refetch()}>
-                  Retry
+                  {tCommon('retry')}
                </Button>
             </div>
          </div>
@@ -181,15 +185,15 @@ export default function AgentChat() {
          <div className="w-full h-full flex flex-col items-center overflow-y-auto">
             {!bannerDismissed && (
                <div className="mt-4 flex items-center gap-3 rounded-full border bg-container shadow-xs px-4 py-1.5 text-sm">
-                  <span>Agent is now your default view</span>
+                  <span>{t('agentIsNowYourDefault')}</span>
                   <button className="text-muted-foreground hover:text-foreground transition-colors">
-                     Change
+                     {t('change')}
                   </button>
                   <button
                      onClick={() => setBannerDismissed(true)}
                      className="font-medium rounded-full border px-2.5 py-0.5 hover:bg-accent transition-colors"
                   >
-                     Keep
+                     {t('keep')}
                   </button>
                </div>
             )}
@@ -204,12 +208,12 @@ export default function AgentChat() {
                   <div className="mt-6">
                      <div className="flex items-center justify-between mb-3">
                         <span className="text-sm text-muted-foreground">
-                           Get started with some examples
+                           {t('getStartedWithSomeExamples')}
                         </span>
                         <button
                            onClick={() => setExamplesDismissed(true)}
                            className="text-muted-foreground hover:text-foreground transition-colors"
-                           aria-label="Dismiss examples"
+                           aria-label={t('dismissExamples')}
                         >
                            <X className="size-4" />
                         </button>

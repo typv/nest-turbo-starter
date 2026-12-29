@@ -14,6 +14,7 @@ import { type Drive, driveRoutes } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import type { DriveCrumb } from '@/services/documents.service';
 import { DropHandlers, useDropTarget } from './use-document-drag-drop';
+import { useTranslations } from 'use-intl';
 
 /** Dropping onto a crumb moves the entry back up the tree. */
 function DroppableCrumb({
@@ -48,12 +49,14 @@ interface DocumentsBreadcrumbsProps {
 }
 
 export function DocumentsBreadcrumbs({ drive, crumbs, current, drop }: DocumentsBreadcrumbsProps) {
+   const t = useTranslations('workspace');
+
    const routes = driveRoutes(drive);
    const items = [
       {
          key: 'root',
          folderId: null as string | null,
-         label: 'Documents',
+         label: t('documents'),
          href: routes.root,
       },
       ...crumbs.map((crumb) => ({

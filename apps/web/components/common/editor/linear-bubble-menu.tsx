@@ -18,12 +18,16 @@ import {
    Unlink,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 interface LinearBubbleMenuProps {
    editor: Editor | null;
 }
 
 export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [position, setPosition] = React.useState<{ top: number; left: number } | null>(null);
    const [isLinkPromptOpen, setIsLinkPromptOpen] = React.useState(false);
    const [linkUrl, setLinkUrl] = React.useState('');
@@ -134,7 +138,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                <input
                   ref={linkInputRef}
                   type="text"
-                  placeholder="Paste or type URL..."
+                  placeholder={t('pasteOrTypeUrl')}
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   onKeyDown={(e) => {
@@ -148,7 +152,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                   type="submit"
                   className="h-6 rounded bg-primary px-2 text-[11px] font-medium text-primary-foreground hover:bg-primary/90"
                >
-                  Save
+                  {tCommon('save')}
                </button>
             </form>
          ) : (
@@ -162,7 +166,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground font-bold'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Bold"
+                  title={t('bold')}
                >
                   <Bold className="size-3.5" />
                </button>
@@ -176,7 +180,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Italic"
+                  title={t('italic')}
                >
                   <Italic className="size-3.5" />
                </button>
@@ -190,7 +194,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Strikethrough"
+                  title={t('strikethrough')}
                >
                   <Strikethrough className="size-3.5" />
                </button>
@@ -204,7 +208,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground underline'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Underline"
+                  title={t('underline')}
                >
                   <Underline className="size-3.5" />
                </button>
@@ -218,7 +222,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Inline code"
+                  title={t('inlineCode')}
                >
                   <Code className="size-3.5" />
                </button>
@@ -238,7 +242,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-primary'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Link"
+                  title={t('link')}
                >
                   <LinkIcon className="size-3.5" />
                </button>
@@ -248,7 +252,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                      type="button"
                      onClick={() => editor.chain().focus().unsetLink().run()}
                      className="flex size-7 items-center justify-center rounded hover:bg-accent text-destructive hover:text-destructive"
-                     title="Remove link"
+                     title={t('removeLink')}
                   >
                      <Unlink className="size-3.5" />
                   </button>
@@ -265,7 +269,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Heading 1"
+                  title={t('heading1')}
                >
                   <Heading1 className="size-3.5" />
                </button>
@@ -279,7 +283,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Heading 2"
+                  title={t('heading2')}
                >
                   <Heading2 className="size-3.5" />
                </button>
@@ -293,7 +297,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Heading 3"
+                  title={t('heading3')}
                >
                   <Heading3 className="size-3.5" />
                </button>
@@ -307,7 +311,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Task list"
+                  title={t('taskList')}
                >
                   <CheckSquare className="size-3.5" />
                </button>
@@ -321,7 +325,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Bullet list"
+                  title={t('bulletList')}
                >
                   <List className="size-3.5" />
                </button>
@@ -335,7 +339,7 @@ export function LinearBubbleMenu({ editor }: LinearBubbleMenuProps) {
                         ? 'bg-accent text-accent-foreground'
                         : 'text-muted-foreground hover:text-foreground'
                   )}
-                  title="Numbered list"
+                  title={t('numberedList')}
                >
                   <ListOrdered className="size-3.5" />
                </button>

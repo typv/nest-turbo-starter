@@ -41,6 +41,9 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { parseISO } from 'date-fns';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectMilestoneRowProps {
    orgId: string;
@@ -56,12 +59,6 @@ interface ProjectMilestoneRowProps {
    isDropTarget: boolean;
 }
 
-function formatMilestoneDate(date?: string) {
-   if (!date) return 'No date';
-   const parsed = new Date(`${date}T00:00:00`);
-   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(parsed);
-}
-
 export function ProjectMilestoneRow({
    orgId,
    projectId,
@@ -75,6 +72,10 @@ export function ProjectMilestoneRow({
    onDrop,
    isDropTarget,
 }: ProjectMilestoneRowProps) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [editOpen, setEditOpen] = useState(false);
    const [deleteOpen, setDeleteOpen] = useState(false);
    const [name, setName] = useState(milestone.name);
@@ -120,8 +121,8 @@ export function ProjectMilestoneRow({
       >
          <span
             draggable
-            aria-label={`Reorder ${milestone.name}`}
-            title="Drag to reorder"
+            aria-label={t('reorderName', { name: milestone.name })}
+            title={t('dragToReorder')}
             className="cursor-grab touch-none text-muted-foreground active:cursor-grabbing"
             onDragStart={(event) => {
                event.dataTransfer.effectAllowed = 'move';
@@ -139,26 +140,26 @@ export function ProjectMilestoneRow({
          >
             <Link
                href={buildMilestoneQuickFilterHref(orgId, projectId, milestone.name)}
-               aria-label={`Filter project issues by milestone ${milestone.name}`}
-               title={`View issues in ${milestone.name}`}
+               aria-label={t('filterProjectIssuesByMilestone', { name: milestone.name })}
+               title={t('viewIssuesInName', { name: milestone.name })}
             >
                <span className="flex min-w-0 items-center gap-2">
                   {milestone.completed ? (
                      <span
                         className="flex size-4 shrink-0 items-center justify-center rounded-full bg-violet-500"
-                        aria-label="Completed milestone"
+                        aria-label={t('completedMilestone')}
                      >
                         <Check className="size-2.5 text-white" />
                      </span>
                   ) : milestone.isFocused ? (
                      <Diamond
                         className="size-4 shrink-0 fill-amber-500/15 text-amber-500"
-                        aria-label="Current milestone focus"
+                        aria-label={t('currentMilestoneFocus')}
                      />
                   ) : (
                      <span
                         className="size-4 shrink-0 rounded-full border border-muted-foreground/40"
-                        aria-label="Incomplete milestone"
+                        aria-label={t('incompleteMilestone')}
                      />
                   )}
                   <span
@@ -173,7 +174,7 @@ export function ProjectMilestoneRow({
                   {milestone.progress !== undefined && (
                      <span
                         className="shrink-0 text-xs tabular-nums text-muted-foreground"
-                        aria-label={`${milestone.progress}% complete`}
+                        aria-label={t('progressComplete', { progress: milestone.progress })}
                      >
                         {milestone.progress}%
                      </span>
@@ -185,10 +186,12 @@ export function ProjectMilestoneRow({
             type="button"
             variant="ghost"
             className="h-8 shrink-0 px-1 text-xs text-muted-foreground"
-            aria-label={`Edit target date for milestone ${milestone.name}`}
+            aria-label={t('editTargetDateForMilestone', { name: milestone.name })}
             onClick={openEdit}
          >
-            {formatMilestoneDate(milestone.targetDate)}
+            {milestone.targetDate
+               ? formatDate(parseISO(milestone.targetDate), 'MMM d')
+               : t('noDate')}
          </Button>
          <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -197,24 +200,24 @@ export function ProjectMilestoneRow({
                   variant="ghost"
                   size="icon"
                   className="size-7 shrink-0"
-                  aria-label={`Milestone actions for ${milestone.name}`}
+                  aria-label={t('milestoneActionsForName', { name: milestone.name })}
                >
                   <MoreHorizontal className="size-4" />
                </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-               <DropdownMenuItem onSelect={openEdit}>Edit milestone</DropdownMenuItem>
+               <DropdownMenuItem onSelect={openEdit}>{t('editMilestone')}</DropdownMenuItem>
                <DropdownMenuItem onSelect={onToggle}>
-                  {milestone.completed ? 'Reopen milestone' : 'Mark milestone complete'}
+                  {milestone.completed ? t('reopenMilestone') : t('markMilestoneComplete')}
                </DropdownMenuItem>
                <DropdownMenuItem disabled={!canMoveUp} onSelect={() => onMove(-1)}>
-                  <ArrowUp /> Move up
+                  <ArrowUp /> {t('moveUp')}
                </DropdownMenuItem>
                <DropdownMenuItem disabled={!canMoveDown} onSelect={() => onMove(1)}>
-                  <ArrowDown /> Move down
+                  <ArrowDown /> {t('moveDown')}
                </DropdownMenuItem>
                <DropdownMenuItem variant="destructive" onSelect={() => setDeleteOpen(true)}>
-                  <Trash2 /> Delete milestone
+                  <Trash2 /> {t('deleteMilestone')}
                </DropdownMenuItem>
             </DropdownMenuContent>
          </DropdownMenu>
@@ -222,26 +225,24 @@ export function ProjectMilestoneRow({
          <Dialog open={editOpen} onOpenChange={setEditOpen}>
             <DialogContent>
                <DialogHeader>
-                  <DialogTitle>Edit milestone</DialogTitle>
-                  <DialogDescription>
-                     Update its name, description, or target date.
-                  </DialogDescription>
+                  <DialogTitle>{t('editMilestone')}</DialogTitle>
+                  <DialogDescription>{t('updateItsNameDescriptionOr')}</DialogDescription>
                </DialogHeader>
                <div className="flex flex-col gap-3">
                   <Input
-                     aria-label="Milestone name"
+                     aria-label={t('milestoneName')}
                      value={name}
                      onChange={(event) => setName(event.target.value)}
                      autoFocus
                   />
                   <Textarea
-                     aria-label="Milestone description"
-                     placeholder="Description"
+                     aria-label={t('milestoneDescription')}
+                     placeholder={tCommon('description')}
                      value={description}
                      onChange={(event) => setDescription(event.target.value)}
                   />
                   <Input
-                     aria-label="Milestone target date"
+                     aria-label={t('milestoneTargetDate')}
                      type="date"
                      value={targetDate}
                      onChange={(event) => setTargetDate(event.target.value)}
@@ -249,10 +250,10 @@ export function ProjectMilestoneRow({
                </div>
                <DialogFooter>
                   <Button variant="outline" onClick={() => setEditOpen(false)}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button onClick={save} disabled={!name.trim() || isUpdating}>
-                     Save changes
+                     {tCommon('saveChanges')}
                   </Button>
                </DialogFooter>
             </DialogContent>
@@ -261,14 +262,11 @@ export function ProjectMilestoneRow({
          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete milestone?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     Issues in this project will remain, but this milestone will be removed from
-                     them.
-                  </AlertDialogDescription>
+                  <AlertDialogTitle>{t('deleteMilestone2')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('issuesInThisProjectWill')}</AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                      disabled={isDeleting}
                      onClick={(event) => {
@@ -279,7 +277,7 @@ export function ProjectMilestoneRow({
                         );
                      }}
                   >
-                     Delete
+                     {tCommon('delete')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

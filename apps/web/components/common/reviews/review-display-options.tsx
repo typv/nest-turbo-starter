@@ -16,8 +16,12 @@ import {
    ReviewOrdering,
 } from '@/store/reviews-display-store';
 import { SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 export function ReviewDisplayOptions() {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { grouping, ordering, showCompleted, setGrouping, setOrdering, setShowCompleted } =
       useReviewsDisplayStore();
 
@@ -30,34 +34,34 @@ export function ReviewDisplayOptions() {
          </PopoverTrigger>
          <PopoverContent align="end" className="w-64 p-3 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-               <span className="text-xs text-muted-foreground">Grouping</span>
+               <span className="text-xs text-muted-foreground">{tCommon('grouping')}</span>
                <Select value={grouping} onValueChange={(val: ReviewGrouping) => setGrouping(val)}>
                   <SelectTrigger className="w-32 h-7 text-xs">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="status">Status</SelectItem>
-                     <SelectItem value="none">No grouping</SelectItem>
+                     <SelectItem value="status">{tCommon('status')}</SelectItem>
+                     <SelectItem value="none">{tCommon('noGrouping')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
 
             <div className="flex items-center justify-between">
-               <span className="text-xs text-muted-foreground">Ordering</span>
+               <span className="text-xs text-muted-foreground">{tCommon('ordering')}</span>
                <Select value={ordering} onValueChange={(val: ReviewOrdering) => setOrdering(val)}>
                   <SelectTrigger className="w-32 h-7 text-xs">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="updated">Last updated</SelectItem>
-                     <SelectItem value="created">Created date</SelectItem>
-                     <SelectItem value="title">Title</SelectItem>
+                     <SelectItem value="updated">{t('lastUpdated')}</SelectItem>
+                     <SelectItem value="created">{t('createdDate')}</SelectItem>
+                     <SelectItem value="title">{tCommon('title')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
 
             <div className="flex items-center justify-between pt-1 border-t border-border/40">
-               <span className="text-xs text-muted-foreground">Show merged PRs</span>
+               <span className="text-xs text-muted-foreground">{t('showMergedPrs')}</span>
                <input
                   type="checkbox"
                   checked={showCompleted}

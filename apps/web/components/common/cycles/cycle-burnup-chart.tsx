@@ -12,6 +12,8 @@ import {
    XAxis,
    YAxis,
 } from 'recharts';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 const COLORS = {
    scope: '#8f9299',
@@ -32,6 +34,9 @@ interface CycleBurnupChartProps {
  * indigo completed area and a dashed ideal line.
  */
 export function CycleBurnupChart({ cycle, height = 210, compact = false }: CycleBurnupChartProps) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('issues');
+
    const data = cycle.burnup ?? [];
 
    if (data.length === 0) {
@@ -40,7 +45,7 @@ export function CycleBurnupChart({ cycle, height = 210, compact = false }: Cycle
             className="flex items-center justify-center text-xs text-muted-foreground border border-dashed rounded-md"
             style={{ height }}
          >
-            No progress data yet
+            {t('noProgressDataYet')}
          </div>
       );
    }
@@ -62,7 +67,7 @@ export function CycleBurnupChart({ cycle, height = 210, compact = false }: Cycle
             <XAxis
                dataKey="date"
                ticks={compact ? [first, last] : [first, middle, last]}
-               tickFormatter={(value: string) => format(parseISO(value), 'MMM d')}
+               tickFormatter={(value: string) => formatDate(parseISO(value), 'MMM d')}
                tick={{ fontSize: 11, fill: 'currentColor', opacity: 0.6 }}
                axisLine={false}
                tickLine={false}
@@ -122,13 +127,15 @@ export function CycleBurnupChart({ cycle, height = 210, compact = false }: Cycle
 }
 
 export function CycleProgressLegend({ cycle }: { cycle: Cycle }) {
+   const tCommon = useTranslations('common');
+
    const completedPercent = cycle.scope > 0 ? Math.round((cycle.completed / cycle.scope) * 100) : 0;
    const startedPercent = cycle.scope > 0 ? Math.round((cycle.started / cycle.scope) * 100) : 0;
 
    const rows = [
       {
          key: 'scope',
-         label: 'Scope',
+         label: tCommon('scope'),
          swatch: COLORS.scope,
          value: cycle.scope,
          extra: cycle.scopeDelta !== 0 ? `+${cycle.scopeDelta}%` : undefined,
@@ -136,7 +143,7 @@ export function CycleProgressLegend({ cycle }: { cycle: Cycle }) {
       },
       {
          key: 'started',
-         label: 'Started',
+         label: tCommon('started'),
          swatch: COLORS.started,
          value: cycle.started,
          extra: `${startedPercent}%`,
@@ -144,7 +151,7 @@ export function CycleProgressLegend({ cycle }: { cycle: Cycle }) {
       },
       {
          key: 'completed',
-         label: 'Completed',
+         label: tCommon('completed'),
          swatch: COLORS.completed,
          value: cycle.completed,
          extra: `${completedPercent}%`,

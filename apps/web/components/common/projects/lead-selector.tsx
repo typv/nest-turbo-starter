@@ -16,6 +16,7 @@ import { CheckIcon } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useEffect, useId, useState } from 'react';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface LeadSelectorProps {
    lead?: User | null;
@@ -25,6 +26,10 @@ interface LeadSelectorProps {
 }
 
 export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelectorProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(lead?.id ?? '');
@@ -48,7 +53,7 @@ export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelec
       return (
          <span
             className="inline-flex items-center h-7 px-2 text-xs"
-            title="Only the project lead and workspace admins can change the lead"
+            title={t('onlyTheProjectLeadAnd')}
          >
             {lead ? (
                <>
@@ -59,7 +64,7 @@ export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelec
                   <span className="hidden md:inline">{lead.name}</span>
                </>
             ) : (
-               <span className="text-muted-foreground">No lead</span>
+               <span className="text-muted-foreground">{tCommon('noLead')}</span>
             )}
          </span>
       );
@@ -100,7 +105,7 @@ export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelec
             <PopoverContent className="border-input w-48 p-0" align="start">
                {usersQuery.isError ? (
                   <QueryErrorState
-                     subject="project leads"
+                     subject={tCatalog('subject.projectLeads')}
                      error={usersQuery.error}
                      compact
                      onRetry={() => void usersQuery.refetch()}
@@ -108,9 +113,9 @@ export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelec
                ) : (
                   <>
                      <Command>
-                        <CommandInput placeholder="Set lead..." />
+                        <CommandInput placeholder={t('setLead')} />
                         <CommandList>
-                           <CommandEmpty>No user found.</CommandEmpty>
+                           <CommandEmpty>{t('noUserFound')}</CommandEmpty>
                            <CommandGroup>
                               {users.map((user) => (
                                  <CommandItem

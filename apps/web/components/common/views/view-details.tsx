@@ -40,6 +40,8 @@ function ViewSkeleton() {
 }
 
 function IssueViewBody({ view }: { view: View }) {
+   const t = useTranslations('issues');
+
    const { openPanel } = useRightPanelStore();
    const {
       data: allIssues = [],
@@ -67,7 +69,7 @@ function IssueViewBody({ view }: { view: View }) {
       [issues]
    );
    if (isError) {
-      return <QueryErrorState subject="issues for this view" error={error} onRetry={refetch} />;
+      return <QueryErrorState subject={t('issuesForThisView')} error={error} onRetry={refetch} />;
    }
    if (isLoading) return <ViewSkeleton />;
 
@@ -80,9 +82,9 @@ function IssueViewBody({ view }: { view: View }) {
                   totalIssues={issues}
                   statuses={allStatus}
                   isViewTypeGrid={view.layout === 'grid'}
-                  emptyStateTitle="No issues match this view"
-                  emptyStateSubtitle="Try adjusting the view's filters or create a new issue."
-                  emptyStateDescription="Issues matching this view's filters will show up here."
+                  emptyStateTitle={t('noIssuesMatchThisView')}
+                  emptyStateSubtitle={t('tryAdjustingTheViewsFilters')}
+                  emptyStateDescription={t('issuesMatchingThisViewsFilters')}
                />
             </div>
             {openPanel === 'insights' && (
@@ -96,6 +98,8 @@ function IssueViewBody({ view }: { view: View }) {
 }
 
 function ProjectViewBody({ view }: { view: View }) {
+   const t = useTranslations('issues');
+
    const { data: allProjects = [], isLoading, isError, error, refetch } = useProjects(view.teamId);
    const groups = useMemo<ProjectGroup[]>(() => {
       const projects = filterProjectsForView(view, allProjects);
@@ -110,7 +114,7 @@ function ProjectViewBody({ view }: { view: View }) {
       return [...byStatus.values()];
    }, [view, allProjects]);
    if (isError) {
-      return <QueryErrorState subject="projects for this view" error={error} onRetry={refetch} />;
+      return <QueryErrorState subject={t('projectsForThisView')} error={error} onRetry={refetch} />;
    }
    if (isLoading) return <ViewSkeleton />;
 
@@ -134,9 +138,12 @@ function PersistedViewSettings({ view }: { view: View }) {
 import { useIssues } from '@/hooks/queries/use-issues-query';
 import { useProjects } from '@/hooks/queries/use-projects-query';
 import { useView } from '@/hooks/queries/use-views-query';
+import { useTranslations } from 'use-intl';
 
 /** Saved-view detail page: filtered issues (with insights) or projects. */
 export default function ViewDetails({ viewId }: { viewId: string }) {
+   const t = useTranslations('issues');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: view, isLoading, isError, error, refetch } = useView(viewId);
 
@@ -145,21 +152,19 @@ export default function ViewDetails({ viewId }: { viewId: string }) {
    }
 
    if (isError) {
-      return <QueryErrorState subject="this saved view" error={error} onRetry={refetch} />;
+      return <QueryErrorState subject={t('thisSavedView')} error={error} onRetry={refetch} />;
    }
 
    if (!view) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">View not found</p>
-            <p className="text-xs text-muted-foreground">
-               This saved view does not exist or has been deleted.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('viewNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisSavedViewDoesNot')}</p>
             <Link
                href={`/${orgId ?? ''}/views`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to views
+               {t('backToViews')}
             </Link>
          </div>
       );

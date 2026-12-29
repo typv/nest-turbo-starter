@@ -19,8 +19,12 @@ import {
    useSubscribeCycleCalendar,
    useUnsubscribeCycleCalendar,
 } from '@/hooks/queries/use-cycles-query';
+import { useTranslations } from 'use-intl';
 
 export function CycleCalendarSubscriptionDialog({ teamId }: { teamId: string }) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = React.useState(false);
    const [copied, setCopied] = React.useState(false);
    const subscription = useCycleCalendarSubscription(teamId, open);
@@ -31,64 +35,58 @@ export function CycleCalendarSubscriptionDialog({ teamId }: { teamId: string }) 
 
    const copyFeedUrl = async () => {
       if (!feedUrl || !navigator.clipboard) {
-         toast.error('Calendar link is unavailable');
+         toast.error(t('calendarLinkIsUnavailable'));
          return;
       }
       await navigator.clipboard.writeText(feedUrl);
       setCopied(true);
-      toast.success('Calendar link copied');
+      toast.success(t('calendarLinkCopied'));
       window.setTimeout(() => setCopied(false), 2000);
    };
 
    return (
       <Dialog open={open} onOpenChange={setOpen}>
          <DialogTrigger asChild>
-            <Button variant="ghost" size="sm" aria-label="Subscribe to cycle calendar">
+            <Button variant="ghost" size="sm" aria-label={t('subscribeToCycleCalendar')}>
                <CalendarDays className="size-4" />
-               <span className="hidden sm:inline">Calendar</span>
+               <span className="hidden sm:inline">{t('calendar')}</span>
             </Button>
          </DialogTrigger>
          <DialogContent className="sm:max-w-[560px]">
             <DialogHeader>
-               <DialogTitle>Cycle calendar</DialogTitle>
-               <DialogDescription>
-                  Subscribe to this team&apos;s cycles in Google Calendar or any calendar app that
-                  supports an iCalendar feed.
-               </DialogDescription>
+               <DialogTitle>{t('cycleCalendar')}</DialogTitle>
+               <DialogDescription>{t('subscribeToThisTeamsCycles')}</DialogDescription>
             </DialogHeader>
 
             {subscription.isLoading ? (
-               <div className="py-8 text-sm text-muted-foreground">Loading subscription…</div>
+               <div className="py-8 text-sm text-muted-foreground">{t('loadingSubscription')}</div>
             ) : subscription.isError ? (
                <div className="space-y-3 py-6 text-sm">
                   <p className="text-destructive">
-                     {subscription.error.message || 'Could not load calendar subscription.'}
+                     {subscription.error.message || t('couldNotLoadCalendarSubscription')}
                   </p>
                   <Button type="button" variant="outline" onClick={() => subscription.refetch()}>
-                     Retry
+                     {tCommon('retry')}
                   </Button>
                </div>
             ) : subscription.data?.subscribed && feedUrl ? (
                <div className="space-y-4 py-4">
                   <div className="space-y-2">
-                     <p className="text-sm font-medium">Calendar feed URL</p>
+                     <p className="text-sm font-medium">{t('calendarFeedUrl')}</p>
                      <div className="flex gap-2">
-                        <Input value={feedUrl} readOnly aria-label="Cycle calendar feed URL" />
+                        <Input value={feedUrl} readOnly aria-label={t('cycleCalendarFeedUrl')} />
                         <Button type="button" variant="outline" onClick={copyFeedUrl}>
                            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-                           <span className="sr-only">Copy calendar link</span>
+                           <span className="sr-only">{t('copyCalendarLink')}</span>
                         </Button>
                      </div>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                     Anyone with this private link can view the team&apos;s cycle dates. Generating
-                     a new link invalidates the previous one.
-                  </p>
+                  <p className="text-xs text-muted-foreground">{t('anyoneWithThisPrivateLink')}</p>
                   <div className="flex flex-wrap gap-2">
                      <Button type="button" variant="outline" asChild>
                         <a href={feedUrl} target="_blank" rel="noreferrer">
                            <ExternalLink className="size-4" />
-                           Open feed
+                           {t('openFeed')}
                         </a>
                      </Button>
                      <Button
@@ -98,13 +96,13 @@ export function CycleCalendarSubscriptionDialog({ teamId }: { teamId: string }) 
                         onClick={() => subscribeMutation.mutate(teamId)}
                      >
                         {subscribeMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                        Generate new link
+                        {t('generateNewLink')}
                      </Button>
                   </div>
                </div>
             ) : (
                <div className="py-6 text-sm text-muted-foreground">
-                  Generate a private calendar link for this team&apos;s cycle schedule.
+                  {t('generateAPrivateCalendarLink')}
                </div>
             )}
 
@@ -117,7 +115,7 @@ export function CycleCalendarSubscriptionDialog({ teamId }: { teamId: string }) 
                      onClick={() => unsubscribeMutation.mutate(teamId)}
                   >
                      {unsubscribeMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                     Stop subscription
+                     {t('stopSubscription')}
                   </Button>
                )}
                {!subscription.data?.subscribed &&
@@ -129,7 +127,7 @@ export function CycleCalendarSubscriptionDialog({ teamId }: { teamId: string }) 
                         onClick={() => subscribeMutation.mutate(teamId)}
                      >
                         {subscribeMutation.isPending && <Loader2 className="size-4 animate-spin" />}
-                        Generate calendar link
+                        {t('generateCalendarLink')}
                      </Button>
                   )}
             </DialogFooter>

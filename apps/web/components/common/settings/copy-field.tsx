@@ -6,8 +6,11 @@ import { Label } from '@/components/ui/label';
 import { Check, Copy } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 export function CopyButton({ label, value }: { label: string; value: string }) {
+   const t = useTranslations('settings');
+
    const [copied, setCopied] = useState(false);
 
    const copy = async () => {
@@ -16,7 +19,7 @@ export function CopyButton({ label, value }: { label: string; value: string }) {
          setCopied(true);
          window.setTimeout(() => setCopied(false), 2000);
       } catch {
-         toast.error('Could not copy. Select the text and copy it manually.');
+         toast.error(t('couldNotCopySelectThe'));
       }
    };
 
@@ -26,7 +29,7 @@ export function CopyButton({ label, value }: { label: string; value: string }) {
          variant="outline"
          size="icon"
          className="shrink-0"
-         aria-label={`Copy ${label}`}
+         aria-label={t('copyLabel', { label })}
          onClick={() => void copy()}
       >
          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}

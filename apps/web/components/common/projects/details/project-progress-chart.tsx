@@ -1,7 +1,9 @@
 'use client';
 
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { Area, ComposedChart, Line, ResponsiveContainer, XAxis } from 'recharts';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectProgressChartProps {
    startDate?: string;
@@ -40,6 +42,9 @@ export function ProjectProgressChart({
    started,
    completed,
 }: ProjectProgressChartProps) {
+   const { formatDate } = useFormatters();
+   const translate = useTranslations('projects');
+
    const data = buildPoints(scope, started, completed);
 
    return (
@@ -80,8 +85,12 @@ export function ProjectProgressChart({
             </ComposedChart>
          </ResponsiveContainer>
          <div className="flex justify-between text-[11px] text-muted-foreground mt-0.5">
-            <span>{startDate ? format(parseISO(startDate), 'MMM d') : 'No start date'}</span>
-            <span>{endDate ? format(parseISO(endDate), 'MMM d') : 'No target date'}</span>
+            <span>
+               {startDate ? formatDate(parseISO(startDate), 'MMM d') : translate('noStartDate')}
+            </span>
+            <span>
+               {endDate ? formatDate(parseISO(endDate), 'MMM d') : translate('noTargetDate')}
+            </span>
          </div>
       </div>
    );

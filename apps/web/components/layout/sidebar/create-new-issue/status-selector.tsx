@@ -16,6 +16,7 @@ import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useIssueStatuses } from '@/hooks/queries/use-issue-statuses-query';
 import { workflowStatuses } from '@/lib/issue-statuses';
+import { useTranslations } from 'use-intl';
 
 interface StatusSelectorProps {
    status: Status;
@@ -32,6 +33,9 @@ export function StatusSelector({
    onInteractionStart,
    onChange,
 }: StatusSelectorProps) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(status.id);
@@ -81,7 +85,7 @@ export function StatusSelector({
                      }
                      return null;
                   })()}
-                  <span>{value ? allStatus.find((s) => s.id === value)?.name : 'To do'}</span>
+                  <span>{value ? allStatus.find((s) => s.id === value)?.name : t('toDo')}</span>
                </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -90,9 +94,9 @@ export function StatusSelector({
                onPointerDownCapture={() => onInteractionStart?.()}
             >
                <Command>
-                  <CommandInput placeholder="Set status..." />
+                  <CommandInput placeholder={tCommon('setStatus')} />
                   <CommandList>
-                     <CommandEmpty>No status found.</CommandEmpty>
+                     <CommandEmpty>{tCommon('noStatusFound')}</CommandEmpty>
                      <CommandGroup>
                         {allStatus.map((item) => (
                            <CommandItem

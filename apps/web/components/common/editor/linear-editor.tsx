@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils';
 import { createSlashCommandExtension, SlashCommandState } from './slash-command';
 import { SlashCommandMenu } from './slash-command-menu';
 import { LinearBubbleMenu } from './linear-bubble-menu';
+import { useTranslations } from 'use-intl';
 
 export interface LinearEditorProps {
    value?: string;
@@ -36,12 +37,14 @@ export function LinearEditor({
    onSave,
    mode = 'always',
    autoSaveDelay = 1000,
-   placeholder = "Add description or type '/' for commands...",
+   placeholder: placeholderProp,
    editable = true,
    autoFocus = false,
    className,
    minHeight = 'min-h-[70px]',
 }: LinearEditorProps) {
+   const t = useTranslations('issues');
+   const placeholder = placeholderProp ?? t('editorPlaceholder');
    const [isMounted, setIsMounted] = React.useState(false);
    const [isEditing, setIsEditing] = React.useState(mode === 'always' && editable);
    const [slashState, setSlashState] = React.useState<SlashCommandState>({

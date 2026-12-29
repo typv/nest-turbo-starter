@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ROUTES } from '@/constants/routes';
 import { getActiveWorkspace, saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import { readWorkspaceInvitation } from '@/lib/workspace-invitation';
+import { useTranslations } from 'use-intl';
 
 export function GoogleIcon() {
    return (
@@ -35,10 +36,12 @@ export function GoogleIcon() {
 }
 
 interface GoogleLoginButtonProps {
-   text?: string;
+   text: string;
 }
 
-export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLoginButtonProps) {
+export function GoogleLoginButton({ text }: GoogleLoginButtonProps) {
+   const t = useTranslations('auth');
+
    const router = useRouter();
    const searchParams = useSearchParams();
 
@@ -57,11 +60,11 @@ export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLogin
             });
 
             if (!userInfoRes.ok) {
-               throw new Error('Unable to verify the Google profile');
+               throw new Error(t('googleProfileNotVerified'));
             }
             const userInfo = await userInfoRes.json();
             if (typeof userInfo.email !== 'string' || !userInfo.email) {
-               throw new Error('Google profile did not include an email address');
+               throw new Error(t('googleProfileHasNoEmail'));
             }
             const profile = {
                email: userInfo.email,
@@ -82,7 +85,7 @@ export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLogin
                ? await joinWorkspaceMutation.mutateAsync(invitation)
                : undefined;
 
-            toast.success(`Welcome, ${profile.name}!`);
+            toast.success(t('welcomeName', { name: profile.name }));
             const savedWorkspace = getActiveWorkspace();
             const destinationSlug =
                invitedWorkspace?.slug || savedWorkspace || res?.workspace?.slug;
@@ -100,7 +103,7 @@ export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLogin
                     : ROUTES.ONBOARDING);
             router.replace(targetUrl);
          } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : 'Google Sign-in failed';
+            const message = err instanceof Error ? err.message : t('googleSignInFailed');
             toast.error(message);
          } finally {
             setIsGoogleLoading(false);
@@ -108,7 +111,7 @@ export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLogin
       },
       onError: (error) => {
          setIsGoogleLoading(false);
-         toast.error(error.error_description || 'Google Sign-in was cancelled or failed');
+         toast.error(error.error_description || t('googleSignInWasCancelled'));
       },
    });
 
@@ -119,7 +122,7 @@ export function GoogleLoginButton({ text = 'Continue with Google' }: GoogleLogin
          disabled={!googleClientId || isLoading || isGoogleLoading}
          onClick={() => {
             if (!googleClientId) {
-               toast.error('Google sign-in is not configured');
+               toast.error(t('googleSignInIsNot'));
                return;
             }
             googleLogin();

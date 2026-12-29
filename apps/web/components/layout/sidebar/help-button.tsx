@@ -13,8 +13,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useTranslations } from 'use-intl';
 
 export function HelpButton() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    return (
       <DropdownMenu>
          <DropdownMenuTrigger asChild>
@@ -32,23 +36,23 @@ export function HelpButton() {
                   <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                   <Input
                      type="search"
-                     placeholder="Search documentation..."
+                     placeholder={t('searchDocumentation')}
                      className="pl-7 h-8 text-xs"
                   />
                </div>
             </div>
             <DropdownMenuSeparator />
             <DropdownMenuLabel className="text-xs text-muted-foreground">
-               Resources
+               {tCommon('resources')}
             </DropdownMenuLabel>
             <DropdownMenuItem className="text-xs">
                <BookOpen className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-               <span>Documentation</span>
+               <span>{t('documentation')}</span>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem className="text-xs">
                <MessageSquare className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-               <span>Send feedback</span>
+               <span>{t('sendFeedback')}</span>
             </DropdownMenuItem>
          </DropdownMenuContent>
       </DropdownMenu>

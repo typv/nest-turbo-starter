@@ -16,14 +16,16 @@ import { cn } from '@/lib/utils';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 type RelationType = 'blocks' | 'blocked_by' | 'relates_to' | 'duplicate_of';
 
-const RELATION_TYPE_LABEL: Record<RelationType, string> = {
-   blocks: 'Blocks',
-   blocked_by: 'Blocked by',
-   relates_to: 'Relates to',
-   duplicate_of: 'Duplicate of',
+const RELATION_TYPE_LABEL: Record<RelationType, MessageKey<'issues'>> = {
+   blocks: 'blocks',
+   blocked_by: 'blockedBy',
+   relates_to: 'relatesTo',
+   duplicate_of: 'duplicateOf',
 };
 
 interface RelationSelectorProps {
@@ -33,6 +35,9 @@ interface RelationSelectorProps {
 
 /** Popover to link the current issue to another existing issue (blocks / blocked by / relates to / duplicate of). */
 export function RelationSelector({ issueIdentifier, teamId }: RelationSelectorProps) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [relationType, setRelationType] = useState<RelationType>('relates_to');
    const issuesQuery = useIssues();
@@ -55,13 +60,13 @@ export function RelationSelector({ issueIdentifier, teamId }: RelationSelectorPr
                className="h-6 px-1.5 gap-1 text-sm text-muted-foreground hover:text-foreground -ml-1.5"
             >
                <Plus className="size-3.5" />
-               Add relation
+               {t('addRelation')}
             </Button>
          </PopoverTrigger>
          <PopoverContent className="border-input w-72 p-0" align="start">
             {issuesQuery.isError ? (
                <QueryErrorState
-                  subject="issues for this relation"
+                  subject={t('issuesForThisRelation')}
                   error={issuesQuery.error}
                   compact
                   onRetry={() => void issuesQuery.refetch()}
@@ -80,14 +85,14 @@ export function RelationSelector({ issueIdentifier, teamId }: RelationSelectorPr
                                  : 'text-muted-foreground hover:text-foreground'
                            )}
                         >
-                           {RELATION_TYPE_LABEL[type]}
+                           {t(RELATION_TYPE_LABEL[type])}
                         </button>
                      ))}
                   </div>
                   <Command>
-                     <CommandInput placeholder="Search issues..." />
+                     <CommandInput placeholder={tCommon('searchIssues')} />
                      <CommandList>
-                        <CommandEmpty>No issues found.</CommandEmpty>
+                        <CommandEmpty>{t('noIssuesFound')}</CommandEmpty>
                         <CommandGroup>
                            {candidates.map((candidate) => (
                               <CommandItem

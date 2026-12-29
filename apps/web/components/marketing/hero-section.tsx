@@ -8,30 +8,31 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Reveal } from '@/components/marketing/reveal';
 import { ROUTES } from '@/constants/routes';
+import { useTranslations } from 'use-intl';
 
 const previewIssues = [
    {
       icon: CheckCircle2,
       iconClass: 'text-violet-500',
-      title: 'Design onboarding wizard',
+      titleKey: 'designOnboardingWizard',
       team: 'DES-12',
-      priority: 'Urgent',
+      priority: 'urgent',
    },
    {
       icon: CircleDot,
       iconClass: 'text-amber-500',
-      title: 'Set up cycle rollover logic',
+      titleKey: 'setUpCycleRolloverLogic',
       team: 'ENG-84',
-      priority: 'High',
+      priority: 'high',
    },
    {
       icon: Circle,
       iconClass: 'text-muted-foreground',
-      title: 'Draft Q2 initiative roadmap',
+      titleKey: 'draftQ2InitiativeRoadmap',
       team: 'PM-03',
-      priority: 'Medium',
+      priority: 'medium',
    },
-];
+] as const;
 
 const issueListVariants = {
    hidden: {},
@@ -44,6 +45,9 @@ const issueRowVariants = {
 };
 
 export function HeroSection() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('marketing');
+
    return (
       <section className="relative overflow-hidden px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
          <div
@@ -54,14 +58,13 @@ export function HeroSection() {
          <div className="relative mx-auto flex max-w-3xl flex-col items-center text-center">
             <Reveal delay={0.08}>
                <h1 className="mt-6 text-4xl font-semibold tracking-tight text-balance sm:text-5xl md:text-6xl">
-                  Project management, built for speed.
+                  {t('projectManagementBuiltForSpeed')}
                </h1>
             </Reveal>
 
             <Reveal delay={0.16}>
                <p className="mt-5 max-w-xl text-balance text-base text-muted-foreground sm:text-lg">
-                  The modern issue tracker for high-performing engineering teams — plan cycles,
-                  track initiatives, and ship faster without leaving the keyboard.
+                  {t('theModernIssueTrackerFor')}
                </p>
             </Reveal>
 
@@ -69,12 +72,12 @@ export function HeroSection() {
                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Button size="lg" asChild>
                      <Link href={ROUTES.AUTH.SIGNUP}>
-                        Get started free
+                        {t('getStartedFree')}
                         <ArrowRight className="size-4" />
                      </Link>
                   </Button>
                   <Button size="lg" variant="outline" asChild>
-                     <Link href={ROUTES.AUTH.LOGIN}>Sign in</Link>
+                     <Link href={ROUTES.AUTH.LOGIN}>{t('signIn')}</Link>
                   </Button>
                </div>
             </Reveal>
@@ -88,7 +91,7 @@ export function HeroSection() {
                      <span className="size-2.5 rounded-full bg-amber-500/70" />
                      <span className="size-2.5 rounded-full bg-emerald-500/70" />
                      <span className="ml-3 text-xs font-medium text-muted-foreground">
-                        Engineering &middot; Active Cycle
+                        {t('engineeringActiveCycle')}
                      </span>
                   </div>
                   <motion.ul
@@ -108,9 +111,9 @@ export function HeroSection() {
                            <span className="font-mono text-xs text-muted-foreground">
                               {issue.team}
                            </span>
-                           <span className="flex-1 truncate text-left">{issue.title}</span>
+                           <span className="flex-1 truncate text-left">{t(issue.titleKey)}</span>
                            <Badge variant="secondary" className="text-[10px]">
-                              {issue.priority}
+                              {tCatalog(`priority.${issue.priority}`)}
                            </Badge>
                         </motion.li>
                      ))}

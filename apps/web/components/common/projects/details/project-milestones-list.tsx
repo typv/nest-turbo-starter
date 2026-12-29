@@ -4,6 +4,7 @@ import { useReorderMilestones } from '@/hooks/queries/use-projects-query';
 import type { ProjectMilestone } from '@/mock-data/project-details';
 import { useState } from 'react';
 import { ProjectMilestoneRow } from './project-milestone-row';
+import { useTranslations } from 'use-intl';
 
 interface ProjectMilestonesListProps {
    orgId: string;
@@ -18,6 +19,8 @@ export function ProjectMilestonesList({
    milestones,
    onToggle,
 }: ProjectMilestonesListProps) {
+   const t = useTranslations('projects');
+
    const [draggedId, setDraggedId] = useState<string | null>(null);
    const { mutate: reorderMilestones, isPending } = useReorderMilestones();
    const milestoneIds = milestones.map((milestone) => milestone.id);
@@ -50,12 +53,7 @@ export function ProjectMilestonesList({
    };
 
    if (milestones.length === 0) {
-      return (
-         <p className="text-xs text-muted-foreground">
-            Add milestones to organize work within your project and break it into more granular
-            stages.
-         </p>
-      );
+      return <p className="text-xs text-muted-foreground">{t('addMilestonesToOrganizeWork')}</p>;
    }
 
    return (

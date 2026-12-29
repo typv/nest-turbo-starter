@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { englishTranslator } from '../i18n/testing';
 import type { CostItem } from '../services/costs.service';
 import {
-   chartSeries,
    chartRows,
+   chartSeries,
+   createCostFormatters,
    filterCosts,
-   formatCompactVnd,
-   formatMonth,
    groupCosts,
    nextPriceMonth,
    parseAmount,
@@ -17,6 +17,8 @@ import {
    SHARED_COSTS,
    summarize,
 } from './cost-report';
+
+const t = englishTranslator('catalog');
 
 const MONTHS = ['2026-01', '2026-02', '2026-03'];
 
@@ -45,12 +47,12 @@ describe('months', () => {
    it('accepts a period of 1 to 24 months in order', () => {
       assert.equal(periodProblem('2026-03', '2026-03'), null);
       assert.equal(periodProblem('2025-02', '2027-01'), null);
-      assert.match(periodProblem('2025-01', '2027-01')!, /24 months/);
-      assert.match(periodProblem('2026-04', '2026-03')!, /start month/);
+      assert.equal(periodProblem('2025-01', '2027-01'), 'tooManyMonths');
+      assert.equal(periodProblem('2026-04', '2026-03'), 'startAfterEnd');
    });
 
    it('formats a month for people', () => {
-      assert.equal(formatMonth('2026-07'), 'Jul 2026');
+      assert.equal(createCostFormatters('en').formatMonth('2026-07'), 'Jul 2026');
    });
 });
 
@@ -74,7 +76,7 @@ describe('filtering and grouping', () => {
 
    it('groups by project, largest first, without empty groups', () => {
       assert.deepEqual(
-         groupCosts(items, 'project').map(({ label, total }) => [label, total]),
+         groupCosts(items, 'project', t).map(({ label, total }) => [label, total]),
          [
             ['Alpha', 800],
             ['Shared costs', 150],
@@ -82,14 +84,14 @@ describe('filtering and grouping', () => {
          ]
       );
       assert.equal(
-         groupCosts(items, 'item').some((group) => group.key === 'future'),
+         groupCosts(items, 'item', t).some((group) => group.key === 'future'),
          false
       );
    });
 
    it('adds up to the same total however it is grouped', () => {
       const totals = (['project', 'item', 'kind'] as const).map((by) =>
-         groupCosts(items, by).reduce((sum, group) => sum + group.total, 0)
+         groupCosts(items, by, t).reduce((sum, group) => sum + group.total, 0)
       );
       assert.deepEqual(totals, [1020, 1020, 1020]);
    });
@@ -100,13 +102,13 @@ describe('filtering and grouping', () => {
          cost('b', [1, null, null], { name: 'VPS', project: null }),
       ];
       assert.deepEqual(
-         groupCosts(same, 'item').map((group) => group.label),
+         groupCosts(same, 'item', t).map((group) => group.label),
          ['VPS · Alpha', 'VPS · Shared costs']
       );
    });
 
    it('lists each project once for the filter', () => {
-      assert.deepEqual(projectOptions(items), [
+      assert.deepEqual(projectOptions(items, t), [
          { value: SHARED_COSTS, label: 'Shared costs' },
          { value: 'p1', label: 'Alpha' },
          { value: 'p2', label: 'Beta (deleted)' },
@@ -118,10 +120,10 @@ describe('chart series', () => {
    const items = Array.from({ length: 8 }, (_, index) =>
       cost(`c${index}`, [800 - index * 100, null, null])
    );
-   const all = groupCosts(items, 'item');
+   const all = groupCosts(items, 'item', t);
 
    it('keeps five groups and folds the rest into one', () => {
-      const series = chartSeries(all, all);
+      const series = chartSeries(all, all, t);
       assert.deepEqual(
          series.map((entry) => entry.label),
          ['c0', 'c1', 'c2', 'c3', 'c4', 'Other (3)']
@@ -137,7 +139,8 @@ describe('chart series', () => {
          new Map(
             chartSeries(
                all,
-               all.filter((group) => visible.includes(group.key))
+               all.filter((group) => visible.includes(group.key)),
+               t
             ).map((entry) => [entry.groupKeys[0], entry.id])
          );
       assert.equal(slotOf(['c2', 'c4']).get('c2'), 'slot-3');
@@ -185,14 +188,12 @@ describe('prices', () => {
 
 describe('money', () => {
    it('shortens axis values', () => {
-      assert.deepEqual([0, 950, 1500, 1_200_000, 25_000_000, 3_400_000_000].map(formatCompactVnd), [
-         '0',
-         '950',
-         '1.5K',
-         '1.2M',
-         '25M',
-         '3.4B',
-      ]);
+      assert.deepEqual(
+         [0, 950, 1500, 1_200_000, 25_000_000, 3_400_000_000].map(
+            createCostFormatters('en').formatCompactVnd
+         ),
+         ['0', '950', '1.5K', '1.2M', '25M', '3.4B']
+      );
    });
 
    it('accepts only complete amounts', () => {

@@ -2,7 +2,7 @@
 
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeams } from '@/hooks/queries/use-teams-query';
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
@@ -29,8 +29,6 @@ import { ProjectLatestUpdate } from './project-latest-update';
 interface ProjectOverviewProps {
    projectId: string;
 }
-
-const formatDay = (iso?: string) => (iso ? format(parseISO(iso), 'MMM do') : '—');
 
 function ProjectOverviewSkeleton() {
    return (
@@ -59,9 +57,16 @@ function ProjectOverviewSkeleton() {
 
 import { useProject, useProjectDetail, useUpdateProject } from '@/hooks/queries/use-projects-query';
 import { useIssues } from '@/hooks/queries/use-issues-query';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 /** Project "Overview" tab: description column + properties side panel. */
 export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
+   const tCatalog = useTranslations('catalog');
+   const { formatDay } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const {
       data: project,
@@ -180,23 +185,43 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
    };
 
    if (isProjectError) {
-      return <QueryErrorState subject="project" error={projectError} onRetry={refetchProject} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.project')}
+            error={projectError}
+            onRetry={refetchProject}
+         />
+      );
    }
 
    if (isDetailError) {
       return (
-         <QueryErrorState subject="project details" error={detailError} onRetry={refetchDetail} />
+         <QueryErrorState
+            subject={tCatalog('subject.projectDetails')}
+            error={detailError}
+            onRetry={refetchDetail}
+         />
       );
    }
 
    if (isIssuesError) {
       return (
-         <QueryErrorState subject="project issues" error={issuesError} onRetry={refetchIssues} />
+         <QueryErrorState
+            subject={tCatalog('subject.projectIssues')}
+            error={issuesError}
+            onRetry={refetchIssues}
+         />
       );
    }
 
    if (isTeamsError) {
-      return <QueryErrorState subject="project teams" error={teamsError} onRetry={refetchTeams} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.projectTeams')}
+            error={teamsError}
+            onRetry={refetchTeams}
+         />
+      );
    }
 
    if (isLoading) {
@@ -206,15 +231,13 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
    if (!project) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Project not found</p>
-            <p className="text-xs text-muted-foreground">
-               This project does not exist or has been removed.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('projectNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisProjectDoesNotExist')}</p>
             <Link
                href={`/${orgId ?? ''}/projects`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to projects
+               {t('backToProjects')}
             </Link>
          </div>
       );
@@ -236,7 +259,7 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
                   </div>
                   <h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1>
                   <p className="mt-1.5 text-[15px] text-muted-foreground leading-relaxed">
-                     {detail.summary || 'Add a short summary...'}
+                     {detail.summary || t('addAShortSummary2')}
                   </p>
 
                   {/* Inline property chips */}
@@ -273,7 +296,9 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
 
                      {project.initiative && (
                         <div className="flex items-center gap-3">
-                           <span className="w-24 text-muted-foreground shrink-0">Initiatives</span>
+                           <span className="w-24 text-muted-foreground shrink-0">
+                              {tCommon('initiatives')}
+                           </span>
                            <span className="inline-flex items-center gap-1.5">
                               📄 {project.initiative}
                            </span>
@@ -314,21 +339,23 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
                   {/* Description */}
                   <div className="mt-8">
                      <div className="flex items-center gap-1 text-sm font-medium text-muted-foreground mb-2">
-                        Description
+                        {tCommon('description')}
                         <ChevronDown className="size-3.5" />
                      </div>
                      <LinearEditor
                         value={descriptionMarkdown}
                         onSave={handleSaveDescription}
                         mode="click-to-edit"
-                        placeholder="Add project description or type '/' for commands..."
+                        placeholder={t('addProjectDescriptionOrType')}
                         className="px-2 py-1 -mx-2 rounded hover:bg-accent/20 transition-colors"
                      />
                   </div>
 
                   <div className="mt-8 flex flex-col gap-2.5 text-sm">
                      <div className="flex items-center gap-3">
-                        <span className="w-24 text-muted-foreground shrink-0">Resources</span>
+                        <span className="w-24 text-muted-foreground shrink-0">
+                           {tCommon('resources')}
+                        </span>
                         <ProjectResourcesEditor
                            projectId={project.id}
                            resources={detail.resources}

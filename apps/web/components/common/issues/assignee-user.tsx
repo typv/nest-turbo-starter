@@ -15,6 +15,7 @@ import { useUpdateIssue } from '@/hooks/queries/use-issues-query';
 import { CheckIcon, CircleUserRound, Send, UserIcon } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 interface AssigneeUserProps {
    user: User | null;
@@ -22,6 +23,10 @@ interface AssigneeUserProps {
 }
 
 export function AssigneeUser({ user, issueIdentifier }: AssigneeUserProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [currentAssignee, setCurrentAssignee] = useState<User | null>(user);
    const membersQuery = useMembers();
@@ -67,7 +72,9 @@ export function AssigneeUser({ user, issueIdentifier }: AssigneeUserProps) {
                      className="border-background absolute -end-0.5 -bottom-0.5 size-2.5 rounded-full border-2"
                      style={{ backgroundColor: memberStatusColors[currentAssignee.status] }}
                   >
-                     <span className="sr-only">{currentAssignee.status}</span>
+                     <span className="sr-only">
+                        {tCatalog(`presence.${currentAssignee.status}`)}
+                     </span>
                   </span>
                )}
             </button>
@@ -75,14 +82,14 @@ export function AssigneeUser({ user, issueIdentifier }: AssigneeUserProps) {
          <DropdownMenuContent align="start" className="w-[206px]">
             {membersQuery.isError ? (
                <QueryErrorState
-                  subject="assignees"
+                  subject={tCatalog('subject.assignees')}
                   error={membersQuery.error}
                   compact
                   onRetry={() => void membersQuery.refetch()}
                />
             ) : (
                <>
-                  <DropdownMenuLabel>Assign to...</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('assignTo')}</DropdownMenuLabel>
                   <DropdownMenuItem
                      onClick={(e) => {
                         e.stopPropagation();
@@ -93,7 +100,7 @@ export function AssigneeUser({ user, issueIdentifier }: AssigneeUserProps) {
                   >
                      <div className="flex items-center gap-2">
                         <UserIcon className="h-5 w-5" />
-                        <span>No assignee</span>
+                        <span>{tCommon('noAssignee')}</span>
                      </div>
                      {!currentAssignee && <CheckIcon className="ml-auto h-4 w-4" />}
                   </DropdownMenuItem>
@@ -122,11 +129,11 @@ export function AssigneeUser({ user, issueIdentifier }: AssigneeUserProps) {
                      </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>New user</DropdownMenuLabel>
+                  <DropdownMenuLabel>{t('newUser')}</DropdownMenuLabel>
                   <DropdownMenuItem>
                      <div className="flex items-center gap-2">
                         <Send className="h-4 w-4" />
-                        <span>Invite and assign...</span>
+                        <span>{t('inviteAndAssign')}</span>
                      </div>
                   </DropdownMenuItem>
                </>

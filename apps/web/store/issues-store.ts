@@ -16,6 +16,7 @@ import { groupIssuesByStatus } from '@/lib/issue-grouping';
 import { applyOptimisticIssueUpdate } from '@/lib/issue-list-cache';
 import { create } from 'zustand';
 import { toast } from 'sonner';
+import { storeText } from '@/i18n/store-text';
 
 interface FilterOptions {
    status?: string[];
@@ -101,7 +102,7 @@ export const useIssuesStore = create<IssuesState>((set, get) => ({
          set({
             isInitialized: true,
             isLoading: false,
-            error: err instanceof Error ? err.message : 'Could not load issues',
+            error: err instanceof Error ? err.message : storeText('couldNotLoadIssues'),
          });
       }
    },
@@ -171,9 +172,9 @@ export const useIssuesStore = create<IssuesState>((set, get) => ({
          set({
             issues: previousIssues,
             issuesByStatus: groupIssuesByStatus(previousIssues),
-            error: err instanceof Error ? err.message : 'Could not update issue',
+            error: err instanceof Error ? err.message : storeText('couldNotUpdateIssue'),
          });
-         toast.error(err instanceof Error ? err.message : 'Could not update issue');
+         toast.error(err instanceof Error ? err.message : storeText('couldNotUpdateIssue'));
       } finally {
          pendingIssueUpdates -= 1;
          // Refetching while another update is in flight would briefly undo it on screen.
@@ -211,9 +212,9 @@ export const useIssuesStore = create<IssuesState>((set, get) => ({
          set({
             issues: previousIssues,
             issuesByStatus: groupIssuesByStatus(previousIssues),
-            error: err instanceof Error ? err.message : 'Could not delete issue',
+            error: err instanceof Error ? err.message : storeText('couldNotDeleteIssue'),
          });
-         toast.error(err instanceof Error ? err.message : 'Could not delete issue');
+         toast.error(err instanceof Error ? err.message : storeText('couldNotDeleteIssue'));
       }
    },
 

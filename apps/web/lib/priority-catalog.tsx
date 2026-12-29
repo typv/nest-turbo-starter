@@ -1,7 +1,12 @@
 import React from 'react';
+import { useTranslations } from 'use-intl';
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
    className?: string;
+}
+
+function useIconLabel(priority: 'none' | 'urgent' | 'high' | 'medium' | 'low') {
+   return useTranslations('catalog')(`priorityIcon.${priority}`);
 }
 
 const NoPriorityIcon = ({ className, ...props }: IconProps) => (
@@ -11,7 +16,7 @@ const NoPriorityIcon = ({ className, ...props }: IconProps) => (
       viewBox="0 0 16 16"
       fill="currentColor"
       className={className}
-      aria-label="No Priority"
+      aria-label={useIconLabel('none')}
       role="img"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
@@ -30,7 +35,7 @@ const UrgentPriorityIcon = ({ className, ...props }: IconProps) => (
       viewBox="0 0 16 16"
       fill="currentColor"
       className={className}
-      aria-label="Urgent Priority"
+      aria-label={useIconLabel('urgent')}
       role="img"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
@@ -47,7 +52,7 @@ const HighPriorityIcon = ({ className, ...props }: IconProps) => (
       viewBox="0 0 16 16"
       fill="currentColor"
       className={className}
-      aria-label="High Priority"
+      aria-label={useIconLabel('high')}
       role="img"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
@@ -66,7 +71,7 @@ const MediumPriorityIcon = ({ className, ...props }: IconProps) => (
       viewBox="0 0 16 16"
       fill="currentColor"
       className={className}
-      aria-label="Medium Priority"
+      aria-label={useIconLabel('medium')}
       role="img"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
@@ -85,7 +90,7 @@ const LowPriorityIcon = ({ className, ...props }: IconProps) => (
       viewBox="0 0 16 16"
       fill="currentColor"
       className={className}
-      aria-label="Low Priority"
+      aria-label={useIconLabel('low')}
       role="img"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"

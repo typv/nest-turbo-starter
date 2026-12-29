@@ -4,6 +4,7 @@ import { memberKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export function useMembers(workspaceId?: string, enabled = true) {
    const { orgId } = useParams<{ orgId?: string }>();
@@ -29,21 +30,25 @@ export function useMember(id: string, enabled = true) {
 }
 
 export function useCreateMember() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (payload: Partial<Member>) => membersService.createMember(payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: memberKeys.lists() });
-         toast.success('Member invited');
+         toast.success(t('memberInvited'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to invite member');
+         toast.error(error.message || t('failedToInviteMember'));
       },
    });
 }
 
 export function useUpdateMember() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -53,7 +58,7 @@ export function useUpdateMember() {
          queryClient.invalidateQueries({ queryKey: memberKeys.lists() });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update profile');
+         toast.error(error.message || t('failedToUpdateProfile'));
       },
    });
 }

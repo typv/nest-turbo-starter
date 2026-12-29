@@ -95,6 +95,9 @@ jobs:
       - name: Lint web
         run: pnpm --filter web lint
 
+      - name: Test web
+        run: pnpm --filter web test
+
       - name: Build web
         run: pnpm --filter web build
 

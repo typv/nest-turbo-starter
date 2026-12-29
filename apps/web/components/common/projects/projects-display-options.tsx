@@ -27,32 +27,38 @@ import {
    List,
    SlidersHorizontal,
 } from 'lucide-react';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const VIEW_TYPES: { value: ProjectsViewType; label: string; icon: React.ElementType }[] = [
-   { value: 'list', label: 'List', icon: List },
-   { value: 'board', label: 'Board', icon: LayoutGrid },
-   { value: 'timeline', label: 'Timeline', icon: ChartNoAxesGantt },
+const VIEW_TYPES: {
+   value: ProjectsViewType;
+   labelKey: MessageKey<'projects'>;
+   icon: React.ElementType;
+}[] = [
+   { value: 'list', labelKey: 'list', icon: List },
+   { value: 'board', labelKey: 'board', icon: LayoutGrid },
+   { value: 'timeline', labelKey: 'timeline', icon: ChartNoAxesGantt },
 ];
 
-const GROUPINGS: { value: ProjectsGrouping; label: string }[] = [
-   { value: 'none', label: 'No grouping' },
-   { value: 'team', label: 'Team' },
-   { value: 'lead', label: 'Lead' },
-   { value: 'member', label: 'Member' },
-   { value: 'status', label: 'Status' },
-   { value: 'status-type', label: 'Status type' },
-   { value: 'priority', label: 'Priority' },
-   { value: 'label', label: 'Label' },
-   { value: 'health', label: 'Health' },
+const GROUPINGS: { value: ProjectsGrouping; labelKey: MessageKey<'projects'> }[] = [
+   { value: 'none', labelKey: 'noGrouping' },
+   { value: 'team', labelKey: 'team' },
+   { value: 'lead', labelKey: 'lead' },
+   { value: 'member', labelKey: 'member' },
+   { value: 'status', labelKey: 'status' },
+   { value: 'status-type', labelKey: 'statusType' },
+   { value: 'priority', labelKey: 'priority' },
+   { value: 'label', labelKey: 'label' },
+   { value: 'health', labelKey: 'health' },
 ];
 
-const ORDERINGS: { value: ProjectsOrdering; label: string }[] = [
-   { value: 'start-date', label: 'Start date' },
-   { value: 'target-date', label: 'Target date' },
-   { value: 'title', label: 'Title' },
-   { value: 'priority', label: 'Priority' },
-   { value: 'status', label: 'Status' },
-   { value: 'health', label: 'Health' },
+const ORDERINGS: { value: ProjectsOrdering; labelKey: MessageKey<'projects'> }[] = [
+   { value: 'start-date', labelKey: 'startDate' },
+   { value: 'target-date', labelKey: 'targetDate' },
+   { value: 'title', labelKey: 'title' },
+   { value: 'priority', labelKey: 'priority' },
+   { value: 'status', labelKey: 'status' },
+   { value: 'health', labelKey: 'health' },
 ];
 
 function OptionRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
@@ -66,6 +72,10 @@ function OptionRow({ label, children }: { label: React.ReactNode; children: Reac
 
 /** Linear-style Display popover for the Projects page (List/Board/Timeline). */
 export function ProjectsDisplayOptions() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [tab] = useQueryState(
       'tab',
       parseAsStringLiteral(['all', 'active'] as const).withDefault('all')
@@ -94,7 +104,7 @@ export function ProjectsDisplayOptions() {
    return (
       <Popover>
          <PopoverTrigger asChild>
-            <Button size="xs" variant="ghost" aria-label="Display options">
+            <Button size="xs" variant="ghost" aria-label={t('displayOptions')}>
                <SlidersHorizontal className="size-4" />
             </Button>
          </PopoverTrigger>
@@ -115,7 +125,7 @@ export function ProjectsDisplayOptions() {
                         )}
                      >
                         <view.icon className="size-4" />
-                        {view.label}
+                        {t(view.labelKey)}
                      </button>
                   ))}
                </div>
@@ -126,7 +136,7 @@ export function ProjectsDisplayOptions() {
                      label={
                         <span className="flex items-center gap-2">
                            <ArrowUpDown className="size-4 text-muted-foreground" />
-                           Grouping
+                           {tCommon('grouping')}
                         </span>
                      }
                   >
@@ -140,7 +150,7 @@ export function ProjectsDisplayOptions() {
                         <SelectContent>
                            {GROUPINGS.map((option) => (
                               <SelectItem key={option.value} value={option.value}>
-                                 {option.label}
+                                 {t(option.labelKey)}
                               </SelectItem>
                            ))}
                         </SelectContent>
@@ -150,7 +160,7 @@ export function ProjectsDisplayOptions() {
                      label={
                         <span className="flex items-center gap-2">
                            <ArrowUpNarrowWide className="size-4 text-muted-foreground" />
-                           Ordering
+                           {tCommon('ordering')}
                         </span>
                      }
                   >
@@ -164,7 +174,7 @@ export function ProjectsDisplayOptions() {
                         <SelectContent>
                            {ORDERINGS.map((option) => (
                               <SelectItem key={option.value} value={option.value}>
-                                 {option.label}
+                                 {t(option.labelKey)}
                               </SelectItem>
                            ))}
                         </SelectContent>
@@ -174,7 +184,7 @@ export function ProjectsDisplayOptions() {
 
                <div className="border-t -mx-3" />
 
-               <OptionRow label="Show closed projects">
+               <OptionRow label={t('showClosedProjects')}>
                   <Select
                      value={closedProjects}
                      onValueChange={(value) => setClosedProjects(value as 'all' | 'hide')}
@@ -183,8 +193,8 @@ export function ProjectsDisplayOptions() {
                         <SelectValue />
                      </SelectTrigger>
                      <SelectContent>
-                        <SelectItem value="all">All</SelectItem>
-                        <SelectItem value="hide">Hide closed</SelectItem>
+                        <SelectItem value="all">{t('all')}</SelectItem>
+                        <SelectItem value="hide">{t('hideClosed')}</SelectItem>
                      </SelectContent>
                   </Select>
                </OptionRow>
@@ -195,23 +205,23 @@ export function ProjectsDisplayOptions() {
                <div className="flex flex-col gap-1.5">
                   <span className="text-sm font-medium">
                      {viewType === 'timeline'
-                        ? 'Timeline options'
+                        ? t('timelineOptions')
                         : viewType === 'board'
-                          ? 'Board options'
-                          : 'List options'}
+                          ? t('boardOptions')
+                          : t('listOptions')}
                   </span>
                   {viewType === 'timeline' && (
                      <>
-                        <OptionRow label="Show project list">
+                        <OptionRow label={t('showProjectList')}>
                            <Switch checked={showProjectList} onCheckedChange={setShowProjectList} />
                         </OptionRow>
-                        <OptionRow label="Show week numbers">
+                        <OptionRow label={t('showWeekNumbers')}>
                            <Switch checked={showWeekNumbers} onCheckedChange={setShowWeekNumbers} />
                         </OptionRow>
                      </>
                   )}
                   <OptionRow
-                     label={viewType === 'board' ? 'Show empty columns' : 'Show empty groups'}
+                     label={viewType === 'board' ? t('showEmptyColumns') : t('showEmptyGroups')}
                   >
                      <Switch checked={showEmptyGroups} onCheckedChange={setShowEmptyGroups} />
                   </OptionRow>
@@ -219,15 +229,17 @@ export function ProjectsDisplayOptions() {
 
                {/* Display properties */}
                <div className="flex flex-col gap-2">
-                  <span className="text-sm text-muted-foreground">Display properties</span>
+                  <span className="text-sm text-muted-foreground">
+                     {tCommon('displayProperties')}
+                  </span>
                   <div className="flex flex-wrap gap-1.5">
                      {PROJECT_DISPLAY_PROPERTIES.map((property) => {
-                        const enabled = displayProperties[property.key];
+                        const enabled = displayProperties[property];
                         return (
                            <button
-                              key={property.key}
+                              key={property}
                               type="button"
-                              onClick={() => toggleDisplayProperty(property.key)}
+                              onClick={() => toggleDisplayProperty(property)}
                               className={cn(
                                  'px-2.5 h-7 rounded-full border text-xs transition-colors',
                                  enabled
@@ -235,7 +247,7 @@ export function ProjectsDisplayOptions() {
                                     : 'border-border/60 text-muted-foreground hover:text-foreground'
                               )}
                            >
-                              {property.label}
+                              {tCatalog(`projectProperty.${property}`)}
                            </button>
                         );
                      })}
@@ -249,15 +261,15 @@ export function ProjectsDisplayOptions() {
                   onClick={resetDisplaySettings}
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                >
-                  Reset
+                  {t('reset')}
                </button>
                <button
                   type="button"
                   disabled
-                  title="Workspace-wide display defaults are not available in this deployment"
+                  title={t('workspaceWideDisplayDefaultsAre')}
                   className="text-sm text-muted-foreground/50 cursor-not-allowed"
                >
-                  Set default for everyone
+                  {tCommon('setDefaultForEveryone')}
                </button>
             </div>
          </PopoverContent>

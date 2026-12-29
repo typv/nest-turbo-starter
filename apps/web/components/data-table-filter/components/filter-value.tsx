@@ -15,7 +15,7 @@ import { Slider } from '@/components/ui/slider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
 import { isEqual } from 'date-fns';
-import { format } from 'date-fns';
+import { createDateFormatters } from '@/i18n/format';
 import { Ellipsis } from 'lucide-react';
 import {
    cloneElement,
@@ -248,19 +248,20 @@ export function FilterValueMultiOptionDisplay<TData>({
    );
 }
 
-function formatDateRange(start: Date, end: Date) {
+function formatDateRange(start: Date, end: Date, locale: Locale) {
+   const { formatDate } = createDateFormatters(locale);
    const sameMonth = start.getMonth() === end.getMonth();
    const sameYear = start.getFullYear() === end.getFullYear();
 
-   if (sameMonth && sameYear) {
-      return `${format(start, 'MMM d')} - ${format(end, 'd, yyyy')}`;
+   if (locale === 'en' && sameMonth && sameYear) {
+      return `${formatDate(start, 'MMM d')} - ${end.getDate()}, ${end.getFullYear()}`;
    }
 
-   if (sameYear) {
-      return `${format(start, 'MMM d')} - ${format(end, 'MMM d, yyyy')}`;
+   if (locale === 'en' && sameYear) {
+      return `${formatDate(start, 'MMM d')} - ${formatDate(end, 'MMM d, yyyy')}`;
    }
 
-   return `${format(start, 'MMM d, yyyy')} - ${format(end, 'MMM d, yyyy')}`;
+   return `${formatDate(start, 'MMM d, yyyy')} - ${formatDate(end, 'MMM d, yyyy')}`;
 }
 
 export function FilterValueDateDisplay<TData>({
@@ -274,12 +275,12 @@ export function FilterValueDateDisplay<TData>({
    if (filter.values.length === 1) {
       const value = filter.values[0];
 
-      const formattedDateStr = format(value, 'MMM d, yyyy');
+      const formattedDateStr = createDateFormatters(locale).formatDate(value, 'MMM d, yyyy');
 
       return <span>{formattedDateStr}</span>;
    }
 
-   const formattedRangeStr = formatDateRange(filter.values[0], filter.values[1]);
+   const formattedRangeStr = formatDateRange(filter.values[0], filter.values[1], locale);
 
    return <span>{formattedRangeStr}</span>;
 }

@@ -29,6 +29,7 @@ import { ActiveFilters } from '@/components/data-table-filter/components/active-
 import { cn } from '@/lib/utils';
 import { useRouter, usePathname } from 'next/navigation';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations, useLocale } from 'use-intl';
 
 interface AddViewDialogProps {
    open: boolean;
@@ -39,6 +40,11 @@ interface AddViewDialogProps {
 const VIEW_ICONS = ['🧊', '📋', '⚡', '🐛', '🎯', '🚀', '🔥', '✨', '📦', '🔍'];
 
 export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const locale = useLocale();
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const [name, setName] = useState('');
    const [description, setDescription] = useState('');
    const [icon, setIcon] = useState('🧊');
@@ -71,8 +77,8 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
       (query) => query.isError
    );
    const columnsConfig = useMemo(
-      () => buildIssueFilterColumns(members, projects, cycles),
-      [members, projects, cycles]
+      () => buildIssueFilterColumns(tCatalog, members, projects, cycles),
+      [tCatalog, members, projects, cycles]
    );
    const { columns, actions, strategy } = useDataTableFilters({
       strategy: 'client',
@@ -140,7 +146,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
       setPendingPreset(preset);
       try {
          await submitView({
-            name: isAssignedToMe ? 'Assigned to me' : 'Kanban Board',
+            name: isAssignedToMe ? t('assignedToMe') : t('kanbanBoardViewName'),
             description: '',
             icon: isAssignedToMe ? '🙋' : '🗂️',
             teamId,
@@ -171,9 +177,9 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
          <DialogContent className="sm:max-w-md shadow-2xl rounded-xl border border-border/80 p-0 overflow-hidden">
             <form onSubmit={handleSave}>
                <DialogHeader className="px-5 pt-5 pb-3 border-b">
-                  <DialogTitle className="text-base font-semibold">New view</DialogTitle>
+                  <DialogTitle className="text-base font-semibold">{t('newView')}</DialogTitle>
                   <DialogDescription className="text-xs text-muted-foreground">
-                     Save custom filters and display settings for these issues.
+                     {t('saveCustomFiltersAndDisplay')}
                   </DialogDescription>
                </DialogHeader>
 
@@ -187,7 +193,9 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                         className="flex items-center justify-center gap-1.5 h-8 rounded-md text-xs font-medium border border-border/60 text-muted-foreground hover:bg-accent/40 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                      >
                         <CircleUserRound className="size-3.5" />
-                        {pendingPreset === 'assigned-to-me' ? 'Creating...' : 'Assigned to me'}
+                        {pendingPreset === 'assigned-to-me'
+                           ? tCommon('creating')
+                           : tCommon('assignedToMe')}
                      </button>
                      <button
                         type="button"
@@ -196,13 +204,13 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                         className="flex items-center justify-center gap-1.5 h-8 rounded-md text-xs font-medium border border-border/60 text-muted-foreground hover:bg-accent/40 transition-colors disabled:opacity-50 disabled:pointer-events-none"
                      >
                         <LayoutGrid className="size-3.5" />
-                        {pendingPreset === 'kanban-board' ? 'Creating...' : 'Kanban board'}
+                        {pendingPreset === 'kanban-board' ? tCommon('creating') : t('kanbanBoard')}
                      </button>
                   </div>
                   <div className="relative flex items-center py-1">
                      <div className="flex-1 border-t border-border/60" />
                      <span className="px-2 text-[10px] uppercase tracking-wide text-muted-foreground">
-                        or configure manually
+                        {t('orConfigureManually')}
                      </span>
                      <div className="flex-1 border-t border-border/60" />
                   </div>
@@ -211,7 +219,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                <div className="p-5 pt-1 space-y-4">
                   {optionError && (
                      <QueryErrorState
-                        subject="view options"
+                        subject={tCatalog('subject.viewOptions')}
                         error={optionError.error}
                         compact
                         onRetry={() => void optionError.refetch()}
@@ -221,7 +229,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                   {/* Name and Icon */}
                   <div className="space-y-1.5">
                      <Label htmlFor="view-name" className="text-xs font-medium">
-                        View name
+                        {tCommon('viewName')}
                      </Label>
                      <div className="flex items-center gap-2">
                         <div className="flex items-center gap-1 bg-accent/60 px-2 h-8 rounded-md border border-border/60">
@@ -231,7 +239,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                            id="view-name"
                            value={name}
                            onChange={(e) => setName(e.target.value)}
-                           placeholder="e.g. Active Bugs, In Progress, Sprint Review"
+                           placeholder={t('eGActiveBugsIn')}
                            className="h-8 text-xs flex-1"
                            autoFocus
                            required
@@ -260,7 +268,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
 
                   {/* Layout Selector */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Layout</Label>
+                     <Label className="text-xs font-medium">{t('layout')}</Label>
                      <div className="grid grid-cols-2 gap-2">
                         <button
                            type="button"
@@ -273,7 +281,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                            )}
                         >
                            <LayoutList className="size-3.5" />
-                           List
+                           {t('list')}
                         </button>
                         <button
                            type="button"
@@ -286,7 +294,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                            )}
                         >
                            <LayoutGrid className="size-3.5" />
-                           Board
+                           {t('board')}
                         </button>
                      </div>
                   </div>
@@ -298,7 +306,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                            htmlFor="include-settings"
                            className="text-xs text-muted-foreground font-normal cursor-pointer"
                         >
-                           Include filters & grouping from this page
+                           {t('includeFiltersGroupingFromThis')}
                         </Label>
                         <input
                            type="checkbox"
@@ -313,6 +321,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                         <div className="rounded-md border border-border/60 bg-accent/20 p-2 space-y-1.5">
                            {filters.length > 0 ? (
                               <ActiveFilters
+                                 locale={locale}
                                  columns={columns}
                                  filters={filters}
                                  actions={actions}
@@ -320,14 +329,16 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                               />
                            ) : (
                               <p className="text-[11px] text-muted-foreground">
-                                 No filters applied — this view will show every issue.
+                                 {t('noFiltersAppliedThisView')}
                               </p>
                            )}
                            <p className="text-[11px] text-muted-foreground">
-                              Grouped by{' '}
-                              <span className="font-medium">{displaySettings.grouping}</span>,
-                              ordered by{' '}
-                              <span className="font-medium">{displaySettings.ordering}</span>.
+                              {t.rich('groupedByGroupingOrderedBy', {
+                                 span: (chunks) => <span className="font-medium">{chunks}</span>,
+                                 grouping: displaySettings.grouping,
+                                 span2: (chunks) => <span className="font-medium">{chunks}</span>,
+                                 ordering: displaySettings.ordering,
+                              })}
                            </p>
                         </div>
                      )}
@@ -342,7 +353,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                      onClick={() => onOpenChange(false)}
                      className="h-8 text-xs text-muted-foreground"
                   >
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -350,7 +361,7 @@ export function AddViewDialog({ open, onOpenChange, teamId }: AddViewDialogProps
                      disabled={!name.trim() || Boolean(optionError) || createViewMutation.isPending}
                      className="h-8 text-xs font-medium bg-foreground text-background hover:opacity-90"
                   >
-                     {createViewMutation.isPending ? 'Saving...' : 'Save view'}
+                     {createViewMutation.isPending ? tCommon('saving') : t('saveView')}
                   </Button>
                </DialogFooter>
             </form>

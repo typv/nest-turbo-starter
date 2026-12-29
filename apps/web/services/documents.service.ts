@@ -1,6 +1,7 @@
 import type { Drive } from '@/lib/drive';
 import { apiClient } from './api-client';
 import { validateAttachment } from './uploads.service';
+import { storeText } from '@/i18n/store-text';
 
 export interface DriveCreator {
    id: string;
@@ -91,7 +92,7 @@ export const documentsService = {
       // An older API ignores the project and answers with the shared drive.
       // Private files must never be added there by mistake.
       if (drive.projectId && listing.projectId !== drive.projectId) {
-         throw new Error('Project documents are not available yet. Try again in a few minutes.');
+         throw new Error(storeText('projectDocumentsNotAvailable'));
       }
       return listing;
    },
@@ -168,7 +169,8 @@ export const documentsService = {
          headers: { 'Content-Type': contentType },
          body: file,
       });
-      if (!response.ok) throw new Error(`File upload failed (${response.status})`);
+      if (!response.ok)
+         throw new Error(storeText('fileUploadFailedStatus', { status: response.status }));
 
       return apiClient<DriveItem>(`/documents/${id}/complete`, { method: 'POST' });
    },

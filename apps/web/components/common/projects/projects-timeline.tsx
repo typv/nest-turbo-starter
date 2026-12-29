@@ -11,7 +11,7 @@ import {
 import { cn } from '@/lib/utils';
 import type { Project } from '@/mock-data/projects';
 import { useProjectsDisplayStore } from '@/store/projects-display-store';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { renderPriorityIcon } from '@/lib/priority-utils';
 import { ArrowLeft, ArrowRight, Check, ChevronDown } from 'lucide-react';
@@ -21,6 +21,10 @@ import { ProjectTimelineMilestones } from './project-timeline-milestones';
 import { ProjectGroup } from './projects';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDeleteProjectDependency } from '@/hooks/queries/use-projects-query';
+import { useTranslations } from 'use-intl';
+import type { FormatDate } from '@/i18n/format';
+import type { Translator } from '@/i18n/types';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectsTimelineProps {
    groups: ProjectGroup[];
@@ -34,10 +38,10 @@ const LIST_WIDTH = 224;
 
 /** Zoom levels for the scale dropdown (month column width in px). */
 const ZOOM_LEVELS = [
-   { id: 'year', label: 'Year', monthWidth: 120 },
-   { id: 'quarter', label: 'Quarter', monthWidth: 240 },
-   { id: 'month', label: 'Month', monthWidth: 480 },
-   { id: 'week', label: 'Week', monthWidth: 960 },
+   { id: 'year', labelKey: 'year', monthWidth: 120 },
+   { id: 'quarter', labelKey: 'quarter', monthWidth: 240 },
+   { id: 'month', labelKey: 'month', monthWidth: 480 },
+   { id: 'week', labelKey: 'week', monthWidth: 960 },
 ] as const;
 type TimelineZoom = (typeof ZOOM_LEVELS)[number]['id'];
 
@@ -120,11 +124,11 @@ const barBounds = (project: Project, monthWidth: number) => {
    return { left, right };
 };
 
-const dateRangeLabel = (project: Project) => {
-   if (!project.startDate) return 'No dates';
-   const startLabel = format(parseISO(project.startDate), 'MMM d');
+const dateRangeLabel = (project: Project, formatDate: FormatDate, t: Translator<'projects'>) => {
+   if (!project.startDate) return t('noDates');
+   const startLabel = formatDate(parseISO(project.startDate), 'MMM d');
    if (!project.targetDate || project.targetDate === project.startDate) return startLabel;
-   return `${startLabel} - ${format(parseISO(project.targetDate), 'MMM d')}`;
+   return `${startLabel} - ${formatDate(parseISO(project.targetDate), 'MMM d')}`;
 };
 
 interface Viewport {
@@ -156,6 +160,8 @@ function OutOfViewIndicator({
    monthWidth: number;
    onJump: (contentX: number) => void;
 }) {
+   const t = useTranslations('projects');
+   const { formatDate } = useFormatters();
    if (!project.startDate) return null;
 
    const { left, right } = barBounds(project, monthWidth);
@@ -165,7 +171,7 @@ function OutOfViewIndicator({
    if (right >= visibleLeft + 4 && left <= visibleRight - 4) return null;
 
    const isPast = right < visibleLeft + 4;
-   const label = dateRangeLabel(project);
+   const label = dateRangeLabel(project, formatDate, t);
 
    return (
       <button
@@ -195,6 +201,8 @@ function TimelineBar({
    selected: boolean;
    onSelect: (projectId: string) => void;
 }) {
+   const t = useTranslations('projects');
+
    const { displayProperties } = useProjectsDisplayStore();
 
    if (!project.startDate) {
@@ -208,7 +216,7 @@ function TimelineBar({
                   selected && 'border-violet-500 bg-accent text-foreground'
                )}
             >
-               No dates
+               {t('noDates')}
             </button>
          </div>
       );
@@ -251,6 +259,9 @@ function TimelineBar({
  * (Year / Quarter / Month / Week, with Y/Q/M/W shortcuts) changes the zoom.
  */
 export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
+   const { formatDate } = useFormatters();
+   const t = useTranslations('projects');
+
    const { showProjectList, showWeekNumbers, displayProperties } = useProjectsDisplayStore();
    const [todayIso, setTodayIso] = useState<string | null>(null);
    const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -339,7 +350,8 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
    const totalWidth = totalWidthOf(monthWidth);
    const listOffset = showProjectList ? LIST_WIDTH : 0;
    const todayOffset = todayIso !== null ? offsetFor(todayIso, monthWidth) : null;
-   const todayLabel = todayIso !== null ? format(parseISO(todayIso), 'MMM d').toUpperCase() : null;
+   const todayLabel =
+      todayIso !== null ? formatDate(parseISO(todayIso), 'MMM d').toUpperCase() : null;
    /** The line would sit on the sticky project list → hide it (the pill stays on the scale). */
    const todayOverlapsList =
       viewport !== null && todayOffset !== null && todayOffset < viewport.left + listOffset + 28;
@@ -431,11 +443,11 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                onClick={scrollToToday}
                className="h-7 px-2.5 rounded-md border bg-container text-xs font-medium hover:bg-accent transition-colors shadow-xs"
             >
-               Today
+               {t('today')}
             </button>
             <DropdownMenu>
                <DropdownMenuTrigger className="h-7 px-2.5 rounded-md border bg-container text-xs font-medium hover:bg-accent transition-colors shadow-xs inline-flex items-center gap-1 outline-none">
-                  {ZOOM_LEVELS.find((level) => level.id === zoom)!.label}
+                  {t(ZOOM_LEVELS.find((level) => level.id === zoom)!.labelKey)}
                   <ChevronDown className="size-3 text-muted-foreground" />
                </DropdownMenuTrigger>
                <DropdownMenuContent align="end" className="w-40">
@@ -445,7 +457,7 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                         onClick={() => setZoomLevel(level.id)}
                         className="flex items-center gap-2 text-sm"
                      >
-                        <span className="flex-1">{level.label}</span>
+                        <span className="flex-1">{t(level.labelKey)}</span>
                         {zoom === level.id && <Check className="size-3.5" />}
                      </DropdownMenuItem>
                   ))}
@@ -615,7 +627,7 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                {displayProperties.dependencies && dependencies.length > 0 && (
                   <>
                      <svg
-                        aria-label="Project dependency relationships"
+                        aria-label={t('projectDependencyRelationships')}
                         className="pointer-events-none absolute inset-0 z-[8] h-full w-full overflow-visible"
                      >
                         {dependencies.map(({ blockingProject, blockedProject, status }) => {
@@ -652,7 +664,7 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                         const toX = offsetFor(blockedProject.startDate, monthWidth);
                         const dependencyId = `${blockingProject.id}:${blockedProject.id}`;
                         const label =
-                           status === 'violated' ? 'Date conflict' : 'No date conflict detected';
+                           status === 'violated' ? t('dateConflict') : t('noDateConflictDetected');
 
                         return (
                            <Popover
@@ -665,16 +677,29 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                               <PopoverTrigger asChild>
                                  <button
                                     type="button"
-                                    aria-label={`${blockingProject.name} blocks ${blockedProject.name}. ${label}. Open dependency actions.`}
-                                    title={`${blockingProject.name} blocks ${blockedProject.name} · ${label}`}
+                                    aria-label={t('nameBlocksName2LabelOpen', {
+                                       name: blockingProject.name,
+                                       name2: blockedProject.name,
+                                       label,
+                                    })}
+                                    title={t('nameBlocksName2Label', {
+                                       name: blockingProject.name,
+                                       name2: blockedProject.name,
+                                       label,
+                                    })}
                                     className="pointer-events-auto absolute z-[9] size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-container bg-primary shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                     style={{ left: (fromX + toX) / 2, top: (fromY + toY) / 2 }}
                                  />
                               </PopoverTrigger>
                               <PopoverContent align="center" className="w-64 p-3">
-                                 <p className="text-xs text-muted-foreground">Project dependency</p>
+                                 <p className="text-xs text-muted-foreground">
+                                    {t('projectDependency')}
+                                 </p>
                                  <p className="mt-1 text-sm font-medium">
-                                    {blockingProject.name} blocks {blockedProject.name}
+                                    {t('nameBlocksName2', {
+                                       name: blockingProject.name,
+                                       name2: blockedProject.name,
+                                    })}
                                  </p>
                                  <p
                                     className={cn(
@@ -695,7 +720,7 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                                           setPeekProjectId(blockedProject.id);
                                        }}
                                     >
-                                       Open project
+                                       {t('openProject')}
                                     </button>
                                     <button
                                        type="button"
@@ -710,7 +735,7 @@ export default function ProjectsTimeline({ groups }: ProjectsTimelineProps) {
                                           setActiveDependencyId(null);
                                        }}
                                     >
-                                       Remove dependency
+                                       {t('removeDependency')}
                                     </button>
                                  </div>
                               </PopoverContent>

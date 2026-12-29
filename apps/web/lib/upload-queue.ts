@@ -1,3 +1,5 @@
+import { storeText } from '../i18n/store-text';
+
 export interface UploadTask {
    id: number;
    file: File;
@@ -41,7 +43,7 @@ export function createUploadQueue({
       } catch (error) {
          patch(task.id, {
             status: 'failed',
-            error: error instanceof Error ? error.message : 'Upload failed',
+            error: error instanceof Error ? error.message : storeText('uploadFailed'),
          });
       } finally {
          running -= 1;

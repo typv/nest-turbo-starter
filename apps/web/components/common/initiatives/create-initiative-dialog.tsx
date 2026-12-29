@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { renderPriorityIcon } from '@/lib/priority-utils';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 
 interface CreateInitiativeDialogProps {
    trigger?: React.ReactNode;
@@ -60,19 +61,13 @@ const INITIATIVE_EMOJIS = [
 ];
 
 const HEALTH_OPTIONS = [
-   { id: 'on-track', name: 'On track', color: '#30a46c' },
-   { id: 'at-risk', name: 'At risk', color: '#f76808' },
-   { id: 'off-track', name: 'Off track', color: '#e5484d' },
-   { id: 'no-update', name: 'No update', color: '#95a2b3' },
-];
+   { id: 'on-track', color: '#30a46c' },
+   { id: 'at-risk', color: '#f76808' },
+   { id: 'off-track', color: '#e5484d' },
+   { id: 'no-update', color: '#95a2b3' },
+] as const;
 
-const PRIORITY_OPTIONS = [
-   { id: 'no-priority', name: 'No priority' },
-   { id: 'urgent', name: 'Urgent' },
-   { id: 'high', name: 'High' },
-   { id: 'medium', name: 'Medium' },
-   { id: 'low', name: 'Low' },
-];
+const PRIORITY_OPTIONS = ['no-priority', 'urgent', 'high', 'medium', 'low'] as const;
 
 export function CreateInitiativeDialog({
    trigger,
@@ -80,6 +75,10 @@ export function CreateInitiativeDialog({
    onOpenChange: setControlledOpen,
    parentInitiativeIds,
 }: CreateInitiativeDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const [internalOpen, setInternalOpen] = React.useState(false);
    const isControlled = controlledOpen !== undefined;
    const open = isControlled ? controlledOpen : internalOpen;
@@ -130,7 +129,7 @@ export function CreateInitiativeDialog({
       if (optionError) return;
       const trimmedName = name.trim();
       if (!trimmedName) {
-         toast.error('Please enter an initiative name');
+         toast.error(t('pleaseEnterAnInitiativeName'));
          return;
       }
 
@@ -160,7 +159,7 @@ export function CreateInitiativeDialog({
          };
          await createInitiativeMutation.mutateAsync(payload);
 
-         toast.success(`Initiative "${trimmedName}" created successfully`);
+         toast.success(t('initiativeTrimmedNameCreatedSuccessfully', { trimmedName }));
          setName('');
          setDescription('');
          setSelectedProjectIds([]);
@@ -169,7 +168,7 @@ export function CreateInitiativeDialog({
          setOpen(false);
       } catch (err: unknown) {
          console.error('Failed to create initiative:', err);
-         const errorMessage = err instanceof Error ? err.message : 'Could not create initiative';
+         const errorMessage = err instanceof Error ? err.message : t('couldNotCreateInitiative');
          toast.error(errorMessage);
       } finally {
          setIsSubmitting(false);
@@ -184,7 +183,7 @@ export function CreateInitiativeDialog({
             <DialogTrigger asChild>
                <Button className="relative" size="xs" variant="secondary">
                   <Plus className="size-4 mr-1" />
-                  Create initiative
+                  {t('createInitiative')}
                </Button>
             </DialogTrigger>
          )}
@@ -198,12 +197,11 @@ export function CreateInitiativeDialog({
                      <div>
                         <DialogTitle className="text-base font-semibold">
                            {parentInitiativeIds?.length
-                              ? 'Create sub-initiative'
-                              : 'Create initiative'}
+                              ? t('createSubInitiative')
+                              : t('createInitiative')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                           Initiatives coordinate multiple cross-team projects toward long-term
-                           company goals.
+                           {t('initiativesCoordinateMultipleCrossTeam')}
                         </DialogDescription>
                      </div>
                   </div>
@@ -212,7 +210,7 @@ export function CreateInitiativeDialog({
                <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
                   {optionError && (
                      <QueryErrorState
-                        subject="initiative options"
+                        subject={tCatalog('subject.initiativeOptions')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -221,11 +219,11 @@ export function CreateInitiativeDialog({
                   {/* Name */}
                   <div className="space-y-1.5">
                      <Label htmlFor="init-name" className="text-xs font-medium">
-                        Initiative name <span className="text-destructive">*</span>
+                        {t('initiativeName')} <span className="text-destructive">*</span>
                      </Label>
                      <Input
                         id="init-name"
-                        placeholder="e.g. Q4 — Ship the Next-Gen Component Platform"
+                        placeholder={t('eGQ4ShipThe')}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         disabled={isSubmitting}
@@ -237,7 +235,7 @@ export function CreateInitiativeDialog({
 
                   {/* Icon grid */}
                   <div className="space-y-1.5">
-                     <Label className="text-xs font-medium">Icon</Label>
+                     <Label className="text-xs font-medium">{tCommon('icon')}</Label>
                      <div className="flex flex-wrap gap-1.5 p-2 rounded-lg border border-border/40 bg-background/50">
                         {INITIATIVE_EMOJIS.map((emoji) => (
                            <button
@@ -260,7 +258,7 @@ export function CreateInitiativeDialog({
                   {/* Status, Target Quarter, Owner row */}
                   <div className="grid grid-cols-3 gap-2.5">
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Status</Label>
+                        <Label className="text-xs font-medium">{tCommon('status')}</Label>
                         <Select
                            value={status}
                            onValueChange={(v: 'active' | 'planned' | 'completed') => setStatus(v)}
@@ -271,13 +269,13 @@ export function CreateInitiativeDialog({
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               <SelectItem value="active" className="text-xs">
-                                 Active
+                                 {tCommon('active')}
                               </SelectItem>
                               <SelectItem value="planned" className="text-xs">
-                                 Planned
+                                 {t('planned')}
                               </SelectItem>
                               <SelectItem value="completed" className="text-xs">
-                                 Completed
+                                 {tCommon('completed')}
                               </SelectItem>
                            </SelectContent>
                         </Select>
@@ -285,7 +283,7 @@ export function CreateInitiativeDialog({
 
                      <div className="space-y-1.5">
                         <Label htmlFor="init-target" className="text-xs font-medium">
-                           Target quarter
+                           {t('targetQuarter')}
                         </Label>
                         <Input
                            id="init-target"
@@ -298,7 +296,7 @@ export function CreateInitiativeDialog({
                      </div>
 
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Owner</Label>
+                        <Label className="text-xs font-medium">{tCommon('owner')}</Label>
                         <Select value={ownerId} onValueChange={setOwnerId} disabled={isSubmitting}>
                            <SelectTrigger className="h-8 text-xs">
                               <SelectValue />
@@ -325,7 +323,7 @@ export function CreateInitiativeDialog({
                   {/* Priority & Health row */}
                   <div className="grid grid-cols-2 gap-3">
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Priority</Label>
+                        <Label className="text-xs font-medium">{tCommon('priority')}</Label>
                         <Select
                            value={priorityId}
                            onValueChange={setPriorityId}
@@ -336,10 +334,10 @@ export function CreateInitiativeDialog({
                            </SelectTrigger>
                            <SelectContent className="bg-popover border-border/60">
                               {PRIORITY_OPTIONS.map((p) => (
-                                 <SelectItem key={p.id} value={p.id} className="text-xs">
+                                 <SelectItem key={p} value={p} className="text-xs">
                                     <div className="flex items-center gap-1.5">
-                                       {renderPriorityIcon(p.id, 'size-3.5')}
-                                       <span>{p.name}</span>
+                                       {renderPriorityIcon(p, 'size-3.5')}
+                                       <span>{tCatalog(`priority.${p}`)}</span>
                                     </div>
                                  </SelectItem>
                               ))}
@@ -348,7 +346,7 @@ export function CreateInitiativeDialog({
                      </div>
 
                      <div className="space-y-1.5">
-                        <Label className="text-xs font-medium">Health</Label>
+                        <Label className="text-xs font-medium">{tCommon('health')}</Label>
                         <Select
                            value={healthId}
                            onValueChange={setHealthId}
@@ -365,7 +363,7 @@ export function CreateInitiativeDialog({
                                           className="size-2 rounded-full"
                                           style={{ backgroundColor: h.color }}
                                        />
-                                       <span>{h.name}</span>
+                                       <span>{tCatalog(`health.${h.id}`)}</span>
                                     </div>
                                  </SelectItem>
                               ))}
@@ -378,9 +376,9 @@ export function CreateInitiativeDialog({
                   {projects.length > 0 && (
                      <div className="space-y-1.5">
                         <Label className="text-xs font-medium flex items-center justify-between">
-                           <span>Associated projects</span>
+                           <span>{t('associatedProjects')}</span>
                            <span className="text-[11px] text-muted-foreground font-normal">
-                              {selectedProjectIds.length} linked
+                              {t('countLinked', { count: selectedProjectIds.length })}
                            </span>
                         </Label>
                         <div className="grid grid-cols-2 gap-1.5 max-h-28 overflow-y-auto pr-1">
@@ -413,9 +411,9 @@ export function CreateInitiativeDialog({
                   {labels.length > 0 && (
                      <div className="space-y-1.5">
                         <Label className="text-xs font-medium flex items-center justify-between">
-                           <span>Labels</span>
+                           <span>{tCommon('labels')}</span>
                            <span className="text-[11px] text-muted-foreground font-normal">
-                              {selectedLabelIds.length} selected
+                              {t('countSelected', { count: selectedLabelIds.length })}
                            </span>
                         </Label>
                         <div className="flex flex-wrap gap-1.5">
@@ -449,11 +447,11 @@ export function CreateInitiativeDialog({
                   {/* Resources */}
                   <div className="space-y-1.5">
                      <Label htmlFor="init-resources" className="text-xs font-medium">
-                        Resources (optional)
+                        {t('resourcesOptional')}
                      </Label>
                      <Textarea
                         id="init-resources"
-                        placeholder="Design brief | https://example.com/brief\nRoadmap | https://example.com/roadmap"
+                        placeholder={t('designBriefHttpsExampleCom')}
                         value={resourcesText}
                         onChange={(e) => setResourcesText(e.target.value)}
                         disabled={isSubmitting}
@@ -461,18 +459,20 @@ export function CreateInitiativeDialog({
                         className="text-xs resize-none"
                      />
                      <p className="text-[11px] text-muted-foreground">
-                        One resource per line using <code>label | URL</code>.
+                        {t.rich('oneResourcePerLineUsing', {
+                           code: (chunks) => <code>{chunks}</code>,
+                        })}
                      </p>
                   </div>
 
                   {/* Description */}
                   <div className="space-y-1.5">
                      <Label htmlFor="init-desc" className="text-xs font-medium">
-                        Description (optional)
+                        {tCommon('descriptionOptional')}
                      </Label>
                      <Textarea
                         id="init-desc"
-                        placeholder="High-level initiative goals and scope..."
+                        placeholder={t('highLevelInitiativeGoalsAnd')}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         disabled={isSubmitting}
@@ -491,7 +491,7 @@ export function CreateInitiativeDialog({
                      disabled={isSubmitting}
                      className="h-8 text-xs"
                   >
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -502,10 +502,10 @@ export function CreateInitiativeDialog({
                      {isSubmitting ? (
                         <>
                            <Loader2 className="size-3.5 animate-spin" />
-                           Creating...
+                           {tCommon('creating')}
                         </>
                      ) : (
-                        'Create initiative'
+                        t('createInitiative')
                      )}
                   </Button>
                </DialogFooter>

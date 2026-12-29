@@ -13,14 +13,17 @@ import {
 import { useTeams } from '@/hooks/queries/use-teams-query';
 import { Button } from '@/components/ui/button';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 
 export function NavTeamsSettings() {
+   const translate = useTranslations('layout');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: teams = [] } = useTeams();
    const joinedTeams = teams.filter((t) => t.joined);
    return (
       <SidebarGroup>
-         <SidebarGroupLabel>Your teams</SidebarGroupLabel>
+         <SidebarGroupLabel>{translate('yourTeams')}</SidebarGroupLabel>
          <SidebarMenu>
             {joinedTeams.map((team) => (
                <SidebarMenuItem key={team.id}>
@@ -39,7 +42,7 @@ export function NavTeamsSettings() {
                   <Button variant="ghost" className="w-full justify-start gap-2 px-2" asChild>
                      <Link href={`/${orgId}/settings/teams/new`}>
                         <PlusIcon className="size-4" />
-                        <span>Join or create a team</span>
+                        <span>{translate('joinOrCreateATeam')}</span>
                      </Link>
                   </Button>
                </SidebarMenuButton>

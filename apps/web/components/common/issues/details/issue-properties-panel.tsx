@@ -19,6 +19,8 @@ import { MilestoneSelector } from '../milestone-selector';
 import { IssueRefRow } from './content-blocks';
 import { useDeleteIssueRelation, useUpdateIssue } from '@/hooks/queries/use-issues-query';
 import { buildMilestoneQuickFilterHref } from '@/lib/issue-filter-query';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface IssuePropertiesPanelProps {
    issue: Issue;
@@ -39,6 +41,10 @@ function Section({ title, children }: { title: string; children: React.ReactNode
  * assignee), cycle, labels, project + milestone, relations and linked PRs.
  */
 export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const updateIssueMutation = useUpdateIssue();
    const deleteRelationMutation = useDeleteIssueRelation();
@@ -52,7 +58,7 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
 
    return (
       <div className="flex flex-col gap-7">
-         <Section title="Properties">
+         <Section title={tCommon('properties')}>
             <div className="flex flex-col gap-1.5">
                <div className="flex items-center gap-1.5 -ml-1.5">
                   <StatusSelector status={issue.status} issueId={issue.id} teamId={issue.teamId} />
@@ -60,7 +66,7 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
                </div>
                <div className="flex items-center gap-1.5 -ml-1.5">
                   <PrioritySelector priority={issue.priority} issueId={issue.id} />
-                  <span className="text-sm">{issue.priority.name}</span>
+                  <span className="text-sm">{priorityLabel(issue.priority)}</span>
                </div>
                <div className="flex items-center gap-1.5 -ml-1.5">
                   <EstimateSelector
@@ -76,7 +82,9 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
                </div>
                <div className="flex items-center gap-2 mt-0.5">
                   <AssigneeUser user={issue.assignee} issueIdentifier={issue.identifier} />
-                  <span className="text-sm">{issue.assignee ? issue.assignee.name : 'Assign'}</span>
+                  <span className="text-sm">
+                     {issue.assignee ? issue.assignee.name : t('assign')}
+                  </span>
                </div>
                <div className="flex items-center -ml-1.5 mt-0.5">
                   <CycleSelector cycleId={issue.cycleId} issueId={issue.id} teamId={issue.teamId} />
@@ -84,14 +92,14 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
             </div>
          </Section>
 
-         <Section title="Labels">
+         <Section title={tCommon('labels')}>
             <div className="flex items-center flex-wrap gap-1.5">
                <LabelBadge label={issue.labels} />
                <LabelSelector selectedLabels={issue.labels} onChange={handleLabelsChange} />
             </div>
          </Section>
 
-         <Section title="Project">
+         <Section title={tCommon('project')}>
             <ProjectSelector
                project={issue.project}
                teamId={issue.teamId}
@@ -122,8 +130,10 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
                            issue.project.id,
                            detail.milestone
                         )}
-                        aria-label={`Filter project issues by milestone ${detail.milestone}`}
-                        title="Open project issues with this milestone filter"
+                        aria-label={t('filterProjectIssuesByMilestone', {
+                           milestone: detail.milestone,
+                        })}
+                        title={t('openProjectIssuesWithThis')}
                         className="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                      >
                         <ArrowUpRight className="size-3.5" />
@@ -133,25 +143,25 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
             )}
          </Section>
 
-         <Section title="Relations">
+         <Section title={t('relations')}>
             <div className="flex flex-col gap-1.5">
                {detail.relations?.map((relation) => (
                   <div key={relation.id} className="flex items-center gap-2 text-sm min-w-0 group">
                      <span className="text-xs text-muted-foreground shrink-0">
                         {relation.relationType === 'blocked_by'
-                           ? 'Blocked by'
+                           ? t('blockedBy')
                            : relation.relationType === 'blocks'
-                             ? 'Blocks'
+                             ? t('blocks')
                              : relation.relationType === 'duplicate_of'
-                               ? 'Duplicate of'
-                               : 'Related'}
+                               ? t('duplicateOf')
+                               : t('related')}
                      </span>
                      <IssueRefRow identifier={relation.identifier} />
                      <button
                         type="button"
                         className="ml-auto hidden group-hover:inline text-[11px] text-muted-foreground hover:text-destructive"
                         onClick={() => {
-                           if (window.confirm('Remove this issue relation?')) {
+                           if (window.confirm(t('removeThisIssueRelation'))) {
                               deleteRelationMutation.mutate({
                                  identifier: issue.identifier,
                                  relationId: relation.id,
@@ -160,7 +170,7 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
                         }}
                         disabled={deleteRelationMutation.isPending}
                      >
-                        Remove
+                        {t('remove')}
                      </button>
                   </div>
                ))}
@@ -169,7 +179,7 @@ export function IssuePropertiesPanel({ issue, detail }: IssuePropertiesPanelProp
          </Section>
 
          {detail.prLinks && detail.prLinks.length > 0 && (
-            <Section title="Diffs">
+            <Section title={t('diffs')}>
                <div className="flex flex-col gap-1">
                   {detail.prLinks.map((pr) => (
                      <div key={pr.id} className="flex items-center gap-2 text-sm min-w-0">

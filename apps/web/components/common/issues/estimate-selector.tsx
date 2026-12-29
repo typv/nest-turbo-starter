@@ -11,6 +11,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CheckIcon, Gauge } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 type EstimateSettings = {
    enabled: boolean;
@@ -68,6 +69,8 @@ export function EstimateSelector({
    onInteractionStart,
    onChange,
 }: EstimateSelectorProps) {
+   const t = useTranslations('issues');
+
    const id = useId();
    const [open, setOpen] = useState(false);
    const currentSettings = settings ?? {
@@ -90,9 +93,9 @@ export function EstimateSelector({
    };
 
    return (
-         <Popover
-            modal
-            open={open}
+      <Popover
+         modal
+         open={open}
          onOpenChange={(nextOpen) => {
             setOpen(nextOpen);
             onOpenChange?.(nextOpen);
@@ -108,24 +111,20 @@ export function EstimateSelector({
                className="h-6 px-1.5 gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
                <Gauge className="size-4" />
-               {value === null ? 'No estimate' : displayValue(value, currentSettings)}
+               {value === null ? t('noEstimate') : displayValue(value, currentSettings)}
             </Button>
          </PopoverTrigger>
          <PopoverContent
             className="border-input w-44 p-0"
             align="start"
-            onPointerDownCapture={
-               onInteractionStart
-                  ? () => onInteractionStart()
-                  : undefined
-            }
+            onPointerDownCapture={onInteractionStart ? () => onInteractionStart() : undefined}
          >
             <Command>
                <CommandList>
-                  <CommandEmpty>No estimates available.</CommandEmpty>
+                  <CommandEmpty>{t('noEstimatesAvailable')}</CommandEmpty>
                   <CommandGroup>
                      <CommandItem value="no-estimate" onSelect={() => handleChange(null)}>
-                        <span className="text-muted-foreground">No estimate</span>
+                        <span className="text-muted-foreground">{t('noEstimate')}</span>
                         {value === null && <CheckIcon size={16} className="ml-auto" />}
                      </CommandItem>
                      {valuesFor(currentSettings).map((option) => (

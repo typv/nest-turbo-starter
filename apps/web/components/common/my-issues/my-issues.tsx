@@ -18,6 +18,7 @@ import { scopeMyIssues, useMyIssuesTab } from './use-my-issues';
 import { useIssues } from '@/hooks/queries/use-issues-query';
 import QueryErrorState from '@/components/common/query-error-state';
 import { serializeIssueFilters } from '@/lib/issue-filter-query';
+import { useTranslations } from 'use-intl';
 
 /**
  * "My issues" body — the exact same machinery as the team issue views
@@ -25,6 +26,9 @@ import { serializeIssueFilters } from '@/lib/issue-filter-query';
  * current tab (Assigned / Created / Subscribed / Activity).
  */
 export default function MyIssues() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+
    const [tab] = useMyIssuesTab();
    const { isSearchOpen, searchQuery } = useSearchStore();
    const { viewType } = useViewStore();
@@ -58,7 +62,13 @@ export default function MyIssues() {
    );
 
    if (isError) {
-      return <QueryErrorState subject="your issues" error={error} onRetry={refetch} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.yourIssues')}
+            error={error}
+            onRetry={refetch}
+         />
+      );
    }
 
    if (isSearching) {
@@ -81,9 +91,9 @@ export default function MyIssues() {
                   totalIssues={scopedIssues}
                   statuses={statuses}
                   isViewTypeGrid={isViewTypeGrid}
-                  emptyStateTitle="No issues assigned to you"
-                  emptyStateSubtitle="Issues assigned to you across teams will show up here."
-                  emptyStateDescription="You can create a new issue and assign it to yourself at any time."
+                  emptyStateTitle={t('noIssuesAssignedToYou')}
+                  emptyStateSubtitle={t('issuesAssignedToYouAcross')}
+                  emptyStateDescription={t('youCanCreateANew')}
                />
             </div>
 

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { uploadsService, type UploadTarget } from '@/services/uploads.service';
 import { attachmentKeys } from './keys';
+import { useTranslations } from 'use-intl';
 
 export function useAttachments(target: UploadTarget | undefined) {
    return useQuery({
@@ -12,6 +13,8 @@ export function useAttachments(target: UploadTarget | undefined) {
 }
 
 export function useUploadAttachment() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -19,10 +22,10 @@ export function useUploadAttachment() {
          uploadsService.upload(target, file),
       onSuccess: (_, { target }) => {
          queryClient.invalidateQueries({ queryKey: attachmentKeys.list(target) });
-         toast.success('Attachment uploaded');
+         toast.success(t('attachmentUploaded'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to upload attachment');
+         toast.error(error.message || t('failedToUploadAttachment'));
       },
    });
 }

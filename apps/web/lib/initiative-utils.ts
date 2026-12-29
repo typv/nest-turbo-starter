@@ -7,17 +7,17 @@ export function indexProjects(projects: Project[]): ProjectIndex {
    return new Map(projects.map((project) => [project.id, project]));
 }
 
-export const INITIATIVE_STATUS_META: Record<InitiativeStatus, { label: string; color: string }> = {
-   active: { label: 'Active', color: '#f2c94c' },
-   planned: { label: 'Planned', color: '#95a2b3' },
-   completed: { label: 'Completed', color: '#5e6ad2' },
+export const INITIATIVE_STATUS_META: Record<InitiativeStatus, { color: string }> = {
+   active: { color: '#f2c94c' },
+   planned: { color: '#95a2b3' },
+   completed: { color: '#5e6ad2' },
 };
 
 export const INITIATIVE_HEALTH_META = [
-   { id: 'on-track', name: 'On track', color: '#4cb782' },
-   { id: 'at-risk', name: 'At risk', color: '#f2c94c' },
-   { id: 'off-track', name: 'Off track', color: '#eb5757' },
-   { id: 'no-update', name: 'No update', color: '#8f9299' },
+   { id: 'on-track', color: '#4cb782' },
+   { id: 'at-risk', color: '#f2c94c' },
+   { id: 'off-track', color: '#eb5757' },
+   { id: 'no-update', color: '#8f9299' },
 ] as const;
 
 export function getInitiativeProjects(

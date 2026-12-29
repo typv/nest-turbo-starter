@@ -5,6 +5,7 @@ import {
 } from '@/services/project-templates.service';
 import { projectKeys, projectTemplateKeys } from './keys';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 export function useProjectTemplates(workspaceId?: string, teamId?: string) {
    return useQuery({
@@ -14,18 +15,22 @@ export function useProjectTemplates(workspaceId?: string, teamId?: string) {
    });
 }
 export function useCreateProjectTemplate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (payload: CreateProjectTemplatePayload) =>
          projectTemplatesService.createTemplate(payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: projectTemplateKeys.lists() });
-         toast.success('Project template created');
+         toast.success(t('projectTemplateCreated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to create project template'),
+      onError: (error: Error) => toast.error(error.message || t('failedToCreateProjectTemplate')),
    });
 }
 export function useUpdateProjectTemplate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({
@@ -37,35 +42,41 @@ export function useUpdateProjectTemplate() {
       }) => projectTemplatesService.updateTemplate(id, payload),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: projectTemplateKeys.all });
-         toast.success('Project template updated');
+         toast.success(t('projectTemplateUpdated'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update project template'),
+      onError: (error: Error) => toast.error(error.message || t('failedToUpdateProjectTemplate')),
    });
 }
 export function useDuplicateProjectTemplate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (id: string) => projectTemplatesService.duplicateTemplate(id),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: projectTemplateKeys.lists() });
-         toast.success('Project template duplicated');
+         toast.success(t('projectTemplateDuplicated'));
       },
       onError: (error: Error) =>
-         toast.error(error.message || 'Failed to duplicate project template'),
+         toast.error(error.message || t('failedToDuplicateProjectTemplate')),
    });
 }
 export function useDeleteProjectTemplate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: (id: string) => projectTemplatesService.deleteTemplate(id),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: projectTemplateKeys.lists() });
-         toast.success('Project template deleted');
+         toast.success(t('projectTemplateDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete project template'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteProjectTemplate')),
    });
 }
 export function useCreateProjectFromTemplate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({
@@ -81,9 +92,8 @@ export function useCreateProjectFromTemplate() {
       }) => projectTemplatesService.createProjectFromTemplate(id, { name, teamId, overrides }),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: projectKeys.lists() });
-         toast.success('Project created from template');
+         toast.success(t('projectCreatedFromTemplate'));
       },
-      onError: (error: Error) =>
-         toast.error(error.message || 'Failed to create project from template'),
+      onError: (error: Error) => toast.error(error.message || t('failedToCreateProjectFrom')),
    });
 }

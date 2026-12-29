@@ -1,3 +1,4 @@
+import type { Translator } from '../i18n/types';
 import type { Issue } from '@/mock-data/issues';
 
 export function groupIssuesByStatus(issues: Issue[]): Record<string, Issue[]> {
@@ -21,14 +22,14 @@ export interface IssueBucket {
 }
 
 const NEUTRAL = '#8f9299';
-const STATUS_TYPES = [
-   { id: 'triage', name: 'Triage' },
-   { id: 'backlog', name: 'Backlog' },
-   { id: 'unstarted', name: 'Unstarted' },
-   { id: 'started', name: 'Started' },
-   { id: 'completed', name: 'Completed' },
-   { id: 'canceled', name: 'Canceled' },
-];
+export const ISSUE_STATUS_TYPES = [
+   'triage',
+   'backlog',
+   'unstarted',
+   'started',
+   'completed',
+   'canceled',
+] as const;
 
 interface KeyRef {
    id: string;
@@ -36,24 +37,29 @@ interface KeyRef {
    color: string;
 }
 
-function keysOf(issue: Issue, grouping: DerivedIssueGrouping, byId: Map<string, Issue>): KeyRef[] {
+function keysOf(
+   issue: Issue,
+   grouping: DerivedIssueGrouping,
+   byId: Map<string, Issue>,
+   t: Translator<'catalog'>
+): KeyRef[] {
    if (grouping === 'label') {
       return issue.labels.length > 0
          ? issue.labels.map((label) => ({ id: label.id, name: label.name, color: label.color }))
-         : [{ id: 'no-label', name: 'No label', color: NEUTRAL }];
+         : [{ id: 'no-label', name: t('group.noLabel'), color: NEUTRAL }];
    }
    if (grouping === 'status-type') {
-      const type = STATUS_TYPES.find((entry) => entry.id === issue.status.category);
-      return [
-         { id: issue.status.category, name: type?.name ?? issue.status.category, color: NEUTRAL },
-      ];
+      const type = ISSUE_STATUS_TYPES.find((entry) => entry === issue.status.category);
+      const name = type ? t(`issueStatusType.${type}`) : issue.status.category;
+      return [{ id: issue.status.category, name, color: NEUTRAL }];
    }
    const parent = issue.parentIssueId ? byId.get(issue.parentIssueId) : undefined;
-   if (!issue.parentIssueId) return [{ id: 'no-parent', name: 'No parent issue', color: NEUTRAL }];
+   if (!issue.parentIssueId)
+      return [{ id: 'no-parent', name: t('group.noParent'), color: NEUTRAL }];
    return [
       {
          id: issue.parentIssueId,
-         name: parent ? `${parent.identifier} ${parent.title}` : 'Parent issue not in view',
+         name: parent ? `${parent.identifier} ${parent.title}` : t('group.parentNotInView'),
          color: NEUTRAL,
       },
    ];
@@ -69,12 +75,13 @@ const TRAILING = new Set(['no-label', 'no-parent']);
 export function bucketIssues(
    scope: Issue[],
    visible: Issue[],
-   grouping: DerivedIssueGrouping
+   grouping: DerivedIssueGrouping,
+   t: Translator<'catalog'>
 ): IssueBucket[] {
    const byId = new Map(scope.map((issue) => [issue.id, issue]));
    const buckets = new Map<string, IssueBucket>();
    const add = (issue: Issue, field: 'issues' | 'total') => {
-      for (const key of keysOf(issue, grouping, byId)) {
+      for (const key of keysOf(issue, grouping, byId, t)) {
          const bucket = buckets.get(key.id) ?? { ...key, issues: [], total: 0 };
          if (field === 'issues') bucket.issues.push(issue);
          else bucket.total += 1;
@@ -86,7 +93,7 @@ export function bucketIssues(
 
    const order = (bucket: IssueBucket) =>
       grouping === 'status-type'
-         ? STATUS_TYPES.findIndex((entry) => entry.id === bucket.id)
+         ? ISSUE_STATUS_TYPES.findIndex((type) => type === bucket.id)
          : TRAILING.has(bucket.id)
            ? Number.MAX_SAFE_INTEGER
            : 0;
@@ -107,7 +114,8 @@ export interface CycleRef {
 export function bucketIssuesByCycle(
    scope: Issue[],
    visible: Issue[],
-   cycles: CycleRef[]
+   cycles: CycleRef[],
+   t: Translator<'catalog'>
 ): IssueBucket[] {
    const catalog = new Map(cycles.map((cycle) => [cycle.id, cycle]));
    const buckets = new Map<string, IssueBucket>();
@@ -115,10 +123,10 @@ export function bucketIssuesByCycle(
       const id = issue.cycleId || 'no-cycle';
       const cycle = catalog.get(id);
       const name = !issue.cycleId
-         ? 'No cycle'
+         ? t('group.noCycle')
          : cycle
-           ? cycle.name || `Cycle ${cycle.number}`
-           : 'Unknown cycle';
+           ? cycle.name || t('group.cycle', { number: cycle.number })
+           : t('group.unknownCycle');
       const bucket = buckets.get(id) ?? { id, name, color: NEUTRAL, issues: [], total: 0 };
       buckets.set(id, bucket);
       return bucket;

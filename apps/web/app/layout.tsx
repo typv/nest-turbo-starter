@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Geist_Mono, Inter } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
 import { SITE_URL } from '@/lib/utils/site-url';
+import { getLocale, getRequestMessages, getTranslator } from '@/i18n/server';
 import './globals.css';
 
 const inter = Inter({
@@ -14,35 +15,43 @@ const geistMono = Geist_Mono({
    subsets: ['latin'],
 });
 
-export const metadata: Metadata = {
-   title: {
-      template: '%s | Circle',
-      default: 'Circle — Project Management Platform',
-   },
-   description: 'Modern project management platform for high-performing engineering teams.',
-   openGraph: {
-      type: 'website',
-      locale: 'en_US',
-      url: SITE_URL,
-      siteName: 'Circle',
-   },
-   keywords: ['project-management', 'issues', 'cycles', 'linear-clone', 'agile'],
-};
+export async function generateMetadata(): Promise<Metadata> {
+   const locale = await getLocale();
+   const t = await getTranslator('common');
+
+   return {
+      title: {
+         template: '%s | Circle',
+         default: t('siteTitle'),
+      },
+      description: t('siteDescription'),
+      openGraph: {
+         type: 'website',
+         locale: locale === 'vi' ? 'vi_VN' : 'en_US',
+         url: SITE_URL,
+         siteName: 'Circle',
+      },
+      keywords: ['project-management', 'issues', 'cycles', 'linear-clone', 'agile'],
+   };
+}
 
 import { ThemeProvider } from '@/components/layout/theme-provider';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { AuthProvider } from '@/components/providers/auth-provider';
+import { I18nProvider } from '@/components/providers/i18n-provider';
 import { QueryProvider } from '@/providers/query-provider';
 import NextTopLoader from 'nextjs-toploader';
 
-export default function RootLayout({
+export default async function RootLayout({
    children,
 }: Readonly<{
    children: React.ReactNode;
 }>) {
+   const { locale, messages } = await getRequestMessages();
+
    return (
       <html
-         lang="en"
+         lang={locale}
          className={`${inter.variable} ${geistMono.variable}`}
          suppressHydrationWarning
       >
@@ -62,16 +71,18 @@ export default function RootLayout({
                shadow="0 0 10px #5E6AD2,0 0 5px #5E6AD2"
                zIndex={1600}
             />
-            <NuqsAdapter>
-               <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
-                  <QueryProvider>
-                     <AuthProvider>
-                        {children}
-                        <Toaster />
-                     </AuthProvider>
-                  </QueryProvider>
-               </ThemeProvider>
-            </NuqsAdapter>
+            <I18nProvider locale={locale} messages={messages}>
+               <NuqsAdapter>
+                  <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+                     <QueryProvider>
+                        <AuthProvider>
+                           {children}
+                           <Toaster />
+                        </AuthProvider>
+                     </QueryProvider>
+                  </ThemeProvider>
+               </NuqsAdapter>
+            </I18nProvider>
          </body>
       </html>
    );

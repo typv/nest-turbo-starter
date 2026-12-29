@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { englishTranslator } from '../i18n/testing';
 import type { Issue } from '../mock-data/issues';
 import { bucketIssues, bucketIssuesByCycle } from './issue-grouping';
+
+const t = englishTranslator('catalog');
 
 function makeIssue(id: string, overrides: Partial<Issue> = {}): Issue {
    return {
@@ -29,7 +32,7 @@ describe('bucketIssues', () => {
 
    it('puts multi-label issues in each label group and unlabeled issues last', () => {
       const issues = [makeIssue('a', { labels: [feature, bug] }), makeIssue('b')];
-      assert.deepEqual(summary(bucketIssues(issues, issues, 'label')), [
+      assert.deepEqual(summary(bucketIssues(issues, issues, 'label', t)), [
          'Bug:a/1',
          'Feature:a/1',
          'No label:b/1',
@@ -38,7 +41,7 @@ describe('bucketIssues', () => {
 
    it('keeps totals for groups emptied by filters', () => {
       const issues = [makeIssue('a', { labels: [bug] }), makeIssue('b')];
-      assert.deepEqual(summary(bucketIssues(issues, [issues[1]], 'label')), [
+      assert.deepEqual(summary(bucketIssues(issues, [issues[1]], 'label', t)), [
          'Bug:/1',
          'No label:b/1',
       ]);
@@ -64,7 +67,7 @@ describe('bucketIssues', () => {
          },
       });
       assert.deepEqual(
-         summary(bucketIssues([started, backlog], [started, backlog], 'status-type')),
+         summary(bucketIssues([started, backlog], [started, backlog], 'status-type', t)),
          ['Backlog:b/1', 'Started:s/1']
       );
    });
@@ -74,7 +77,7 @@ describe('bucketIssues', () => {
       const child = makeIssue('c', { parentIssueId: 'p' });
       const orphan = makeIssue('o', { parentIssueId: 'missing' });
       assert.deepEqual(
-         summary(bucketIssues([parent, child, orphan], [parent, child, orphan], 'parent')),
+         summary(bucketIssues([parent, child, orphan], [parent, child, orphan], 'parent', t)),
          ['P title p:c/1', 'Parent issue not in view:o/1', 'No parent issue:p/1']
       );
    });
@@ -98,7 +101,7 @@ describe('bucketIssuesByCycle', () => {
       ];
       const visible = scope.filter((issue) => issue.id !== 'd');
       assert.deepEqual(
-         bucketIssuesByCycle(scope, visible, cycles).map(
+         bucketIssuesByCycle(scope, visible, cycles, t).map(
             (b) => `${b.name}:${b.issues.map((i) => i.id).join(',')}/${b.total}`
          ),
          ['Kickoff:b/1', 'Cycle 2:a/2', 'No cycle:c/1']
@@ -106,7 +109,7 @@ describe('bucketIssuesByCycle', () => {
    });
 
    it('keeps issues whose cycle is not in the catalog in a named fallback group', () => {
-      const buckets = bucketIssuesByCycle([makeIssue('a', { cycleId: 'gone' })], [], []);
+      const buckets = bucketIssuesByCycle([makeIssue('a', { cycleId: 'gone' })], [], [], t);
       assert.deepEqual(
          buckets.map((b) => [b.id, b.name, b.total]),
          [['gone', 'Unknown cycle', 1]]

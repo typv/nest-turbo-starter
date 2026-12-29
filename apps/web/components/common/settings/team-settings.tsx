@@ -87,8 +87,12 @@ import { Team } from '@/services/teams.service';
 import { useCycles } from '@/hooks/queries/use-cycles-query';
 import { useLabels } from '@/hooks/queries/use-labels-query';
 import { CycleSettingsDialog } from '@/components/common/cycles/cycle-settings-dialog';
+import { useTranslations } from 'use-intl';
 
 export default function TeamSettings({ teamId }: TeamSettingsProps) {
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const router = useRouter();
    const { data: team, isLoading } = useTeam(teamId);
@@ -148,15 +152,13 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
    if (!team) {
       return (
          <div className="max-w-2xl mx-auto px-6 py-16 flex flex-col items-center justify-center gap-3 text-center animate-in fade-in-50 duration-200">
-            <h1 className="text-xl font-semibold">Team not found</h1>
-            <p className="text-sm text-muted-foreground">
-               The requested team does not exist or has been deleted.
-            </p>
+            <h1 className="text-xl font-semibold">{tCommon('teamNotFound')}</h1>
+            <p className="text-sm text-muted-foreground">{t('theRequestedTeamDoesNot')}</p>
             <Link
                href={`/${orgId ?? ''}/teams`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to teams
+               {t('backToTeams')}
             </Link>
          </div>
       );
@@ -165,7 +167,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
    const handleSaveGeneral = async (e: React.FormEvent) => {
       e.preventDefault();
       if (!name.trim()) {
-         toast.error('Team name cannot be empty');
+         toast.error(t('teamNameCannotBeEmpty'));
          return;
       }
       setIsUpdating(true);
@@ -175,10 +177,10 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
             icon,
             description: description.trim() || undefined,
          });
-         toast.success('Team settings updated');
+         toast.success(t('teamSettingsUpdated'));
          setGeneralOpen(false);
       } catch (err: unknown) {
-         toast.error(err instanceof Error ? err.message : 'Could not update team');
+         toast.error(err instanceof Error ? err.message : t('couldNotUpdateTeam'));
       } finally {
          setIsUpdating(false);
       }
@@ -187,20 +189,20 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
    const handleLeaveTeam = async () => {
       try {
          await toggleJoin(team.id);
-         toast.success(`You left team "${team.name}"`);
+         toast.success(t('youLeftTeamName', { name: team.name }));
          setLeaveOpen(false);
          router.push(`/${orgId}/teams`);
       } catch (err: unknown) {
-         toast.error(err instanceof Error ? err.message : 'Could not leave team');
+         toast.error(err instanceof Error ? err.message : t('couldNotLeaveTeam'));
       }
    };
 
    const handleJoinTeam = async () => {
       try {
          await toggleJoin(team.id);
-         toast.success(`You joined team "${team.name}"`);
+         toast.success(t('youJoinedTeamName', { name: team.name }));
       } catch (err: unknown) {
-         toast.error(err instanceof Error ? err.message : 'Could not join team');
+         toast.error(err instanceof Error ? err.message : t('couldNotJoinTeam'));
       }
    };
 
@@ -213,30 +215,30 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
             estimateZero,
             unestimatedAsOne,
          });
-         toast.success('Estimate settings updated');
+         toast.success(t('estimateSettingsUpdated'));
          setEstimateSettingsOpen(false);
       } catch (err: unknown) {
-         toast.error(err instanceof Error ? err.message : 'Could not update estimate settings');
+         toast.error(err instanceof Error ? err.message : t('couldNotUpdateEstimateSettings'));
       }
    };
 
    const handleRetireTeam = async () => {
-      toast.error('Team retirement is not supported by the current API');
+      toast.error(t('teamRetirementIsNotSupported'));
    };
 
    const handleDeleteTeam = async () => {
       if (deleteConfirmText.trim() !== team.id) {
-         toast.error(`Please type "${team.id}" to confirm deletion`);
+         toast.error(t('pleaseTypeIdToConfirm', { id: team.id }));
          return;
       }
       setIsDeleting(true);
       try {
          await deleteTeam(team.id);
-         toast.success(`Team "${team.name}" permanently deleted`);
+         toast.success(t('teamNamePermanentlyDeleted', { name: team.name }));
          setDeleteOpen(false);
          router.push(`/${orgId}/teams`);
       } catch (err: unknown) {
-         toast.error(err instanceof Error ? err.message : 'Could not delete team');
+         toast.error(err instanceof Error ? err.message : t('couldNotDeleteTeam'));
       } finally {
          setIsDeleting(false);
       }
@@ -252,14 +254,14 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                <div className="flex-1">
                   <h1 className="text-2xl font-medium">{team.name}</h1>
                   <p className="text-sm text-muted-foreground">
-                     {team.description || 'Accessible to all workspace members'}
+                     {team.description || t('accessibleToAllWorkspaceMembers')}
                   </p>
                </div>
                <Link
                   href={`/${orgId}/team/${team.id}/overview`}
                   className="text-sm inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
                >
-                  Team overview
+                  {t('teamOverview')}
                   <ChevronRight className="size-4" />
                </Link>
             </div>
@@ -269,77 +271,77 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                   <SettingsCard>
                      <SettingsRow
                         icon={<Settings className="size-4" />}
-                        title="General"
-                        description="Name, identifier, icon, and description"
+                        title={t('general')}
+                        description={t('nameIdentifierIconAndDescription')}
                         chevron
                         onClick={() => setGeneralOpen(true)}
                      />
                      <SettingsRow
                         icon={<Lock className="size-4" />}
-                        title="Access and permissions"
-                        description="Manage team visibility and member permissions"
+                        title={t('accessAndPermissions')}
+                        description={t('manageTeamVisibilityAndMember')}
                         chevron
                         onClick={() => setPermissionsOpen(true)}
                      />
                      <Link href={`/${orgId}/team/${team.id}/members`} className="block">
                         <SettingsRow
                            icon={<Users className="size-4" />}
-                           title="Members"
-                           description="Manage team members"
-                           trailing={<span>{team.members.length} members</span>}
+                           title={tCommon('members')}
+                           description={t('manageTeamMembers')}
+                           trailing={
+                              <span>{t('countMembers', { count: team.members.length })}</span>
+                           }
                            chevron
                         />
                      </Link>
                      <SettingsRow
                         icon={<Zap className="size-4" />}
-                        title="Slack notifications"
-                        description="Broadcast notifications to Slack"
-                        trailing={<span>Unavailable</span>}
+                        title={t('slackNotifications')}
+                        description={t('broadcastNotificationsToSlack')}
+                        trailing={<span>{tCommon('unavailable')}</span>}
                         chevron
-                        onClick={() => toast.info('Connect Slack from Integrations settings')}
+                        onClick={() => toast.info(t('connectSlackFromIntegrationsSettings'))}
                      />
                   </SettingsCard>
                </SettingsSection>
 
-               <SettingsSection title="Issues, projects, and docs">
+               <SettingsSection title={t('issuesProjectsAndDocs')}>
                   <SettingsCard>
                      <Link href={`/${orgId}/settings/issue-labels`} className="block">
                         <SettingsRow
                            icon={<Tag className="size-4" />}
-                           title="Issue labels"
-                           description="Labels available to this team's issues"
-                           trailing={<span>{labels.length} labels</span>}
+                           title={t('issueLabels')}
+                           description={t('labelsAvailableToThisTeams')}
+                           trailing={<span>{t('countLabels', { count: labels.length })}</span>}
                            chevron
                         />
                      </Link>
                      <SettingsRow
                         icon={<Repeat className="size-4" />}
-                        title="Recurring issues"
-                        description="Automatically create issues on a schedule"
-                        trailing={<span>Unavailable</span>}
+                        title={t('recurringIssues')}
+                        description={t('automaticallyCreateIssuesOnA')}
+                        trailing={<span>{tCommon('unavailable')}</span>}
                         chevron
-                        onClick={() =>
-                           toast.error('Recurring issues are not enabled for this team')
-                        }
+                        onClick={() => toast.error(t('recurringIssuesAreNotEnabled'))}
                      />
                      <SettingsRow
                         icon={<Target className="size-4" />}
-                        title="Estimates"
-                        description="Measure issue effort and cycle capacity"
-                        trailing={<span>{team.estimateEnabled ? 'Enabled' : 'Off'}</span>}
+                        title={t('estimates')}
+                        description={t('measureIssueEffortAndCycle')}
+                        trailing={<span>{team.estimateEnabled ? t('enabled') : t('off')}</span>}
                         chevron
                         onClick={() => setEstimateSettingsOpen(true)}
                      />
                   </SettingsCard>
                </SettingsSection>
 
-               <SettingsSection title="Workflow">
+               <SettingsSection title={t('workflow')}>
                   <SettingsCard>
                      <SettingsRow
                         icon={<Target className="size-4" />}
-                        title="Issue statuses"
-                        description="Customize this team’s issue workflow"
-                        trailing={<span>Manage workflow</span>}
+                        title={t('issueStatuses')}
+                        description={t('customizeThisTeamsIssueWorkflow')}
+                        trailing={<span>{t('manageWorkflow')}</span>}
                         chevron
                         onClick={() =>
                            router.push(`/${orgId}/settings/teams/${team.id}/issue-statuses`)
@@ -347,36 +349,38 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      />
                      <SettingsRow
                         icon={<Workflow className="size-4" />}
-                        title="Workflows & automations"
-                        description="Manage issue automations and git workflows"
+                        title={t('workflowsAutomations')}
+                        description={t('manageIssueAutomationsAndGit')}
                         chevron
-                        onClick={() => toast.error('Team automations are not configured')}
+                        onClick={() => toast.error(t('teamAutomationsAreNotConfigured'))}
                      />
                      <Link href={`/${orgId}/team/${team.id}/cycles`} className="block">
                         <SettingsRow
                            icon={<RefreshCcw className="size-4" />}
-                           title="Cycles"
-                           description="Focus your team over short, time-boxed windows"
-                           trailing={<span>{cycles.length > 0 ? 'Active' : 'Off'}</span>}
+                           title={tCommon('cycles')}
+                           description={t('focusYourTeamOverShort')}
+                           trailing={
+                              <span>{cycles.length > 0 ? t('cyclesActive') : t('off')}</span>
+                           }
                            chevron
                         />
                      </Link>
                      <SettingsRow
                         icon={<SlidersHorizontal className="size-4" />}
-                        title="Cycle settings"
-                        description="Configure cadence, cooldown, and upcoming cycles"
+                        title={t('cycleSettings')}
+                        description={t('configureCadenceCooldownAndUpcoming')}
                         chevron
                         onClick={() => setCycleSettingsOpen(true)}
                      />
                   </SettingsCard>
                </SettingsSection>
 
-               <SettingsSection title="Membership">
+               <SettingsSection title={t('membership')}>
                   <SettingsCard>
                      {team.joined ? (
                         <SettingsRow
-                           title="Leave team"
-                           description="Remove yourself as a member of this team"
+                           title={tCommon('leaveTeam')}
+                           description={t('removeYourselfAsAMember')}
                            trailing={
                               <Button
                                  size="xs"
@@ -384,14 +388,14 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                                  disabled={toggleJoinMutation.isPending}
                                  onClick={() => setLeaveOpen(true)}
                               >
-                                 Leave team...
+                                 {t('leaveTeam')}
                               </Button>
                            }
                         />
                      ) : (
                         <SettingsRow
-                           title="Join team"
-                           description="Join this team to receive team-level updates and work with its issues"
+                           title={t('joinTeam')}
+                           description={t('joinThisTeamToReceive')}
                            trailing={
                               <Button
                                  size="xs"
@@ -399,7 +403,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                                  disabled={toggleJoinMutation.isPending}
                                  onClick={handleJoinTeam}
                               >
-                                 {toggleJoinMutation.isPending ? 'Joining...' : 'Join team'}
+                                 {toggleJoinMutation.isPending ? t('joining') : t('joinTeam')}
                               </Button>
                            }
                         />
@@ -407,21 +411,21 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                   </SettingsCard>
                </SettingsSection>
 
-               <SettingsSection title="Danger zone">
+               <SettingsSection title={t('dangerZone')}>
                   <SettingsCard>
                      <SettingsRow
-                        title="Retire team"
-                        description="Prevent creating and updating issues in this team while preserving all historical data"
+                        title={t('retireTeam')}
+                        description={t('preventCreatingAndUpdatingIssues')}
                         muted
                         trailing={
                            <Button size="xs" variant="ghost" onClick={() => setRetireOpen(true)}>
-                              Retire...
+                              {t('retire')}
                            </Button>
                         }
                      />
                      <SettingsRow
-                        title="Delete team"
-                        description="Permanently delete this team and all its data"
+                        title={t('deleteTeam')}
+                        description={t('permanentlyDeleteThisTeamAnd')}
                         muted
                         trailing={
                            <Button
@@ -433,7 +437,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                                  setDeleteOpen(true);
                               }}
                            >
-                              Delete...
+                              {t('delete')}
                            </Button>
                         }
                      />
@@ -447,12 +451,12 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
             <DialogContent className="sm:max-w-[480px]">
                <form onSubmit={handleSaveGeneral}>
                   <DialogHeader>
-                     <DialogTitle>Team General Settings</DialogTitle>
-                     <DialogDescription>Update team name, icon and description.</DialogDescription>
+                     <DialogTitle>{t('teamGeneralSettings')}</DialogTitle>
+                     <DialogDescription>{t('updateTeamNameIconAnd')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <div className="space-y-1.5">
-                        <Label htmlFor="edit-team-name">Team name</Label>
+                        <Label htmlFor="edit-team-name">{t('teamName')}</Label>
                         <Input
                            id="edit-team-name"
                            value={name}
@@ -462,7 +466,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                         />
                      </div>
                      <div className="space-y-1.5">
-                        <Label>Team icon</Label>
+                        <Label>{t('teamIcon')}</Label>
                         <div className="flex flex-wrap gap-2 p-2 rounded-lg border border-border/40">
                            {EMOJI_PRESETS.map((emoji) => (
                               <button
@@ -481,7 +485,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                         </div>
                      </div>
                      <div className="space-y-1.5">
-                        <Label htmlFor="edit-team-desc">Description</Label>
+                        <Label htmlFor="edit-team-desc">{tCommon('description')}</Label>
                         <Textarea
                            id="edit-team-desc"
                            value={description}
@@ -498,13 +502,13 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                         size="sm"
                         onClick={() => setGeneralOpen(false)}
                      >
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button type="submit" size="sm" disabled={isUpdating || !name.trim()}>
                         {isUpdating ? (
                            <Loader2 className="size-3.5 animate-spin" />
                         ) : (
-                           'Save changes'
+                           tCommon('saveChanges')
                         )}
                      </Button>
                   </DialogFooter>
@@ -516,23 +520,18 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
          <Dialog open={permissionsOpen} onOpenChange={setPermissionsOpen}>
             <DialogContent className="sm:max-w-[480px]">
                <DialogHeader>
-                  <DialogTitle>Access & Permissions</DialogTitle>
-                  <DialogDescription>
-                     Control who can view, join, and post issues in this team.
-                  </DialogDescription>
+                  <DialogTitle>{t('accessPermissions')}</DialogTitle>
+                  <DialogDescription>{t('controlWhoCanViewJoin')}</DialogDescription>
                </DialogHeader>
                <div className="space-y-4 py-4">
                   <div className="p-3 rounded-lg border border-border/60 bg-muted/20 space-y-1">
-                     <span className="font-medium text-xs">Public to workspace</span>
-                     <p className="text-xs text-muted-foreground">
-                        Any member in the workspace can view issues, cycles, and projects of this
-                        team.
-                     </p>
+                     <span className="font-medium text-xs">{t('publicToWorkspace')}</span>
+                     <p className="text-xs text-muted-foreground">{t('anyMemberInTheWorkspace')}</p>
                   </div>
                </div>
                <DialogFooter>
                   <Button type="button" size="sm" onClick={() => setPermissionsOpen(false)}>
-                     Done
+                     {t('done')}
                   </Button>
                </DialogFooter>
             </DialogContent>
@@ -547,23 +546,21 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
          <Dialog open={estimateSettingsOpen} onOpenChange={setEstimateSettingsOpen}>
             <DialogContent className="sm:max-w-[480px]">
                <DialogHeader>
-                  <DialogTitle>Issue estimates</DialogTitle>
-                  <DialogDescription>
-                     Enable team estimates to use effort points in issues and cycle capacity.
-                  </DialogDescription>
+                  <DialogTitle>{t('issueEstimates')}</DialogTitle>
+                  <DialogDescription>{t('enableTeamEstimatesToUse')}</DialogDescription>
                </DialogHeader>
                <div className="space-y-4 py-4">
                   <div className="flex items-center justify-between gap-4">
                      <div>
-                        <Label>Enable estimates</Label>
+                        <Label>{t('enableEstimates')}</Label>
                         <p className="text-xs text-muted-foreground">
-                           Estimate values are stored on each issue.
+                           {t('estimateValuesAreStoredOn')}
                         </p>
                      </div>
                      <Switch checked={estimateEnabled} onCheckedChange={setEstimateEnabled} />
                   </div>
                   <div className="space-y-1.5">
-                     <Label>Scale</Label>
+                     <Label>{t('scale')}</Label>
                      <Select
                         value={estimateScale}
                         onValueChange={(value) => setEstimateScale(value as typeof estimateScale)}
@@ -573,15 +570,15 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                            <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                           <SelectItem value="exponential">Exponential · 1, 2, 4, 8, 16</SelectItem>
-                           <SelectItem value="fibonacci">Fibonacci · 1, 2, 3, 5, 8</SelectItem>
-                           <SelectItem value="linear">Linear · 1, 2, 3, 4, 5</SelectItem>
-                           <SelectItem value="t-shirt">T-shirt · XS, S, M, L, XL</SelectItem>
+                           <SelectItem value="exponential">{t('exponential1248')}</SelectItem>
+                           <SelectItem value="fibonacci">{t('fibonacci1235')}</SelectItem>
+                           <SelectItem value="linear">{t('linear1234')}</SelectItem>
+                           <SelectItem value="t-shirt">{t('tShirtXsSM')}</SelectItem>
                         </SelectContent>
                      </Select>
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                     <Label>Extended scale</Label>
+                     <Label>{t('extendedScale')}</Label>
                      <Switch
                         checked={estimateExtended}
                         onCheckedChange={setEstimateExtended}
@@ -589,7 +586,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      />
                   </div>
                   <div className="flex items-center justify-between gap-4">
-                     <Label>Allow zero estimates</Label>
+                     <Label>{t('allowZeroEstimates')}</Label>
                      <Switch
                         checked={estimateZero}
                         onCheckedChange={setEstimateZero}
@@ -598,9 +595,9 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                   </div>
                   <div className="flex items-center justify-between gap-4">
                      <div>
-                        <Label>Count unestimated issues as 1</Label>
+                        <Label>{t('countUnestimatedIssuesAs1')}</Label>
                         <p className="text-xs text-muted-foreground">
-                           Used for cycle effort until an issue receives an estimate.
+                           {t('usedForCycleEffortUntil')}
                         </p>
                      </div>
                      <Switch
@@ -617,10 +614,10 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      size="sm"
                      onClick={() => setEstimateSettingsOpen(false)}
                   >
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button type="button" size="sm" onClick={handleSaveEstimates}>
-                     Save settings
+                     {tCommon('saveSettings')}
                   </Button>
                </DialogFooter>
             </DialogContent>
@@ -630,19 +627,16 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
          <AlertDialog open={leaveOpen} onOpenChange={setLeaveOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Leave team &ldquo;{team.name}&rdquo;?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     You will be removed from this team. You will no longer receive team-level
-                     updates or issues assigned by default.
-                  </AlertDialogDescription>
+                  <AlertDialogTitle>{t('leaveTeamName', { name: team.name })}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('youWillBeRemovedFrom')}</AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                      disabled={toggleJoinMutation.isPending}
                      onClick={handleLeaveTeam}
                   >
-                     {toggleJoinMutation.isPending ? 'Leaving...' : 'Leave team'}
+                     {toggleJoinMutation.isPending ? t('leaving') : tCommon('leaveTeam')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
@@ -652,15 +646,16 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
          <AlertDialog open={retireOpen} onOpenChange={setRetireOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Retire team &ldquo;{team.name}&rdquo;?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('retireTeamName', { name: team.name })}</AlertDialogTitle>
                   <AlertDialogDescription>
-                     Retiring a team prevents creating and updating issues while preserving
-                     historical data.
+                     {t('retiringATeamPreventsCreating')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleRetireTeam}>Retire team</AlertDialogAction>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleRetireTeam}>
+                     {t('retireTeam')}
+                  </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
          </AlertDialog>
@@ -672,19 +667,21 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                   <div className="flex items-center gap-2 text-destructive">
                      <AlertTriangle className="size-5" />
                      <DialogTitle className="text-destructive">
-                        Delete team &ldquo;{team.name}&rdquo;
+                        {t('deleteTeamName', { name: team.name })}
                      </DialogTitle>
                   </div>
                   <DialogDescription className="pt-1 text-xs">
-                     This action cannot be undone. All issues and projects associated with this team
-                     will be deleted.
+                     {t('thisActionCannotBeUndone')}
                   </DialogDescription>
                </DialogHeader>
                <div className="space-y-3 py-3">
                   <Label className="text-xs">
-                     Please type{' '}
-                     <strong className="font-semibold text-foreground">{team.id}</strong> to
-                     confirm:
+                     {t.rich('pleaseTypeIdToConfirm2', {
+                        strong: (chunks) => (
+                           <strong className="font-semibold text-foreground">{chunks}</strong>
+                        ),
+                        id: team.id,
+                     })}
                   </Label>
                   <Input
                      placeholder={team.id}
@@ -702,7 +699,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      onClick={() => setDeleteOpen(false)}
                      disabled={isDeleting}
                   >
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="button"
@@ -717,7 +714,7 @@ export default function TeamSettings({ teamId }: TeamSettingsProps) {
                      ) : (
                         <Trash2 className="size-3.5" />
                      )}
-                     Permanently delete
+                     {t('permanentlyDelete')}
                   </Button>
                </DialogFooter>
             </DialogContent>

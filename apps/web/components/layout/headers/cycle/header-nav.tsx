@@ -28,8 +28,13 @@ import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import { CycleView } from '@/components/common/issues/cycle-issues';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
+   const tCatalog = useTranslations('catalog');
+   const translate = useTranslations('layout');
+   const translateCommon = useTranslations('common');
+
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const { data: teams = [], isLoading, error: teamsError, refetch: refetchTeams } = useTeams();
    const team = teams.find((t) => t.id === teamId);
@@ -39,7 +44,7 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
    if (teamsError) {
       return (
          <QueryErrorState
-            subject="team"
+            subject={tCatalog('subject.team')}
             error={teamsError}
             onRetry={() => refetchTeams()}
             compact
@@ -51,7 +56,7 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
          <div className="w-full flex items-center gap-2 border-b py-1.5 px-6 h-10">
             <SidebarTrigger />
             <span className="text-sm text-muted-foreground">
-               {isLoading ? 'Loading team…' : 'Team not found'}
+               {isLoading ? translate('loadingTeam') : translateCommon('teamNotFound')}
             </span>
          </div>
       );
@@ -59,7 +64,7 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
    if (cyclesError) {
       return (
          <QueryErrorState
-            subject="cycles"
+            subject={tCatalog('subject.cycles')}
             error={cyclesError}
             onRetry={() => refetchCycles()}
             compact
@@ -67,12 +72,14 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
       );
    }
    const cycle = cycles.find((c) => c.status === (cycleView === 'active' ? 'current' : 'upcoming'));
-   const cycleName = cycle?.name ?? (cycleView === 'active' ? 'Current cycle' : 'Upcoming cycle');
+   const cycleName =
+      cycle?.name ??
+      (cycleView === 'active' ? translate('currentCycle') : translate('upcomingCycle'));
 
    const handleCopyLink = () => {
       const url = `${window.location.origin}/${orgId}/team/${team.id}/cycle/${cycleView}`;
       navigator.clipboard.writeText(url);
-      toast.success('Link copied to clipboard');
+      toast.success(translate('linkCopiedToClipboard'));
    };
 
    return (
@@ -93,7 +100,7 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
                href={`/${orgId}/team/${team.id}/cycles`}
                className="text-sm font-medium text-muted-foreground hover:text-foreground"
             >
-               Cycles
+               {translateCommon('cycles')}
             </Link>
             <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
             <div className="flex items-center gap-1.5 min-w-0">
@@ -112,33 +119,34 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
                <DropdownMenuContent align="start">
                   <DropdownMenuItem onClick={handleCopyLink}>
                      <Link2 className="size-3.5" />
-                     Copy link
+                     {translate('copyLink')}
                   </DropdownMenuItem>
                   {cycleView === 'active' && cycle?.status === 'current' && (
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
                               <CircleStop className="size-3.5" />
-                              End cycle today
+                              {translate('endCycleToday')}
                            </DropdownMenuItem>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                            <AlertDialogHeader>
-                              <AlertDialogTitle>End {cycle.name} today?</AlertDialogTitle>
+                              <AlertDialogTitle>
+                                 {translate('endNameToday', { name: cycle.name })}
+                              </AlertDialogTitle>
                               <AlertDialogDescription>
-                                 The cycle ends at the end of today. Its open issues then move to
-                                 the next cycle, and cycles stay paused until the next one starts.
+                                 {translate('theCycleEndsAtThe')}
                               </AlertDialogDescription>
                            </AlertDialogHeader>
                            <AlertDialogFooter>
                               <AlertDialogCancel disabled={endTodayMutation.isPending}>
-                                 Cancel
+                                 {translateCommon('cancel')}
                               </AlertDialogCancel>
                               <AlertDialogAction
                                  disabled={endTodayMutation.isPending}
                                  onClick={() => endTodayMutation.mutate(cycle.id)}
                               >
-                                 End cycle today
+                                 {translate('endCycleToday')}
                               </AlertDialogAction>
                            </AlertDialogFooter>
                         </AlertDialogContent>
@@ -149,23 +157,24 @@ export default function HeaderNav({ cycleView }: { cycleView: CycleView }) {
                         <AlertDialogTrigger asChild>
                            <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
                               <Trash2 className="size-3.5" />
-                              Delete cycle
+                              {translate('deleteCycle')}
                            </DropdownMenuItem>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete {cycle.name}?</AlertDialogTitle>
+                              <AlertDialogTitle>
+                                 {translate('deleteName', { name: cycle.name })}
+                              </AlertDialogTitle>
                               <AlertDialogDescription>
-                                 Issues in this cycle will return to the team backlog. This action
-                                 cannot be undone from the UI.
+                                 {translate('issuesInThisCycleWill')}
                               </AlertDialogDescription>
                            </AlertDialogHeader>
                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogCancel>{translateCommon('cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                  onClick={() => deleteCycleMutation.mutate(cycle.id)}
                               >
-                                 Delete cycle
+                                 {translate('deleteCycle')}
                               </AlertDialogAction>
                            </AlertDialogFooter>
                         </AlertDialogContent>

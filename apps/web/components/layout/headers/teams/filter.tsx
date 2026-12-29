@@ -14,12 +14,16 @@ import { ArrowUpDown, CheckIcon, ChevronRight, ListFilter, Shield } from 'lucide
 import type { Team } from '@/mock-data/teams';
 import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useTeamsFilterStore } from '@/store/team-filter-store';
+import { useTranslations } from 'use-intl';
 
 type FilterType = 'membership' | 'sort' | 'identifiers';
 
 const Membership: Array<'Joined' | 'Not-Joined'> = ['Joined', 'Not-Joined'];
 
 export function Filter() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const [open, setOpen] = useState(false);
    const [active, setActive] = useState<FilterType | null>(null);
    const { data: teams = [] } = useTeams();
@@ -36,7 +40,7 @@ export function Filter() {
          <PopoverTrigger asChild>
             <Button size="xs" variant="ghost" className="relative">
                <ListFilter className="size-4 mr-1" />
-               Filter
+               {tCommon('filter')}
                {getActiveFiltersCount() > 0 && (
                   <span className="absolute -top-1 -right-1 bg-primary text-primary-foreground text-[10px] rounded-full size-4 flex items-center justify-center">
                      {getActiveFiltersCount()}
@@ -55,7 +59,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <Shield className="size-4 text-muted-foreground" />
-                              Members
+                              {tCommon('members')}
                            </span>
                            <div className="flex items-center">
                               {filters.membership.length > 0 && (
@@ -72,7 +76,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <Shield className="size-4 text-muted-foreground" />
-                              Identifiers
+                              {t('identifiers')}
                            </span>
                            <div className="flex items-center">
                               {filters.identifier.length > 0 && (
@@ -89,7 +93,7 @@ export function Filter() {
                         >
                            <span className="flex items-center gap-2">
                               <ArrowUpDown className="size-4 text-muted-foreground" />
-                              Sort by
+                              {t('sortBy')}
                            </span>
                            <ChevronRight className="size-4" />
                         </CommandItem>
@@ -102,7 +106,7 @@ export function Filter() {
                                  onSelect={() => clearFilters()}
                                  className="cursor-pointer"
                               >
-                                 Clear all filters
+                                 {tCommon('clearAllFilters')}
                               </CommandItem>
                            </CommandGroup>
                         </>
@@ -120,7 +124,7 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Status</span>
+                     <span className="ml-2 font-medium">{tCommon('status')}</span>
                   </div>
                   <CommandList>
                      <CommandGroup>
@@ -131,7 +135,7 @@ export function Filter() {
                               onSelect={() => toggleFilter('membership', type)}
                               className="flex items-center justify-between"
                            >
-                              {type}
+                              {type === 'Joined' ? t('joinedTeams') : t('notJoinedTeams')}
                               {filters.membership.includes(type) && <CheckIcon size={16} />}
                            </CommandItem>
                         ))}
@@ -149,7 +153,7 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Status</span>
+                     <span className="ml-2 font-medium">{tCommon('status')}</span>
                   </div>
                   <CommandList>
                      <CommandGroup>
@@ -178,10 +182,10 @@ export function Filter() {
                      >
                         <ChevronRight className="size-4 rotate-180" />
                      </Button>
-                     <span className="ml-2 font-medium">Sort by</span>
+                     <span className="ml-2 font-medium">{t('sortBy')}</span>
                   </div>
                   <CommandList>
-                     <CommandGroup heading="Name">
+                     <CommandGroup heading={tCommon('name')}>
                         <CommandItem
                            onSelect={() => setSort('name-asc')}
                            className="flex items-center justify-between"
@@ -196,36 +200,36 @@ export function Filter() {
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Members">
+                     <CommandGroup heading={tCommon('members')}>
                         <CommandItem
                            onSelect={() => setSort('members-asc')}
                            className="flex items-center justify-between"
                         >
-                           No. of Members (asc)
+                           {t('noOfMembersAsc')}
                            {sort === 'members-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('members-desc')}
                            className="flex items-center justify-between"
                         >
-                           No. of Members (desc)
+                           {t('noOfMembersDesc')}
                            {sort === 'members-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>
                      <CommandSeparator />
-                     <CommandGroup heading="Projects">
+                     <CommandGroup heading={tCommon('projects')}>
                         <CommandItem
                            onSelect={() => setSort('projects-asc')}
                            className="flex items-center justify-between"
                         >
-                           No. of Projects (asc)
+                           {t('noOfProjectsAsc')}
                            {sort === 'projects-asc' && <CheckIcon size={16} />}
                         </CommandItem>
                         <CommandItem
                            onSelect={() => setSort('projects-desc')}
                            className="flex items-center justify-between"
                         >
-                           No. of Projects (desc)
+                           {t('noOfProjectsDesc')}
                            {sort === 'projects-desc' && <CheckIcon size={16} />}
                         </CommandItem>
                      </CommandGroup>

@@ -38,6 +38,8 @@ import { LinearEditor } from '@/components/common/editor/linear-editor';
 import { contentBlocksToMarkdown } from '@/lib/content-blocks-to-markdown';
 import QueryErrorState from '@/components/common/query-error-state';
 import { FileAttachments } from '@/components/common/attachments/file-attachments';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 function IssueDetailsSkeleton() {
    return (
@@ -117,6 +119,11 @@ function IssueDetailsSkeleton() {
  * activity feed, and a properties sidebar.
  */
 export default function IssueDetails() {
+   const { priorityLabel } = useCatalogLabels();
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId, issueId } = useParams<{ orgId: string; issueId: string }>();
    const {
       data: issue,
@@ -207,12 +214,12 @@ export default function IssueDetails() {
             {
                onError: () => {
                   setDescriptionOverride(null);
-                  toast.error('Failed to update description');
+                  toast.error(t('failedToUpdateDescription'));
                },
             }
          );
       },
-      [issue, updateIssueMutation]
+      [issue, t, updateIssueMutation]
    );
 
    const isLoading = isIssueLoading || (Boolean(issue) && isDetailLoading);
@@ -222,27 +229,37 @@ export default function IssueDetails() {
    }
 
    if (isIssueError) {
-      return <QueryErrorState subject="issue" error={issueError} onRetry={refetchIssue} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.issue')}
+            error={issueError}
+            onRetry={refetchIssue}
+         />
+      );
    }
 
    if (isDetailError) {
       return (
-         <QueryErrorState subject="issue activity" error={detailError} onRetry={refetchDetail} />
+         <QueryErrorState
+            subject={tCatalog('subject.issueActivity')}
+            error={detailError}
+            onRetry={refetchDetail}
+         />
       );
    }
 
    if (!issue || !detail) {
       return (
          <div className="flex flex-col items-center justify-center h-full gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Issue {issueId} not found</p>
-            <p className="text-xs text-muted-foreground">
-               This issue may have been deleted or does not exist.
+            <p className="text-base font-medium text-foreground">
+               {t('issueIssueIdNotFound', { issueId })}
             </p>
+            <p className="text-xs text-muted-foreground">{t('thisIssueMayHaveBeen')}</p>
             <Link
                href={ROUTES.WORKSPACE.MY_ISSUES(orgId)}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to issues
+               {t('backToIssues')}
             </Link>
          </div>
       );
@@ -320,7 +337,7 @@ export default function IssueDetails() {
             onSuccess: () => setTitleOverride(null),
             onError: () => {
                setTitleOverride(null);
-               toast.error('Failed to update title');
+               toast.error(t('failedToUpdateTitle'));
             },
          }
       );
@@ -364,7 +381,7 @@ export default function IssueDetails() {
                      value={initialDescriptionMarkdown}
                      onSave={handleSaveDescription}
                      mode="click-to-edit"
-                     placeholder="Add description..."
+                     placeholder={t('addDescription')}
                      className="px-2 py-1 -mx-2 rounded hover:bg-accent/20 transition-colors"
                   />
                </div>
@@ -376,7 +393,7 @@ export default function IssueDetails() {
                      <>
                         <div className="flex items-center justify-between mb-2">
                            <h2 className="text-sm font-medium">
-                              Sub-issues{' '}
+                              {t('subIssues')}{' '}
                               <span className="text-muted-foreground text-xs font-normal">
                                  {completedSubIssuesCount}/{subIssues.length}
                               </span>
@@ -385,7 +402,7 @@ export default function IssueDetails() {
                               type="button"
                               onClick={() => setIsAddingSubIssue(true)}
                               className="p-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
-                              title="Add sub-issue"
+                              title={t('addSubIssue')}
                            >
                               <Plus className="size-3.5" />
                            </button>
@@ -420,7 +437,7 @@ export default function IssueDetails() {
                         className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors group"
                      >
                         <Plus className="size-4 group-hover:scale-110 transition-transform" />
-                        Add sub-issues
+                        {t('addSubIssues')}
                      </button>
                   ) : null}
 
@@ -434,7 +451,7 @@ export default function IssueDetails() {
                                  <button
                                     type="button"
                                     className="p-1 rounded hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                                    title="Select status"
+                                    title={t('selectStatus')}
                                  >
                                     {renderStatusIcon(
                                        subIssueStatusId,
@@ -469,7 +486,7 @@ export default function IssueDetails() {
                                     setIsAddingSubIssue(false);
                                  }
                               }}
-                              placeholder="Issue title"
+                              placeholder={t('issueTitle')}
                               className="flex-1 bg-transparent text-sm font-medium placeholder:text-muted-foreground/60 outline-none text-foreground"
                            />
                         </div>
@@ -484,7 +501,7 @@ export default function IssueDetails() {
                                     setIsAddingSubIssue(false);
                                  }
                               }}
-                              placeholder="Add description..."
+                              placeholder={t('addDescription')}
                               rows={2}
                               className="w-full bg-transparent text-xs placeholder:text-muted-foreground/50 outline-none resize-none text-foreground/90"
                            />
@@ -495,7 +512,7 @@ export default function IssueDetails() {
                            <div className="flex items-center gap-1.5 flex-wrap">
                               {/* Team / Project Badge */}
                               <span className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium bg-muted/60 text-muted-foreground border border-border/50">
-                                 📈 {issue.teamId || 'Unknown team'}
+                                 📈 {issue.teamId || t('unknownTeam')}
                               </span>
 
                               {/* Priority Dropdown Pill */}
@@ -506,7 +523,7 @@ export default function IssueDetails() {
                                        className="inline-flex items-center gap-1 px-2 py-1 rounded text-xs text-muted-foreground hover:text-foreground bg-muted/30 hover:bg-muted/60 border border-border/50 transition-colors"
                                     >
                                        {renderPriorityIcon(subIssuePriorityId, 'size-3.5')}
-                                       <span>{selectedPriority.name}</span>
+                                       <span>{priorityLabel(selectedPriority)}</span>
                                     </button>
                                  </DropdownMenuTrigger>
                                  <DropdownMenuContent align="start" className="w-40">
@@ -516,7 +533,7 @@ export default function IssueDetails() {
                                           onClick={() => setSubIssuePriorityId(p.id)}
                                        >
                                           {renderPriorityIcon(p.id, 'size-3.5 mr-2')}
-                                          <span className="text-xs">{p.name}</span>
+                                          <span className="text-xs">{priorityLabel(p)}</span>
                                        </DropdownMenuItem>
                                     ))}
                                  </DropdownMenuContent>
@@ -544,7 +561,7 @@ export default function IssueDetails() {
                                        ) : (
                                           <>
                                              <UserPlus className="size-3 text-muted-foreground" />
-                                             <span>Assignee</span>
+                                             <span>{tCommon('assignee')}</span>
                                           </>
                                        )}
                                     </button>
@@ -557,7 +574,7 @@ export default function IssueDetails() {
                                        onClick={() => setSubIssueAssigneeId(undefined)}
                                     >
                                        <span className="text-xs text-muted-foreground">
-                                          Unassigned
+                                          {tCommon('unassigned')}
                                        </span>
                                     </DropdownMenuItem>
                                     {members.map((m) => (
@@ -587,8 +604,8 @@ export default function IssueDetails() {
                                        <Tag className="size-3 text-muted-foreground" />
                                        <span>
                                           {subIssueLabelIds.length > 0
-                                             ? `${subIssueLabelIds.length} Labels`
-                                             : 'Labels'}
+                                             ? t('countLabels', { count: subIssueLabelIds.length })
+                                             : tCommon('labels')}
                                        </span>
                                     </button>
                                  </DropdownMenuTrigger>
@@ -621,7 +638,7 @@ export default function IssueDetails() {
                               <button
                                  type="button"
                                  className="inline-flex items-center px-1.5 py-1 rounded text-xs text-muted-foreground hover:text-foreground bg-muted/30 hover:bg-muted/60 border border-border/50 transition-colors"
-                                 title="More options"
+                                 title={t('moreOptions')}
                               >
                                  <MoreHorizontal className="size-3.5" />
                               </button>
@@ -640,7 +657,7 @@ export default function IssueDetails() {
                                     setSubIssueDescription('');
                                  }}
                               >
-                                 Cancel
+                                 {tCommon('cancel')}
                               </Button>
                               <Button
                                  type="button"
@@ -649,7 +666,7 @@ export default function IssueDetails() {
                                  disabled={!subIssueTitle.trim() || createIssueMutation.isPending}
                                  onClick={handleCreateSubIssue}
                               >
-                                 {createIssueMutation.isPending ? 'Creating...' : 'Create'}
+                                 {createIssueMutation.isPending ? tCommon('creating') : t('create')}
                               </Button>
                            </div>
                         </div>

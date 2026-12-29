@@ -1,13 +1,9 @@
 'use client';
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import {
-   type CostChartRow,
-   type CostSeries,
-   formatCompactVnd,
-   formatMonth,
-   formatVnd,
-} from '@/lib/cost-report';
+import { type CostChartRow, type CostSeries } from '@/lib/cost-report';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 const SEGMENT_GAP = 2;
 const RADIUS = 4;
@@ -52,6 +48,7 @@ function ChartTooltip({
    payload?: { payload: CostChartRow }[];
    series: CostSeries[];
 }) {
+   const { formatMonth, formatVnd } = useCostFormatters();
    const row = payload?.[0]?.payload;
    if (!active || !row) return null;
    return (
@@ -78,9 +75,12 @@ function ChartTooltip({
 
 /** Stacked columns per month. The table below the chart carries the same numbers. */
 export function CostChart({ rows, series }: { rows: CostChartRow[]; series: CostSeries[] }) {
+   const { formatMonth, formatCompactVnd } = useCostFormatters();
+   const t = useTranslations('workspace');
+
    return (
       <figure className="rounded-lg border p-4">
-         <figcaption className="text-sm font-medium">Monthly costs (VND)</figcaption>
+         <figcaption className="text-sm font-medium">{t('monthlyCostsVnd')}</figcaption>
          <div className="mt-4 text-foreground">
             <ResponsiveContainer width="100%" height={280}>
                <BarChart

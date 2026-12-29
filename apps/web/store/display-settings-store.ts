@@ -32,20 +32,20 @@ export type DisplayPropertyKey =
    | 'created'
    | 'updated';
 
-export const DISPLAY_PROPERTIES: { key: DisplayPropertyKey; label: string }[] = [
-   { key: 'id', label: 'ID' },
-   { key: 'status', label: 'Status' },
-   { key: 'assignee', label: 'Assignee' },
-   { key: 'priority', label: 'Priority' },
-   { key: 'project', label: 'Project' },
-   { key: 'cycle', label: 'Cycle' },
-   { key: 'dueDate', label: 'Due date' },
-   { key: 'milestone', label: 'Milestone' },
-   { key: 'labels', label: 'Labels' },
-   { key: 'links', label: 'Links' },
-   { key: 'timeInStatus', label: 'Time in status' },
-   { key: 'created', label: 'Created' },
-   { key: 'updated', label: 'Updated' },
+export const DISPLAY_PROPERTIES: DisplayPropertyKey[] = [
+   'id',
+   'status',
+   'assignee',
+   'priority',
+   'project',
+   'cycle',
+   'dueDate',
+   'milestone',
+   'labels',
+   'links',
+   'timeInStatus',
+   'created',
+   'updated',
 ];
 
 const DEFAULT_DISPLAY_PROPERTIES: Record<DisplayPropertyKey, boolean> = {

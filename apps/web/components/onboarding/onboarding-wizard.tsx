@@ -14,8 +14,12 @@ import { useAuthStore } from '@/store/auth-store';
 import { toast } from 'sonner';
 import { ROUTES } from '@/constants/routes';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
+import { useTranslations } from 'use-intl';
 
 export function OnboardingWizard() {
+   const t = useTranslations('auth');
+   const tCommon = useTranslations('common');
+
    const router = useRouter();
    const queryClient = useQueryClient();
    const { user, setUser } = useAuthStore();
@@ -25,7 +29,7 @@ export function OnboardingWizard() {
    const [completed, setCompleted] = React.useState<OnboardingResponse | null>(null);
 
    // Step 1: Workspace State
-   const defaultWsName = user?.name ? `${user.name}'s Workspace` : 'My Workspace';
+   const defaultWsName = user?.name ? t('workspaceOfName', { name: user.name }) : t('myWorkspace');
    const [workspaceName, setWorkspaceName] = React.useState(defaultWsName);
    const [workspaceSlug, setWorkspaceSlug] = React.useState(
       user?.name
@@ -35,10 +39,10 @@ export function OnboardingWizard() {
               .replace(/[^a-z0-9-]/g, '')
          : 'my-workspace'
    );
-   const [workspaceIcon, setWorkspaceIcon] = React.useState(GRADIENT_PRESETS[0].value);
+   const [workspaceIcon, setWorkspaceIcon] = React.useState<string>(GRADIENT_PRESETS[0].value);
 
    // Step 2: Team State
-   const [teamName, setTeamName] = React.useState('Engineering');
+   const [teamName, setTeamName] = React.useState(t('teamEngineering'));
    const [teamKey, setTeamKey] = React.useState('ENG');
    const [teamIcon, setTeamIcon] = React.useState('⚡');
    const [teamColor, setTeamColor] = React.useState('#5e6ad2');
@@ -48,7 +52,7 @@ export function OnboardingWizard() {
 
    const handleFinish = async () => {
       if (!workspaceName.trim() || !teamName.trim() || !teamKey.trim()) {
-         toast.error('Workspace name, team name, and team key are required');
+         toast.error(t('workspaceNameTeamNameAnd'));
          return;
       }
       setIsSubmitting(true);
@@ -86,12 +90,12 @@ export function OnboardingWizard() {
             queryClient.invalidateQueries({ queryKey: teamKeys.all, refetchType: 'all' }),
          ]);
 
-         toast.success(`Welcome to ${res.workspace.name}! Your workspace is ready.`);
+         toast.success(t('welcomeToNameYourWorkspace', { name: res.workspace.name }));
 
          saveActiveWorkspace(res.workspace.slug);
          setCompleted(res);
       } catch (err: unknown) {
-         const message = err instanceof Error ? err.message : 'Failed to complete onboarding';
+         const message = err instanceof Error ? err.message : t('failedToCompleteOnboarding');
          toast.error(message);
          setIsSubmitting(false);
       }
@@ -113,9 +117,11 @@ export function OnboardingWizard() {
                   <path d="M12 7v5l3 3" />
                </svg>
             </div>
-            <span className="font-semibold text-lg tracking-tight text-foreground">Circle</span>
+            <span className="font-semibold text-lg tracking-tight text-foreground">
+               {tCommon('circle')}
+            </span>
             <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground border">
-               Setup
+               {t('setup')}
             </span>
          </div>
 

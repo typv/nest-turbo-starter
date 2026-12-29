@@ -29,9 +29,11 @@ import {
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { PLACEHOLDER_SECTIONS } from '@/components/common/settings/placeholder-sections';
+import type { MessageKey } from '@/i18n/types';
+import { useTranslations } from 'use-intl';
 
 interface SettingsNavItem {
-   name: string;
+   nameKey: MessageKey<'layout'>;
    /** Path under /{orgId}. */
    url: string;
    icon: LucideIcon;
@@ -41,56 +43,57 @@ interface SettingsNavItem {
 const HIDDEN_SETTINGS_SECTIONS = new Set(Object.keys(PLACEHOLDER_SECTIONS));
 
 interface SettingsNavGroup {
-   label: string;
+   labelKey: MessageKey<'layout'>;
    items: SettingsNavItem[];
 }
 
 /** Linear-style settings navigation. */
 export const settingsNav: SettingsNavGroup[] = [
    {
-      label: 'Personal',
+      labelKey: 'personal',
       items: [
-         { name: 'Preferences', url: '/settings/preferences', icon: Settings },
-         { name: 'Profile', url: '/settings/profile', icon: UserRound },
-         { name: 'Notifications', url: '/settings/notifications', icon: Bell },
+         { nameKey: 'preferences', url: '/settings/preferences', icon: Settings },
+         { nameKey: 'profile', url: '/settings/profile', icon: UserRound },
+         { nameKey: 'notifications', url: '/settings/notifications', icon: Bell },
          // { name: 'Code & reviews', url: '/settings/code-and-reviews', icon: Code },
-         { name: 'Security & access', url: '/settings/security', icon: KeyRound },
-         { name: 'Connected accounts', url: '/settings/connected-accounts', icon: Users },
+         { nameKey: 'securityAccess', url: '/settings/security', icon: KeyRound },
+         { nameKey: 'connectedAccounts', url: '/settings/connected-accounts', icon: Users },
       ],
    },
    {
-      label: 'Issues',
+      labelKey: 'issues',
       items: [
-         { name: 'Labels', url: '/settings/issue-labels', icon: Tag },
-         { name: 'Templates', url: '/settings/issue-templates', icon: FileText },
-         { name: 'SLAs', url: '/settings/slas', icon: Flame },
+         { nameKey: 'labels', url: '/settings/issue-labels', icon: Tag },
+         { nameKey: 'templates', url: '/settings/issue-templates', icon: FileText },
+         { nameKey: 'slas', url: '/settings/slas', icon: Flame },
       ],
    },
    {
-      label: 'Projects',
+      labelKey: 'projects',
       items: [
-         { name: 'Labels', url: '/settings/project-labels', icon: Tag },
-         { name: 'Templates', url: '/settings/project-templates', icon: FileText },
-         { name: 'Statuses', url: '/settings/project-statuses', icon: Target },
-         { name: 'Updates', url: '/settings/project-updates', icon: Zap },
+         { nameKey: 'labels', url: '/settings/project-labels', icon: Tag },
+         { nameKey: 'templates', url: '/settings/project-templates', icon: FileText },
+         { nameKey: 'statuses', url: '/settings/project-statuses', icon: Target },
+         { nameKey: 'updates', url: '/settings/project-updates', icon: Zap },
       ],
    },
    {
-      label: 'Features',
+      labelKey: 'features',
       items: [
-         { name: 'Initiatives', url: '/settings/initiatives', icon: Compass },
-         { name: 'Documents', url: '/settings/documents', icon: FileText },
-         { name: 'Customer requests', url: '/settings/customer-requests', icon: HeartHandshake },
-         { name: 'Releases', url: '/settings/releases', icon: Rocket },
-         { name: 'Pulse', url: '/settings/pulse', icon: Zap },
-         { name: 'Asks', url: '/settings/asks', icon: MessageCircleQuestion },
-         { name: 'Emojis', url: '/settings/emojis', icon: Smile },
-         { name: 'Integrations', url: '/settings/integrations', icon: Blocks },
+         { nameKey: 'initiatives', url: '/settings/initiatives', icon: Compass },
+         { nameKey: 'documents', url: '/settings/documents', icon: FileText },
+         { nameKey: 'customerRequests', url: '/settings/customer-requests', icon: HeartHandshake },
+         { nameKey: 'releases', url: '/settings/releases', icon: Rocket },
+         { nameKey: 'pulse', url: '/settings/pulse', icon: Zap },
+         { nameKey: 'asks', url: '/settings/asks', icon: MessageCircleQuestion },
+         { nameKey: 'emojis', url: '/settings/emojis', icon: Smile },
+         { nameKey: 'integrations', url: '/settings/integrations', icon: Blocks },
       ],
    },
 ];
 
 export function NavSettings() {
+   const t = useTranslations('layout');
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
 
@@ -102,18 +105,21 @@ export function NavSettings() {
             );
             if (visibleItems.length === 0) return null;
             return (
-               <SidebarGroup key={group.label} className="group-data-[collapsible=icon]:hidden">
-                  <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+               <SidebarGroup
+                  key={t(group.labelKey)}
+                  className="group-data-[collapsible=icon]:hidden"
+               >
+                  <SidebarGroupLabel>{t(group.labelKey)}</SidebarGroupLabel>
                   <SidebarMenu>
                      {visibleItems.map((item) => {
                         const href = `/${orgId}${item.url}`;
                         const isActive = pathname === href;
                         return (
-                           <SidebarMenuItem key={`${group.label}-${item.name}`}>
+                           <SidebarMenuItem key={`${t(group.labelKey)}-${t(item.nameKey)}`}>
                               <SidebarMenuButton asChild isActive={isActive}>
                                  <Link href={href}>
                                     <item.icon className="size-4" />
-                                    <span>{item.name}</span>
+                                    <span>{t(item.nameKey)}</span>
                                  </Link>
                               </SidebarMenuButton>
                            </SidebarMenuItem>

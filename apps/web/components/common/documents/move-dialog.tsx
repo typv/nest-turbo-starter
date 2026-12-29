@@ -16,6 +16,7 @@ import { folderOptions } from '@/lib/documents-tree';
 import type { Drive } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import type { DriveEntry } from '@/services/documents.service';
+import { useTranslations } from 'use-intl';
 
 interface MoveDialogProps {
    drive: Drive;
@@ -24,6 +25,10 @@ interface MoveDialogProps {
 }
 
 export function MoveDialog({ drive, target, onClose }: MoveDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const current =
       target.type === 'folder' ? target.entry.parentId : (target.entry.folderId ?? null);
    const [destination, setDestination] = React.useState<string | null>(current);
@@ -43,12 +48,14 @@ export function MoveDialog({ drive, target, onClose }: MoveDialogProps) {
       <Dialog open onOpenChange={(open) => !open && onClose()}>
          <DialogContent className="sm:max-w-[440px]">
             <DialogHeader>
-               <DialogTitle className="text-base truncate">Move “{target.entry.name}”</DialogTitle>
+               <DialogTitle className="text-base truncate">
+                  {t('moveName', { name: target.entry.name })}
+               </DialogTitle>
             </DialogHeader>
             <div className="max-h-[50vh] overflow-y-auto space-y-0.5">
                {isError ? (
                   <QueryErrorState
-                     subject="folders"
+                     subject={tCatalog('subject.folders')}
                      error={error}
                      onRetry={() => refetch()}
                      compact
@@ -64,7 +71,7 @@ export function MoveDialog({ drive, target, onClose }: MoveDialogProps) {
                         className={optionClass(destination === null)}
                         onClick={() => setDestination(null)}
                      >
-                        Documents (root)
+                        {t('documentsRoot')}
                      </Button>
                      {options.map(({ folder, depth, disabled }) => (
                         <Button
@@ -86,14 +93,14 @@ export function MoveDialog({ drive, target, onClose }: MoveDialogProps) {
             </div>
             <DialogFooter>
                <Button variant="ghost" size="sm" onClick={onClose}>
-                  Cancel
+                  {tCommon('cancel')}
                </Button>
                <Button
                   size="sm"
                   disabled={destination === current || update.isPending}
                   onClick={handleMove}
                >
-                  Move here
+                  {t('moveHere')}
                </Button>
             </DialogFooter>
          </DialogContent>

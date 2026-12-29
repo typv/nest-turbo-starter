@@ -12,7 +12,6 @@ import { useIssues } from '@/hooks/queries/use-issues-query';
 import { renderProjectStatusIcon } from '@/lib/project-status';
 import { renderPriorityIcon } from '@/lib/priority-utils';
 import { renderProjectIcon } from '@/lib/project-utils';
-import { format, parseISO } from 'date-fns';
 import {
    ArrowRight,
    Calendar,
@@ -28,13 +27,14 @@ import { useParams } from 'next/navigation';
 import { useEffect, useMemo } from 'react';
 import { ProjectProgressChart } from './details/project-progress-chart';
 import { ProjectMembersPicker } from './project-members-picker';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface ProjectPeekPanelProps {
    projectId: string;
    onClose: () => void;
 }
-
-const formatDay = (iso?: string) => (iso ? format(parseISO(iso), 'MMM do') : '—');
 
 function PropertyRow({ label, children }: { label: string; children: React.ReactNode }) {
    return (
@@ -59,6 +59,11 @@ function Card({ children, className }: { children: React.ReactNode; className?: 
  * progress cards stacked over the right side of the timeline.
  */
 export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) {
+   const { formatDay } = useFormatters();
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: allIssues = [] } = useIssues();
    const { data: project } = useProject(projectId);
@@ -95,7 +100,7 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
             <Link
                href={`/${orgId}/project/${project.id}/overview`}
                className="flex-1 min-w-0 flex items-center gap-1.5 group"
-               aria-label="Open project"
+               aria-label={t('openProject')}
             >
                <span className="font-medium truncate group-hover:text-foreground/80 transition-colors">
                   {project.name}
@@ -105,7 +110,7 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
             <button
                onClick={onClose}
                className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-               aria-label="Close panel"
+               aria-label={t('closePanel')}
             >
                <X className="size-4" />
             </button>
@@ -114,18 +119,18 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
          {/* Properties */}
          <Card>
             <div className="flex items-center justify-between mb-1.5">
-               <h3 className="text-sm font-medium">Properties</h3>
+               <h3 className="text-sm font-medium">{tCommon('properties')}</h3>
             </div>
             <div className="flex flex-col">
-               <PropertyRow label="Status">
+               <PropertyRow label={tCommon('status')}>
                   {renderProjectStatusIcon(project.status)}
                   <span>{project.status?.name}</span>
                </PropertyRow>
-               <PropertyRow label="Priority">
+               <PropertyRow label={tCommon('priority')}>
                   {renderPriorityIcon(project.priority?.id, 'size-3.5 text-muted-foreground')}
-                  <span>{project.priority?.name}</span>
+                  <span>{project.priority && priorityLabel(project.priority)}</span>
                </PropertyRow>
-               <PropertyRow label="Lead">
+               <PropertyRow label={tCommon('lead')}>
                   {project.lead ? (
                      <>
                         <Avatar className="size-5">
@@ -135,16 +140,16 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
                         <span className="truncate max-w-40">{project.lead.name}</span>
                      </>
                   ) : (
-                     <span className="text-muted-foreground">No lead</span>
+                     <span className="text-muted-foreground">{tCommon('noLead')}</span>
                   )}
                </PropertyRow>
-               <PropertyRow label="Members">
+               <PropertyRow label={tCommon('members')}>
                   <ProjectMembersPicker
                      projectId={project.id}
                      canManage={project.canManageMembers}
                   />
                </PropertyRow>
-               <PropertyRow label="Dates">
+               <PropertyRow label={tCommon('dates')}>
                   <span className="inline-flex items-center gap-1">
                      <Calendar className="size-3.5 text-muted-foreground" />
                      {formatDay(project.startDate)}
@@ -155,40 +160,40 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
                      {project.targetDate ? (
                         <span className="text-foreground">{formatDay(project.targetDate)}</span>
                      ) : (
-                        'Target'
+                        t('target')
                      )}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Teams">
+               <PropertyRow label={tCommon('teams')}>
                   <span className="inline-flex items-center gap-1.5">
                      {team?.icon} {team?.name ?? project.teamId}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Slack">
+               <PropertyRow label={t('slack')}>
                   <span
                      className="flex items-center gap-1.5 text-muted-foreground"
-                     title="Slack integration is not configured"
+                     title={t('slackIntegrationIsNotConfigured')}
                   >
                      <Slack className="size-3.5" />
-                     Unavailable
+                     {tCommon('unavailable')}
                   </span>
                </PropertyRow>
-               <PropertyRow label="Initiatives">
+               <PropertyRow label={tCommon('initiatives')}>
                   {project.initiative ? (
                      <span className="truncate max-w-44">{project.initiative}</span>
                   ) : (
                      <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                         <Compass className="size-3.5" />
-                        No initiative
+                        {tCommon('noInitiative')}
                      </span>
                   )}
                </PropertyRow>
-               <PropertyRow label="Labels">
+               <PropertyRow label={tCommon('labels')}>
                   <div className="flex items-center gap-1.5">
                      {project.labels.length === 0 && (
                         <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                            <Tag className="size-3.5" />
-                           Add label
+                           {t('addLabel')}
                         </span>
                      )}
                      {project.labels.map((label) => (
@@ -211,14 +216,11 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
          {/* Milestones */}
          <Card>
             <div className="flex items-center justify-between mb-2">
-               <h3 className="text-sm font-medium">Milestones</h3>
+               <h3 className="text-sm font-medium">{tCommon('milestones')}</h3>
                <AddMilestonePopover projectId={projectId} />
             </div>
             {detail.milestones.length === 0 ? (
-               <p className="text-xs text-muted-foreground">
-                  Add milestones to organize work within your project and break it into more
-                  granular stages.
-               </p>
+               <p className="text-xs text-muted-foreground">{t('addMilestonesToOrganizeWork')}</p>
             ) : (
                <div className="flex flex-col gap-1.5">
                   {detail.milestones.map((milestone) => (
@@ -247,26 +249,26 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
 
          {/* Progress */}
          <Card>
-            <h3 className="text-sm font-medium mb-3">Progress</h3>
+            <h3 className="text-sm font-medium mb-3">{tCommon('progress')}</h3>
             <div className="grid grid-cols-3 gap-2 mb-2">
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#8f9299]" />
-                     Scope
+                     {tCommon('scope')}
                   </div>
                   <span className="text-sm font-medium">{issues.length}</span>
                </div>
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#facc15]" />
-                     Started
+                     {tCommon('started')}
                   </div>
                   <span className="text-sm font-medium">{started}</span>
                </div>
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#6771c5]" />
-                     Completed
+                     {tCommon('completed')}
                   </div>
                   <span className="text-sm font-medium">{completed}</span>
                </div>

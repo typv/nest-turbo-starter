@@ -16,6 +16,8 @@ import {
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { DriveEntry } from '@/services/documents.service';
+import { useTranslations } from 'use-intl';
+import type { Translator } from '@/i18n/types';
 
 export interface EntryActions {
    rename: (target: DriveEntry) => void;
@@ -24,21 +26,21 @@ export interface EntryActions {
    trash: (target: DriveEntry) => void;
 }
 
-function menuItems(target: DriveEntry, actions: EntryActions) {
+function menuItems(target: DriveEntry, actions: EntryActions, t: Translator<'workspace'>) {
    const pinned = target.type === 'document' && target.entry.pinned;
    return [
-      { label: 'Rename', icon: Pencil, run: () => actions.rename(target) },
-      { label: 'Move to…', icon: FolderInput, run: () => actions.move(target) },
+      { label: t('renameItem'), icon: Pencil, run: () => actions.rename(target) },
+      { label: t('moveTo'), icon: FolderInput, run: () => actions.move(target) },
       ...(target.type === 'document'
          ? [
               {
-                 label: pinned ? 'Unpin' : 'Pin',
+                 label: pinned ? t('unpin') : t('pin'),
                  icon: pinned ? PinOff : Pin,
                  run: () => actions.togglePin(target),
               },
            ]
          : []),
-      { label: 'Move to trash', icon: Trash2, run: () => actions.trash(target) },
+      { label: t('moveToTrash'), icon: Trash2, run: () => actions.trash(target) },
    ];
 }
 
@@ -52,12 +54,14 @@ export function EntryContextMenu({
    actions: EntryActions;
    children: React.ReactNode;
 }) {
+   const t = useTranslations('workspace');
+
    // Non-modal: a modal menu that opens a dialog leaves the page unclickable.
    return (
       <ContextMenu modal={false}>
          <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
          <ContextMenuContent>
-            {menuItems(target, actions).map(({ label, icon: Icon, run }) => (
+            {menuItems(target, actions, t).map(({ label, icon: Icon, run }) => (
                <ContextMenuItem key={label} onSelect={run}>
                   <Icon className="size-4" />
                   {label}
@@ -75,16 +79,18 @@ export function EntryMenuButton({
    target: DriveEntry;
    actions: EntryActions;
 }) {
+   const t = useTranslations('workspace');
+
    return (
       <DropdownMenu modal={false}>
          <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="size-7">
                <MoreHorizontal className="size-4" />
-               <span className="sr-only">Actions for {target.entry.name}</span>
+               <span className="sr-only">{t('actionsForName', { name: target.entry.name })}</span>
             </Button>
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
-            {menuItems(target, actions).map(({ label, icon: Icon, run }) => (
+            {menuItems(target, actions, t).map(({ label, icon: Icon, run }) => (
                <DropdownMenuItem key={label} onSelect={run}>
                   <Icon className="size-4" />
                   {label}

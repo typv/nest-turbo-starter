@@ -41,8 +41,13 @@ import {
    AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
 
 export default function Inbox() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const {
       notifications,
       selectedNotification,
@@ -99,9 +104,9 @@ export default function Inbox() {
          if (pendingDelete === 'all') await deleteAllNotifications();
          if (pendingDelete === 'read') await deleteReadNotifications();
          if (pendingDelete === 'completed') await deleteCompletedIssueNotifications();
-         toast.success('Inbox updated');
+         toast.success(t('inboxUpdated'));
       } catch (err) {
-         toast.error(err instanceof Error ? err.message : 'Could not update inbox');
+         toast.error(err instanceof Error ? err.message : t('couldNotUpdateInbox'));
       } finally {
          setPendingDelete(null);
       }
@@ -112,7 +117,7 @@ export default function Inbox() {
          <div className="flex items-center justify-between px-4 h-10 border-b border-border">
             <div className="flex items-center gap-2">
                <SidebarTrigger className="inline-flex lg:hidden" />
-               <h2 className="text-lg font-semibold">Inbox</h2>
+               <h2 className="text-lg font-semibold">{t('inbox')}</h2>
                <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                      <Button variant="ghost" size="xs">
@@ -122,15 +127,15 @@ export default function Inbox() {
                   <DropdownMenuContent align="start">
                      <DropdownMenuItem onClick={() => setPendingDelete('all')}>
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Delete all notifications
+                        {t('deleteAllNotifications')}
                      </DropdownMenuItem>
                      <DropdownMenuItem onClick={() => setPendingDelete('read')}>
                         <CheckCheck className="w-4 h-4 mr-2" />
-                        Delete all read notifications
+                        {t('deleteAllReadNotifications')}
                      </DropdownMenuItem>
                      <DropdownMenuItem onClick={() => setPendingDelete('completed')}>
                         <Archive className="w-4 h-4 mr-2" />
-                        Delete notifications for completed issues
+                        {t('deleteNotificationsForCompletedIssues')}
                      </DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>
@@ -154,19 +159,19 @@ export default function Inbox() {
                   <DropdownMenuContent align="end" className="w-64">
                      <DropdownMenuLabel className="flex items-center gap-2">
                         <ArrowUpDown className="w-4 h-4" />
-                        Ordering
+                        {tCommon('ordering')}
                      </DropdownMenuLabel>
                      <DropdownMenuCheckboxItem
                         checked={ordering === 'newest'}
                         onCheckedChange={() => setOrdering('newest')}
                      >
-                        Newest
+                        {t('newest')}
                      </DropdownMenuCheckboxItem>
                      <DropdownMenuCheckboxItem
                         checked={ordering === 'oldest'}
                         onCheckedChange={() => setOrdering('oldest')}
                      >
-                        Oldest
+                        {t('oldest')}
                      </DropdownMenuCheckboxItem>
 
                      <DropdownMenuSeparator />
@@ -174,7 +179,7 @@ export default function Inbox() {
                      <div className="p-2 space-y-3">
                         <div className="flex items-center justify-between">
                            <Label htmlFor="show-read" className="text-sm">
-                              Show read
+                              {t('showRead')}
                            </Label>
                            <Switch
                               id="show-read"
@@ -184,7 +189,7 @@ export default function Inbox() {
                         </div>
                         <div className="flex items-center justify-between">
                            <Label htmlFor="show-snoozed" className="text-sm">
-                              Show snoozed
+                              {t('showSnoozed')}
                            </Label>
                            <Switch
                               id="show-snoozed"
@@ -197,7 +202,7 @@ export default function Inbox() {
                         </div>
                         <div className="flex items-center justify-between">
                            <Label htmlFor="show-unread-first" className="text-sm">
-                              Show unread first
+                              {t('showUnreadFirst')}
                            </Label>
                            <Switch
                               id="show-unread-first"
@@ -209,17 +214,17 @@ export default function Inbox() {
 
                      <DropdownMenuSeparator />
 
-                     <DropdownMenuLabel>Display properties</DropdownMenuLabel>
+                     <DropdownMenuLabel>{tCommon('displayProperties')}</DropdownMenuLabel>
                      <div className="p-2 space-y-3">
                         <div className="flex items-center justify-between">
                            <Label htmlFor="show-id" className="text-sm">
-                              ID
+                              {t('id')}
                            </Label>
                            <Switch id="show-id" checked={showId} onCheckedChange={setShowId} />
                         </div>
                         <div className="flex items-center justify-between">
                            <Label htmlFor="show-status-icon" className="text-sm">
-                              Status and icon
+                              {t('statusAndIcon')}
                            </Label>
                            <Switch
                               id="show-status-icon"
@@ -235,7 +240,7 @@ export default function Inbox() {
          <div className="w-full flex flex-col items-center justify-start overflow-y-scroll h-[calc(100%-40px)] pb-0.25">
             {error ? (
                <QueryErrorState
-                  subject="notifications"
+                  subject={tCatalog('subject.notifications')}
                   error={new Error(error)}
                   onRetry={() => initNotifications()}
                />
@@ -256,7 +261,7 @@ export default function Inbox() {
                </div>
             ) : filteredNotifications.length === 0 ? (
                <div className="w-full flex flex-col items-center justify-center p-8 text-center text-muted-foreground text-sm">
-                  <p>You&apos;re all caught up!</p>
+                  <p>{t('youreAllCaughtUp')}</p>
                </div>
             ) : (
                filteredNotifications.map((notification) => (
@@ -270,7 +275,7 @@ export default function Inbox() {
                      onSnooze={(until) => {
                         void snoozeNotification(notification.id, until).catch((err) => {
                            toast.error(
-                              err instanceof Error ? err.message : 'Could not snooze notification'
+                              err instanceof Error ? err.message : t('couldNotSnoozeNotification')
                            );
                         });
                      }}
@@ -284,18 +289,20 @@ export default function Inbox() {
          >
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Update inbox?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('updateInbox')}</AlertDialogTitle>
                   <AlertDialogDescription>
                      {pendingDelete === 'all'
-                        ? 'All inbox notifications will be permanently removed.'
+                        ? t('allInboxNotificationsWillBe')
                         : pendingDelete === 'read'
-                          ? 'All read inbox notifications will be permanently removed.'
-                          : 'Notifications for completed issues will be permanently removed.'}
+                          ? t('allReadInboxNotificationsWill')
+                          : t('notificationsForCompletedIssuesWill')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={confirmDelete}>Continue</AlertDialogAction>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={confirmDelete}>
+                     {tCommon('continue')}
+                  </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
          </AlertDialog>
@@ -310,7 +317,7 @@ export default function Inbox() {
                className="flex items-center gap-1 px-4 h-10 border-b border-border text-sm text-muted-foreground hover:text-foreground shrink-0"
             >
                <ChevronLeft className="size-4" />
-               Inbox
+               {t('inbox')}
             </button>
             <div className="flex-1 min-h-0">
                <NotificationPreview notification={selectedNotification} onMarkAsRead={markAsRead} />

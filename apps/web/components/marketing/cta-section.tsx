@@ -1,11 +1,16 @@
+'use client';
+
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Reveal } from '@/components/marketing/reveal';
 import { ROUTES } from '@/constants/routes';
+import { useTranslations } from 'use-intl';
 
 export function CtaSection() {
+   const t = useTranslations('marketing');
+
    return (
       <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
          <Reveal>
@@ -16,14 +21,14 @@ export function CtaSection() {
                />
                <div className="relative">
                   <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-                     Start shipping with Circle
+                     {t('startShippingWithCircle')}
                   </h2>
                   <p className="mx-auto mt-4 max-w-md text-muted-foreground">
-                     Set up your workspace in minutes. No credit card required.
+                     {t('setUpYourWorkspaceIn')}
                   </p>
                   <Button size="lg" className="mt-8" asChild>
                      <Link href={ROUTES.AUTH.SIGNUP}>
-                        Get started free
+                        {t('getStartedFree')}
                         <ArrowRight className="size-4" />
                      </Link>
                   </Button>

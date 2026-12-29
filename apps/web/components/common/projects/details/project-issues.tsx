@@ -46,9 +46,13 @@ import { useSearchParams } from 'next/navigation';
 import QueryErrorState from '@/components/common/query-error-state';
 import { useIssueStatusesForTeams } from '@/hooks/queries/use-issue-statuses-query';
 import { serializeIssueFilters } from '@/lib/issue-filter-query';
+import { useTranslations } from 'use-intl';
 
 /** Project "Issues" tab: the project's issues grouped by status. */
 export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+
    const { orgId } = useParams<{ orgId: string }>();
    const searchParams = useSearchParams();
    const activeViewId = searchParams.get('view');
@@ -132,14 +136,18 @@ export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
 
    if (projectError) {
       return (
-         <QueryErrorState subject="project" error={projectQueryError} onRetry={refetchProject} />
+         <QueryErrorState
+            subject={tCatalog('subject.project')}
+            error={projectQueryError}
+            onRetry={refetchProject}
+         />
       );
    }
 
    if (detailError) {
       return (
          <QueryErrorState
-            subject="project details"
+            subject={tCatalog('subject.projectDetails')}
             error={detailQueryError}
             onRetry={refetchDetail}
          />
@@ -149,7 +157,7 @@ export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
    if (issuesError) {
       return (
          <QueryErrorState
-            subject="project issues"
+            subject={tCatalog('subject.projectIssues')}
             error={issuesQueryError}
             onRetry={refetchIssues}
          />
@@ -158,7 +166,11 @@ export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
 
    if (viewsError) {
       return (
-         <QueryErrorState subject="project views" error={viewsQueryError} onRetry={refetchViews} />
+         <QueryErrorState
+            subject={tCatalog('subject.projectViews')}
+            error={viewsQueryError}
+            onRetry={refetchViews}
+         />
       );
    }
 
@@ -169,15 +181,13 @@ export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
    if (!project) {
       return (
          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-sm text-muted-foreground animate-in fade-in-50 duration-200">
-            <p className="text-base font-medium text-foreground">Project not found</p>
-            <p className="text-xs text-muted-foreground">
-               This project does not exist or has been removed.
-            </p>
+            <p className="text-base font-medium text-foreground">{t('projectNotFound')}</p>
+            <p className="text-xs text-muted-foreground">{t('thisProjectDoesNotExist')}</p>
             <Link
                href={`/${orgId ?? ''}/projects`}
                className="mt-2 text-xs px-3 py-1.5 rounded-md border border-border/80 bg-accent hover:bg-accent/80 transition-colors font-medium text-foreground"
             >
-               Back to projects
+               {t('backToProjects')}
             </Link>
          </div>
       );
@@ -199,9 +209,9 @@ export default function ProjectIssues({ projectId }: ProjectIssuesProps) {
                   projectId={project.id}
                   projectMilestones={detail.milestones}
                   isViewTypeGrid={isViewTypeGrid}
-                  emptyStateTitle="Add issues to the project"
-                  emptyStateSubtitle="Start building your project by creating an issue."
-                  emptyStateDescription="You can also add teams, team members, and project dates in the project sidebar."
+                  emptyStateTitle={t('addIssuesToTheProject')}
+                  emptyStateSubtitle={t('startBuildingYourProjectBy')}
+                  emptyStateDescription={t('youCanAlsoAddTeams')}
                   contextOptions={{ project }}
                />
             </div>

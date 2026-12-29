@@ -23,6 +23,7 @@ import { Check, Hash, Loader2, Plus, Search, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useTranslations } from 'use-intl';
 
 interface CreateTeamDialogProps {
    trigger?: React.ReactNode;
@@ -47,6 +48,10 @@ export function CreateTeamDialog({
    open: controlledOpen,
    onOpenChange: setControlledOpen,
 }: CreateTeamDialogProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const [internalOpen, setInternalOpen] = React.useState(false);
    const isControlled = controlledOpen !== undefined;
    const open = isControlled ? controlledOpen : internalOpen;
@@ -105,13 +110,13 @@ export function CreateTeamDialog({
       if (optionError) return;
       const trimmedName = name.trim();
       if (!trimmedName) {
-         toast.error('Please enter a team name');
+         toast.error(t('pleaseEnterATeamName'));
          return;
       }
 
       const teamKey = key.trim();
       if (!teamKey) {
-         toast.error('Enter a team key before creating the team');
+         toast.error(t('enterATeamKeyBefore'));
          return;
       }
 
@@ -128,7 +133,7 @@ export function CreateTeamDialog({
             workspaceId: currentWorkspaceId,
          });
 
-         toast.success(`Team "${trimmedName}" created successfully`);
+         toast.success(t('teamTrimmedNameCreatedSuccessfully', { trimmedName }));
          setName('');
          setKey('');
          setSelectedIcon(ICON_PRESETS[0]);
@@ -138,7 +143,7 @@ export function CreateTeamDialog({
          setOpen(false);
       } catch (err: unknown) {
          console.error('Failed to create team:', err);
-         const errorMessage = err instanceof Error ? err.message : 'Could not create team';
+         const errorMessage = err instanceof Error ? err.message : t('couldNotCreateTeam');
          toast.error(errorMessage);
       } finally {
          setIsSubmitting(false);
@@ -153,7 +158,7 @@ export function CreateTeamDialog({
             <DialogTrigger asChild>
                <Button className="relative" size="xs" variant="secondary">
                   <Plus className="size-4 mr-1" />
-                  Add team
+                  {t('addTeam')}
                </Button>
             </DialogTrigger>
          )}
@@ -169,11 +174,10 @@ export function CreateTeamDialog({
                      </div>
                      <div>
                         <DialogTitle className="text-base font-semibold">
-                           Create a new team
+                           {t('createANewTeam')}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground mt-0.5">
-                           Teams organize issues, cycles, and projects around people working
-                           together.
+                           {t('teamsOrganizeIssuesCyclesAnd')}
                         </DialogDescription>
                      </div>
                   </div>
@@ -182,7 +186,7 @@ export function CreateTeamDialog({
                <div className="p-5 space-y-4 max-h-[65vh] overflow-y-auto">
                   {optionError && (
                      <QueryErrorState
-                        subject="team options"
+                        subject={tCatalog('subject.teamOptions')}
                         error={optionError.error}
                         onRetry={() => void optionError.refetch()}
                         compact
@@ -192,11 +196,11 @@ export function CreateTeamDialog({
                   <div className="grid grid-cols-3 gap-3">
                      <div className="col-span-2 space-y-1.5">
                         <Label htmlFor="team-name" className="text-xs font-medium">
-                           Team name <span className="text-destructive">*</span>
+                           {t('teamName')} <span className="text-destructive">*</span>
                         </Label>
                         <Input
                            id="team-name"
-                           placeholder="e.g. Mobile Engineering"
+                           placeholder={t('eGMobileEngineering')}
                            value={name}
                            onChange={handleNameChange}
                            disabled={isSubmitting}
@@ -211,7 +215,7 @@ export function CreateTeamDialog({
                            htmlFor="team-key"
                            className="text-xs font-medium flex items-center justify-between"
                         >
-                           <span>Key</span>
+                           <span>{t('key')}</span>
                            {key && (
                               <span className="text-[10px] text-muted-foreground font-mono">
                                  {key}-1
@@ -222,7 +226,7 @@ export function CreateTeamDialog({
                            <Hash className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                            <Input
                               id="team-key"
-                              placeholder="MOB"
+                              placeholder={t('mob')}
                               value={key}
                               onChange={handleKeyChange}
                               disabled={isSubmitting}
@@ -235,7 +239,7 @@ export function CreateTeamDialog({
 
                   {/* Icon & Color selector */}
                   <div className="space-y-2">
-                     <Label className="text-xs font-medium">Icon & Color</Label>
+                     <Label className="text-xs font-medium">{t('iconColor')}</Label>
                      <div className="space-y-2.5 p-3 rounded-lg border border-border/50 bg-background/50">
                         {/* Emoji selection */}
                         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -283,11 +287,11 @@ export function CreateTeamDialog({
                   {/* Description field */}
                   <div className="space-y-1.5">
                      <Label htmlFor="team-desc" className="text-xs font-medium">
-                        Description (optional)
+                        {tCommon('descriptionOptional')}
                      </Label>
                      <Textarea
                         id="team-desc"
-                        placeholder="What is this team focused on?"
+                        placeholder={t('whatIsThisTeamFocused')}
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
                         disabled={isSubmitting}
@@ -302,10 +306,10 @@ export function CreateTeamDialog({
                         <div className="flex items-center justify-between">
                            <Label className="text-xs font-medium flex items-center gap-1.5">
                               <Users className="size-3.5" />
-                              Add members
+                              {t('addMembers')}
                            </Label>
                            <span className="text-[11px] text-muted-foreground font-normal">
-                              {selectedMemberIds.length} selected
+                              {t('countSelected', { count: selectedMemberIds.length })}
                            </span>
                         </div>
 
@@ -313,7 +317,7 @@ export function CreateTeamDialog({
                         <div className="relative">
                            <Search className="size-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
                            <Input
-                              placeholder="Search members by name or email..."
+                              placeholder={t('searchMembersByNameOr')}
                               value={memberSearch}
                               onChange={(e) => setMemberSearch(e.target.value)}
                               disabled={isSubmitting}
@@ -360,7 +364,7 @@ export function CreateTeamDialog({
                            })}
                            {filteredMembers.length === 0 && (
                               <div className="col-span-2 py-4 text-center text-xs text-muted-foreground">
-                                 No members found matching &ldquo;{memberSearch}&rdquo;
+                                 {t('noMembersFoundMatchingMember', { memberSearch })}
                               </div>
                            )}
                         </div>
@@ -377,7 +381,7 @@ export function CreateTeamDialog({
                      disabled={isSubmitting}
                      className="h-8 text-xs"
                   >
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button
                      type="submit"
@@ -388,10 +392,10 @@ export function CreateTeamDialog({
                      {isSubmitting ? (
                         <>
                            <Loader2 className="size-3.5 animate-spin" />
-                           Creating...
+                           {tCommon('creating')}
                         </>
                      ) : (
-                        'Create team'
+                        t('createTeam')
                      )}
                   </Button>
                </DialogFooter>

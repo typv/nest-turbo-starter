@@ -4,7 +4,7 @@ import { PanelFilterTarget, usePanelFilter } from '@/components/common/issues/us
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { cycleStatusLabel, formatCycleDateRange } from '@/lib/cycle-utils';
+import { formatCycleDateRange } from '@/lib/cycle-utils';
 import { renderPriorityIcon } from '@/lib/priority-utils';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { cn } from '@/lib/utils';
@@ -16,6 +16,9 @@ import { useMemo } from 'react';
 import { CapacityRing } from './capacity-ring';
 import { CycleBurnupChart } from './cycle-burnup-chart';
 import { CyclePlayIcon } from './cycle-line';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface BreakdownRow {
    key: string;
@@ -64,8 +67,13 @@ interface BreakdownListProps {
 }
 
 function BreakdownList({ rows, isActive, toggle }: BreakdownListProps) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    if (rows.length === 0) {
-      return <p className="text-xs text-muted-foreground px-1 py-3">Nothing to show yet.</p>;
+      return (
+         <p className="text-xs text-muted-foreground px-1 py-3">{tCommon('nothingToShowYet')}</p>
+      );
    }
 
    return (
@@ -90,12 +98,15 @@ function BreakdownList({ rows, isActive, toggle }: BreakdownListProps) {
                   <div className="flex items-center gap-2 shrink-0 text-sm text-muted-foreground">
                      {row.filter && (
                         <span className="text-xs px-1.5 py-0.5 rounded bg-background/80 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                           {active ? 'Clear filter' : 'Filter'}
+                           {active ? tCommon('clearFilter') : tCommon('filter')}
                         </span>
                      )}
                      <CapacityRing value={row.completedPercent} color="#6771c5" />
                      <span className="whitespace-nowrap">
-                        {row.completedPercent}% of {row.total}
+                        {t('completedPercentOfTotal', {
+                           completedPercent: row.completedPercent,
+                           total: row.total,
+                        })}
                      </span>
                   </div>
                </button>
@@ -110,6 +121,12 @@ function BreakdownList({ rows, isActive, toggle }: BreakdownListProps) {
  * compact burn-up chart and breakdowns by assignee / label / priority / project.
  */
 export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
+   const tCatalog = useTranslations('catalog');
+   const { priorityLabel } = useCatalogLabels();
+   const { formatDate } = useFormatters();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { closePanel } = useRightPanelStore();
    const { isActive, toggle } = usePanelFilter();
 
@@ -126,7 +143,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                if (!assignee) {
                   return {
                      key: 'no-assignee',
-                     label: 'No assignee',
+                     label: tCommon('noAssignee'),
                      leading: (
                         <div className="size-5 rounded-full border border-dashed flex items-center justify-center shrink-0">
                            <User className="size-3 text-muted-foreground" />
@@ -148,7 +165,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                };
             }
          ),
-      [issues]
+      [issues, tCommon]
    );
 
    const labelRows = useMemo(
@@ -162,7 +179,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                   .find((candidate) => candidate.id === key);
                return {
                   key: String(key),
-                  label: label?.name ?? 'Unlabeled',
+                  label: label?.name ?? t('unlabeled'),
                   leading: (
                      <span
                         className="size-2.5 rounded-full shrink-0"
@@ -173,7 +190,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                };
             }
          ),
-      [issues]
+      [issues, t]
    );
 
    const priorityRows = useMemo(
@@ -185,7 +202,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                const priority = issues.find((i) => i.priority.id === key)?.priority;
                return {
                   key: String(key),
-                  label: priority?.name ?? 'No priority',
+                  label: priority ? priorityLabel(priority) : tCommon('noPriority'),
                   leading: renderPriorityIcon(
                      priority?.id,
                      'size-3.5 text-muted-foreground shrink-0'
@@ -194,7 +211,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                };
             }
          ),
-      [issues]
+      [issues, priorityLabel, tCommon]
    );
 
    const projectRows = useMemo(
@@ -206,7 +223,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                const project = issues.find((i) => i.project?.id === key)?.project;
                return {
                   key: String(key),
-                  label: project?.name ?? 'No project',
+                  label: project?.name ?? tCommon('noProject'),
                   leading: project
                      ? renderProjectIcon(project.icon, 'size-3.5 text-muted-foreground shrink-0')
                      : null,
@@ -214,7 +231,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                };
             }
          ),
-      [issues]
+      [issues, tCommon]
    );
 
    return (
@@ -225,10 +242,10 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                <div className="flex items-center gap-1.5 flex-wrap">
                   {/* Status follows the cycle dates; it is not edited by hand. */}
                   <span className="text-xs px-2 py-1 rounded-md bg-accent text-muted-foreground">
-                     {cycleStatusLabel[cycle.status]}
+                     {tCatalog(`cycleStatus.${cycle.status}`)}
                   </span>
                   <span className="text-xs px-2 py-1 rounded-md bg-accent text-muted-foreground">
-                     {formatCycleDateRange(cycle)}
+                     {formatCycleDateRange(cycle, formatDate)}
                   </span>
                </div>
                <Button variant="ghost" size="icon" className="size-7" onClick={closePanel}>
@@ -244,23 +261,23 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
             <button
                type="button"
                disabled
-               title="Cycle documents and links are not available in this deployment"
-               aria-label="Cycle documents and links unavailable"
+               title={t('cycleDocumentsAndLinksAre')}
+               aria-label={t('cycleDocumentsAndLinksUnavailable')}
                className="flex items-center gap-1.5 mt-3 text-sm text-muted-foreground/50 cursor-not-allowed"
             >
                <Plus className="size-4" />
-               Documents and links unavailable
+               {t('documentsAndLinksUnavailable')}
             </button>
          </div>
 
          {/* Progress */}
          <div className="px-4 mt-6 shrink-0">
-            <h3 className="text-sm font-medium mb-3">Progress</h3>
+            <h3 className="text-sm font-medium mb-3">{tCommon('progress')}</h3>
             <div className="grid grid-cols-3 gap-2 mb-3">
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#8f9299]" />
-                     Scope
+                     {tCommon('scope')}
                   </div>
                   <div className="text-sm">
                      <span className="font-medium">{cycle.scope}</span>{' '}
@@ -272,7 +289,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#facc15]" />
-                     Started
+                     {tCommon('started')}
                   </div>
                   <div className="text-sm">
                      <span className="font-medium">{cycle.started}</span>{' '}
@@ -282,7 +299,7 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
                <div className="flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                      <span className="size-2 rounded-[2px] bg-[#6771c5]" />
-                     Completed
+                     {tCommon('completed')}
                   </div>
                   <div className="text-sm">
                      <span className="font-medium">{cycle.completed}</span>{' '}
@@ -298,16 +315,16 @@ export function CycleDetailsPanel({ cycle, issues }: CycleDetailsPanelProps) {
             <Tabs defaultValue="assignees">
                <TabsList className="h-8 bg-transparent gap-1 p-0">
                   <TabsTrigger value="assignees" className="text-xs px-2.5 rounded-full">
-                     Assignees
+                     {t('assignees')}
                   </TabsTrigger>
                   <TabsTrigger value="labels" className="text-xs px-2.5 rounded-full">
-                     Labels
+                     {tCommon('labels')}
                   </TabsTrigger>
                   <TabsTrigger value="priority" className="text-xs px-2.5 rounded-full">
-                     Priority
+                     {tCommon('priority')}
                   </TabsTrigger>
                   <TabsTrigger value="projects" className="text-xs px-2.5 rounded-full">
-                     Projects
+                     {tCommon('projects')}
                   </TabsTrigger>
                </TabsList>
                <TabsContent value="assignees">

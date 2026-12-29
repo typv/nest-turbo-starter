@@ -12,6 +12,7 @@ import { useLabels } from '@/hooks/queries/use-labels-query';
 import { buildIssueFilterColumns } from './issue-filter-columns';
 import QueryErrorState from '@/components/common/query-error-state';
 import type { ProjectMilestone } from '@/mock-data/project-details';
+import { useTranslations, useLocale } from 'use-intl';
 
 /**
  * Linear-style applied-filters row: filter chips (subject / operator /
@@ -30,6 +31,10 @@ export function IssueFilterBar({
    issues: Issue[];
    projectMilestones?: ProjectMilestone[];
 }) {
+   const tCatalog = useTranslations('catalog');
+   const locale = useLocale();
+   const t = useTranslations('issues');
+
    const { filters, setFilters } = useFilterStore();
    const membersQuery = useMembers();
    const projectsQuery = useProjects();
@@ -45,6 +50,7 @@ export function IssueFilterBar({
          ...new Map(issues.map((issue) => [issue.status.id, issue.status])).values(),
       ];
       return buildIssueFilterColumns(
+         tCatalog,
          members,
          projects,
          cycles,
@@ -52,7 +58,7 @@ export function IssueFilterBar({
          statuses,
          projectMilestones
       );
-   }, [members, projects, cycles, labels, issues, projectMilestones]);
+   }, [tCatalog, members, projects, cycles, labels, issues, projectMilestones]);
 
    const { columns, actions, strategy } = useDataTableFilters({
       strategy: 'client',
@@ -70,7 +76,7 @@ export function IssueFilterBar({
    if (failedQuery) {
       return (
          <QueryErrorState
-            subject="issue filter options"
+            subject={t('issueFilterOptions')}
             error={failedQuery.error}
             onRetry={() => void failedQuery.refetch()}
          />
@@ -80,6 +86,7 @@ export function IssueFilterBar({
    return (
       <div className="w-full px-6 py-2 border-b border-border/60 bg-container">
          <DataTableFilter
+            locale={locale}
             columns={columns}
             filters={filters}
             actions={actions}

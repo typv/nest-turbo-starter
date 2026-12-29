@@ -31,8 +31,13 @@ import { BarChart3, MoreHorizontal, Pencil, Star, Trash2 } from 'lucide-react';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 export default function Header() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { orgId, viewId } = useParams<{ orgId: string; viewId: string }>();
    const router = useRouter();
    const { data: views = [], error: viewsError, refetch: refetchViews } = useViews();
@@ -65,7 +70,7 @@ export default function Header() {
    if (viewsError) {
       return (
          <QueryErrorState
-            subject="saved view"
+            subject={tCatalog('subject.savedView')}
             error={viewsError}
             onRetry={() => refetchViews()}
             compact
@@ -75,7 +80,7 @@ export default function Header() {
    if (issuesError) {
       return (
          <QueryErrorState
-            subject="view issues"
+            subject={tCatalog('subject.viewIssues')}
             error={issuesError}
             onRetry={() => refetchIssues()}
             compact
@@ -85,7 +90,7 @@ export default function Header() {
    if (projectsError) {
       return (
          <QueryErrorState
-            subject="view projects"
+            subject={tCatalog('subject.viewProjects')}
             error={projectsError}
             onRetry={() => refetchProjects()}
             compact
@@ -132,11 +137,11 @@ export default function Header() {
                   <DropdownMenuContent align="start">
                      <DropdownMenuItem onClick={() => setEditOpen(true)}>
                         <Pencil className="size-3.5" />
-                        Edit view
+                        {t('editView')}
                      </DropdownMenuItem>
                      <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
                         <Trash2 className="size-3.5" />
-                        Delete view
+                        {t('deleteView')}
                      </DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>
@@ -147,11 +152,11 @@ export default function Header() {
                {count}{' '}
                {view.type === 'issue'
                   ? count === 1
-                     ? 'issue'
-                     : 'issues'
+                     ? t('issue')
+                     : tCommon('issues')
                   : count === 1
-                    ? 'project'
-                    : 'projects'}
+                    ? t('project2')
+                    : tCommon('projects2')}
             </span>
             {view.type === 'issue' && (
                <Button
@@ -169,14 +174,14 @@ export default function Header() {
          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete view &ldquo;{view.name}&rdquo;?</AlertDialogTitle>
+                  <AlertDialogTitle>{t('deleteViewName', { name: view.name })}</AlertDialogTitle>
                   <AlertDialogDescription>
-                     This will permanently delete this saved view. This action cannot be undone.
+                     {t('thisWillPermanentlyDeleteThisSavedView')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete view</AlertDialogAction>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('deleteView')}</AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
          </AlertDialog>

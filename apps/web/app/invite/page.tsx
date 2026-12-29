@@ -9,8 +9,12 @@ import { useJoinWorkspace } from '@/hooks/queries';
 import { saveActiveWorkspace } from '@/lib/utils/workspace-persistence';
 import { buildInvitationAuthUrl, readWorkspaceInvitation } from '@/lib/workspace-invitation';
 import { useAuthStore } from '@/store/auth-store';
+import { useTranslations } from 'use-intl';
+import { LanguageSelect } from '@/components/layout/language-select';
 
 function InviteEntry() {
+   const t = useTranslations('auth');
+
    const router = useRouter();
    const searchParams = useSearchParams();
    const invitation = React.useMemo(() => readWorkspaceInvitation(searchParams), [searchParams]);
@@ -37,28 +41,29 @@ function InviteEntry() {
          })
          .catch((joinError: unknown) => {
             setError(
-               joinError instanceof Error ? joinError.message : 'Could not accept this invitation'
+               joinError instanceof Error ? joinError.message : t('couldNotAcceptThisInvitation')
             );
          });
-   }, [email, isAuthenticated, isSessionInitialized, joinWorkspaceMutation, router, invitation]);
+   }, [email, isAuthenticated, isSessionInitialized, joinWorkspaceMutation, router, invitation, t]);
 
    const message = !invitation
-      ? 'This invitation link is invalid.'
+      ? t('thisInvitationLinkIsInvalid')
       : error
         ? error
         : isSessionInitialized
-          ? 'Accepting your workspace invitation…'
-          : 'Checking your session…';
+          ? t('acceptingYourWorkspaceInvitation')
+          : t('checkingYourSession');
 
    return (
-      <main className="min-h-screen flex items-center justify-center bg-background px-4">
+      <main className="relative min-h-screen flex items-center justify-center bg-background px-4">
+         <LanguageSelect className="absolute top-4 right-4" />
          <div className="w-full max-w-sm rounded-2xl border border-border/60 bg-card/60 p-7 text-center shadow-2xl shadow-black/40">
             {error || !invitation ? (
                <AlertCircle className="mx-auto mb-3 size-6 text-destructive" />
             ) : (
                <LoaderCircle className="mx-auto mb-3 size-6 animate-spin text-primary" />
             )}
-            <h1 className="text-lg font-semibold">Workspace invitation</h1>
+            <h1 className="text-lg font-semibold">{t('workspaceInvitation')}</h1>
             <p className="mt-2 text-sm text-muted-foreground">{message}</p>
          </div>
       </main>

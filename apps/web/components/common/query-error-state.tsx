@@ -3,6 +3,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { AlertCircle, RotateCw } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 interface QueryErrorStateProps {
    /** What failed to load, phrased for the user (e.g. "views", "notifications"). */
@@ -25,19 +26,22 @@ export default function QueryErrorState({
    onRetry,
    compact = false,
 }: QueryErrorStateProps) {
+   const t = useTranslations('shared');
+   const tCommon = useTranslations('common');
+
    const detail = error instanceof Error ? error.message : undefined;
 
    return (
       <div className={compact ? 'w-full p-2' : 'w-full h-full p-6'}>
          <Alert variant="destructive">
             <AlertCircle className="size-4" />
-            <AlertTitle>Could not load {subject}</AlertTitle>
+            <AlertTitle>{t('couldNotLoadSubject', { subject })}</AlertTitle>
             <AlertDescription className="space-y-3">
-               <p>{detail ?? 'The server did not respond. Check that the API is running.'}</p>
+               <p>{detail ?? t('theServerDidNotRespond')}</p>
                {onRetry && (
                   <Button variant="outline" size="sm" onClick={onRetry}>
                      <RotateCw className="size-3.5" />
-                     Retry
+                     {tCommon('retry')}
                   </Button>
                )}
             </AlertDescription>

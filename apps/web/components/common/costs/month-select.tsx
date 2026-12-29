@@ -7,9 +7,10 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 const YEARS_AROUND = 5;
-const monthName = new Intl.DateTimeFormat('en-US', { month: 'long' });
 const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 
 interface MonthSelectProps {
@@ -24,6 +25,9 @@ interface MonthSelectProps {
 
 /** Two selects, because `<input type="month">` has no picker in Firefox and Safari. */
 export function MonthSelect({ id, label, value, onChange, disabled }: MonthSelectProps) {
+   const { formatMonthName } = useCostFormatters();
+   const t = useTranslations('workspace');
+
    const [year, month] = value.split('-');
    const thisYear = new Date().getFullYear();
    const years = [
@@ -40,13 +44,13 @@ export function MonthSelect({ id, label, value, onChange, disabled }: MonthSelec
             onValueChange={(next) => onChange(`${year}-${next}`)}
             disabled={disabled}
          >
-            <SelectTrigger id={id} aria-label={`${label}: month`}>
+            <SelectTrigger id={id} aria-label={t('labelMonth', { label })}>
                <SelectValue />
             </SelectTrigger>
             <SelectContent>
                {MONTH_NUMBERS.map((number) => (
                   <SelectItem key={number} value={number}>
-                     {monthName.format(new Date(2000, Number(number) - 1))}
+                     {formatMonthName(Number(number) - 1)}
                   </SelectItem>
                ))}
             </SelectContent>
@@ -56,7 +60,7 @@ export function MonthSelect({ id, label, value, onChange, disabled }: MonthSelec
             onValueChange={(next) => onChange(`${next}-${month}`)}
             disabled={disabled}
          >
-            <SelectTrigger aria-label={`${label}: year`}>
+            <SelectTrigger aria-label={t('labelYear', { label })}>
                <SelectValue />
             </SelectTrigger>
             <SelectContent>

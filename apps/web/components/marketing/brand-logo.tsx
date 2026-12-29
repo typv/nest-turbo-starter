@@ -1,4 +1,7 @@
+'use client';
+
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 interface BrandLogoProps {
    className?: string;
@@ -7,6 +10,8 @@ interface BrandLogoProps {
 }
 
 export function BrandLogo({ className, iconClassName, showWordmark = true }: BrandLogoProps) {
+   const tCommon = useTranslations('common');
+
    return (
       <div className={cn('flex items-center gap-2', className)}>
          <div
@@ -26,7 +31,9 @@ export function BrandLogo({ className, iconClassName, showWordmark = true }: Bra
                <path d="M12 7v5l3 3" />
             </svg>
          </div>
-         {showWordmark && <span className="font-semibold text-lg tracking-tight">Circle</span>}
+         {showWordmark && (
+            <span className="font-semibold text-lg tracking-tight">{tCommon('circle')}</span>
+         )}
       </div>
    );
 }

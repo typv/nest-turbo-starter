@@ -12,8 +12,12 @@ import { BarChart3, PanelRight, SearchIcon } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { DisplayOptions } from '../display-options';
 import Notifications from '../issues/notifications';
+import { useTranslations } from 'use-intl';
 
 function HeaderNav() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { isSearchOpen, toggleSearch, closeSearch, setSearchQuery, searchQuery } =
       useSearchStore();
    const searchInputRef = useRef<HTMLInputElement>(null);
@@ -44,7 +48,7 @@ function HeaderNav() {
       <div className="w-full flex justify-between items-center border-b py-1.5 px-6 h-10">
          <div className="flex items-center gap-2">
             <SidebarTrigger />
-            <span className="text-sm font-medium">My issues</span>
+            <span className="text-sm font-medium">{t('myIssues')}</span>
          </div>
          <div className="flex items-center gap-2">
             {isSearchOpen ? (
@@ -55,7 +59,7 @@ function HeaderNav() {
                      ref={searchInputRef}
                      value={searchQuery}
                      onChange={(event) => setSearchQuery(event.target.value)}
-                     placeholder="Search issues..."
+                     placeholder={tCommon('searchIssues')}
                      className="pl-8 h-7 text-sm"
                      onKeyDown={(event) => {
                         if (event.key === 'Escape') {
@@ -72,7 +76,7 @@ function HeaderNav() {
                      size="icon"
                      onClick={toggleSearch}
                      className="h-8 w-8"
-                     aria-label="Search"
+                     aria-label={t('search')}
                   >
                      <SearchIcon className="h-4 w-4" />
                   </Button>
@@ -85,12 +89,15 @@ function HeaderNav() {
 }
 
 function HeaderOptions() {
+   const t = useTranslations('layout');
+   const tIssues = useTranslations('issues');
+
    const [tab, setTab] = useMyIssuesTab();
    const { openPanel, togglePanel } = useRightPanelStore();
 
    return (
       <div className="w-full flex justify-between items-center border-b py-1.5 px-6 h-10">
-         <div className="flex items-center gap-3">
+         <div className="flex min-w-0 items-center gap-3 overflow-x-auto no-scrollbar">
             <div className="flex items-center gap-1">
                {MY_ISSUES_TAB_ITEMS.map((item) => (
                   <button
@@ -98,24 +105,24 @@ function HeaderOptions() {
                      type="button"
                      onClick={() => void setTab(item.value === 'assigned' ? null : item.value)}
                      className={cn(
-                        'px-2.5 h-7 inline-flex items-center rounded-full border text-xs font-medium transition-colors',
+                        'px-2.5 h-7 inline-flex items-center whitespace-nowrap rounded-full border text-xs font-medium transition-colors',
                         tab === item.value
                            ? 'bg-foreground/10 text-foreground border-border'
                            : 'bg-foreground/5 border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10'
                      )}
                   >
-                     {item.label}
+                     {tIssues(item.labelKey)}
                   </button>
                ))}
             </div>
          </div>
-         <div className="flex items-center gap-1">
+         <div className="flex shrink-0 items-center gap-1">
             <IssueFilterTrigger />
             <Button
                size="xs"
                variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
                onClick={() => togglePanel('insights')}
-               aria-label="Toggle insights panel"
+               aria-label={t('toggleInsightsPanel')}
             >
                <BarChart3 className="size-4" />
             </Button>
@@ -123,7 +130,7 @@ function HeaderOptions() {
                size="xs"
                variant={openPanel === 'breakdown' ? 'secondary' : 'ghost'}
                onClick={() => togglePanel('breakdown')}
-               aria-label="Toggle breakdown panel"
+               aria-label={t('toggleBreakdownPanel')}
             >
                <PanelRight className="size-4" />
             </Button>

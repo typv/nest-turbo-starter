@@ -8,16 +8,27 @@ import { RiDonutChartFill } from '@remixicon/react';
 import { Box, CopyMinus, Layers, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 
 /**
  * Team Home — "Overview" tab: team identity and quick links, Linear-style.
  */
 export default function TeamOverview() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const { data: team, isLoading, isError, error, refetch } = useTeam(teamId);
 
    if (isError) {
-      return <QueryErrorState subject="team" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.team')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
 
    if (isLoading || !team) {
@@ -30,11 +41,19 @@ export default function TeamOverview() {
    }
 
    const goToLinks = [
-      { label: 'Team settings', icon: Settings, href: `/${orgId}/settings/teams/${team.id}` },
-      { label: 'Issues', icon: CopyMinus, href: `/${orgId}/team/${team.id}/all` },
-      { label: 'Cycles', icon: RiDonutChartFill, href: `/${orgId}/team/${team.id}/cycles` },
-      { label: 'Projects', icon: Box, href: `/${orgId}/projects` },
-      { label: 'Views', icon: Layers, href: `/${orgId}/team/${team.id}/views` },
+      {
+         label: tCommon('teamSettings'),
+         icon: Settings,
+         href: `/${orgId}/settings/teams/${team.id}`,
+      },
+      { label: tCommon('issues2'), icon: CopyMinus, href: `/${orgId}/team/${team.id}/all` },
+      {
+         label: tCommon('cycles'),
+         icon: RiDonutChartFill,
+         href: `/${orgId}/team/${team.id}/cycles`,
+      },
+      { label: tCommon('projects'), icon: Box, href: `/${orgId}/projects` },
+      { label: tCommon('views'), icon: Layers, href: `/${orgId}/team/${team.id}/views` },
    ];
 
    return (
@@ -49,13 +68,13 @@ export default function TeamOverview() {
             </div>
 
             <p className="mt-4 text-muted-foreground">
-               {team.description?.trim() || 'No description set for this team.'}
+               {team.description?.trim() || t('noDescriptionSetForThis')}
             </p>
          </div>
 
          {/* Side column */}
          <div className="w-full lg:w-60 shrink-0">
-            <h3 className="text-sm font-medium text-muted-foreground">Members</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">{tCommon('members')}</h3>
             <Link
                href={`/${orgId}/team/${team.id}/members`}
                className="mt-2 flex items-center gap-2 hover:opacity-80"
@@ -71,7 +90,7 @@ export default function TeamOverview() {
                <span className="text-sm text-muted-foreground">{team.members.length}</span>
             </Link>
 
-            <h3 className="text-sm font-medium text-muted-foreground mt-8">Go to</h3>
+            <h3 className="text-sm font-medium text-muted-foreground mt-8">{t('goTo')}</h3>
             <div className="mt-2 flex flex-col">
                {goToLinks.map((link) => (
                   <Link

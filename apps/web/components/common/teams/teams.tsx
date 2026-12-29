@@ -9,8 +9,13 @@ import TeamLine from './team-line';
 import { TeamsDisplayOptions } from './teams-display-options';
 import { Skeleton } from '@/components/ui/skeleton';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 export default function Teams() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const { filters } = useTeamsFilterStore();
    const { ordering, displayProperties } = useTeamsDisplayStore();
    const { data: teams = [], isLoading, isError, error, refetch } = useTeams();
@@ -62,7 +67,9 @@ export default function Teams() {
    }
 
    if (isError) {
-      return <QueryErrorState subject="teams" error={error} onRetry={refetch} />;
+      return (
+         <QueryErrorState subject={tCatalog('subject.teams')} error={error} onRetry={refetch} />
+      );
    }
 
    return (
@@ -70,7 +77,7 @@ export default function Teams() {
          {/* Count + view controls (Linear-style) */}
          <div className="w-full flex justify-between items-center border-b py-1.5 px-6 h-10 sticky top-0 bg-container z-20">
             <span className="text-sm text-muted-foreground">
-               {displayed.length} {displayed.length === 1 ? 'team' : 'teams'}
+               {displayed.length} {displayed.length === 1 ? t('team') : t('teams')}
             </span>
             <div className="flex items-center gap-1">
                <Filter />
@@ -80,25 +87,27 @@ export default function Teams() {
 
          {/* Column headers */}
          <div className="bg-container px-6 py-1.5 text-sm flex items-center text-muted-foreground border-b sticky top-10 z-10">
-            <div className="flex-1 min-w-0">Name</div>
+            <div className="flex-1 min-w-0">{tCommon('name')}</div>
             {displayProperties.membership && (
-               <div className="hidden sm:block w-[110px] shrink-0">Membership</div>
+               <div className="hidden sm:block w-[110px] shrink-0">{t('membership')}</div>
             )}
             {displayProperties.owners && (
-               <div className="hidden lg:block w-[70px] shrink-0">Owners</div>
+               <div className="hidden lg:block w-[70px] shrink-0">{t('owners')}</div>
             )}
-            {displayProperties.members && <div className="w-[150px] shrink-0">Members</div>}
+            {displayProperties.members && (
+               <div className="w-[150px] shrink-0">{tCommon('members')}</div>
+            )}
             {displayProperties.cycle && (
-               <div className="hidden md:block w-[80px] shrink-0">Cycle</div>
+               <div className="hidden md:block w-[80px] shrink-0">{tCommon('cycle')}</div>
             )}
             {displayProperties.projects && (
-               <div className="hidden sm:block w-[80px] shrink-0">Projects</div>
+               <div className="hidden sm:block w-[80px] shrink-0">{tCommon('projects')}</div>
             )}
             {displayProperties.created && (
-               <div className="hidden xl:block w-[90px] shrink-0">Created</div>
+               <div className="hidden xl:block w-[90px] shrink-0">{tCommon('created')}</div>
             )}
             {displayProperties.updated && (
-               <div className="hidden xl:block w-[90px] shrink-0">Updated</div>
+               <div className="hidden xl:block w-[90px] shrink-0">{tCommon('updated')}</div>
             )}
          </div>
 

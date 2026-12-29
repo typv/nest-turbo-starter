@@ -39,6 +39,8 @@ export default defineConfig({
          env: {
             ...process.env,
             NEXT_PUBLIC_API_URL: 'http://127.0.0.1:3305',
+            // The Google sign-in library crashes the login page without a client id.
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID: 'e2e-client-id',
             CIRCLE_E2E_HARNESS: '1',
          },
          gracefulShutdown: { signal: 'SIGTERM', timeout: 5_000 },

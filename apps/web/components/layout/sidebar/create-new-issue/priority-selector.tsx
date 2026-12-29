@@ -14,6 +14,8 @@ import { useIssuesStore } from '@/store/issues-store';
 import { priorities, Priority } from '@/lib/priority-catalog';
 import { CheckIcon } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface PrioritySelectorProps {
    priority: Priority;
@@ -28,6 +30,9 @@ export function PrioritySelector({
    onInteractionStart,
    onChange,
 }: PrioritySelectorProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(priority.id);
@@ -75,9 +80,7 @@ export function PrioritySelector({
                      }
                      return null;
                   })()}
-                  <span>
-                     {value ? priorities.find((p) => p.id === value)?.name : 'No priority'}
-                  </span>
+                  <span>{priorityLabel({ id: value || 'no-priority' })}</span>
                </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -86,9 +89,9 @@ export function PrioritySelector({
                onPointerDownCapture={() => onInteractionStart?.()}
             >
                <Command>
-                  <CommandInput placeholder="Set priority..." />
+                  <CommandInput placeholder={tCommon('setPriority')} />
                   <CommandList>
-                     <CommandEmpty>No priority found.</CommandEmpty>
+                     <CommandEmpty>{tCommon('noPriorityFound')}</CommandEmpty>
                      <CommandGroup>
                         {priorities.map((item) => (
                            <CommandItem
@@ -99,7 +102,7 @@ export function PrioritySelector({
                            >
                               <div className="flex items-center gap-2">
                                  <item.icon className="text-muted-foreground size-4" />
-                                 {item.name}
+                                 {priorityLabel(item)}
                               </div>
                               {value === item.id && <CheckIcon size={16} className="ml-auto" />}
                               <span className="text-muted-foreground text-xs">

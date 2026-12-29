@@ -14,12 +14,20 @@ import {
    useProjectSubscription,
    useToggleProjectSubscription,
 } from '@/hooks/queries/use-projects-query';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface HealthPopoverProps {
    project: Project;
 }
 
 export function HealthPopover({ project }: HealthPopoverProps) {
+   const { projectHealthLabel, projectHealthDescription } = useCatalogLabels();
+   const { formatNumericDate } = useFormatters();
+   const t = useTranslations('projects');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: subscription } = useProjectSubscription(
       project.id,
@@ -52,7 +60,7 @@ export function HealthPopover({ project }: HealthPopoverProps) {
             >
                {getHealthIcon(project.health.id)}
                <span className="text-xs mt-[1px] ml-0.5 hidden xl:inline">
-                  {project.health.name}
+                  {projectHealthLabel(project.health)}
                </span>
             </Button>
          </PopoverTrigger>
@@ -79,8 +87,8 @@ export function HealthPopover({ project }: HealthPopoverProps) {
                      }
                   >
                      {(subscription?.subscribed ?? project.isSubscribed)
-                        ? 'Unsubscribe'
-                        : 'Subscribe'}
+                        ? tCommon('unsubscribe')
+                        : tCommon('subscribe')}
                   </Button>
                   <Button
                      asChild
@@ -90,7 +98,7 @@ export function HealthPopover({ project }: HealthPopoverProps) {
                   >
                      <Link href={`/${orgId}/project/${project.id}/activity`}>
                         <Bell className="size-3" />
-                        New update
+                        {t('newUpdate')}
                      </Link>
                   </Button>
                </div>
@@ -99,7 +107,7 @@ export function HealthPopover({ project }: HealthPopoverProps) {
                <div className="flex items-center justify-start gap-3">
                   <div className="flex items-center gap-2">
                      {getHealthIcon(project.health.id)}
-                     <span className="text-sm">{project.health.name}</span>
+                     <span className="text-sm">{projectHealthLabel(project.health)}</span>
                   </div>
                   <div className="flex items-center gap-2">
                      {project.lead ? (
@@ -113,19 +121,21 @@ export function HealthPopover({ project }: HealthPopoverProps) {
                            </span>
                         </>
                      ) : (
-                        <span className="text-xs text-muted-foreground">No lead</span>
+                        <span className="text-xs text-muted-foreground">{tCommon('noLead')}</span>
                      )}
                      <span className="text-xs text-muted-foreground">·</span>
                      <span className="text-xs text-muted-foreground">
                         {project.startDate
-                           ? new Date(project.startDate).toLocaleDateString()
-                           : 'No start date'}
+                           ? formatNumericDate(new Date(project.startDate))
+                           : t('noStartDate')}
                      </span>
                   </div>
                </div>
 
                <div>
-                  <p className="text-sm text-muted-foreground">{project.health.description}</p>
+                  <p className="text-sm text-muted-foreground">
+                     {projectHealthDescription(project.health)}
+                  </p>
                </div>
             </div>
          </PopoverContent>

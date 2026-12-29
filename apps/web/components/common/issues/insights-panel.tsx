@@ -17,6 +17,8 @@ import { X } from 'lucide-react';
 import { useMemo } from 'react';
 import { usePanelFilter } from './use-panel-filter';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 const PRIORITY_COLORS: Record<string, string> = {
    'no-priority': '#64748b',
@@ -61,6 +63,10 @@ function StatusTick(props: {
  * segmented by priority — stacked bar chart + detail table.
  */
 export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: InsightsPanelProps) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { closePanel } = useRightPanelStore();
    const { isActive, toggle } = usePanelFilter();
 
@@ -95,7 +101,7 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
          <div className="flex items-center justify-between px-4 pt-4 pb-2 shrink-0">
             <div className="flex items-baseline gap-1.5">
                <span className="text-xl font-semibold">{issues.length}</span>
-               <span className="text-sm text-muted-foreground">issues</span>
+               <span className="text-sm text-muted-foreground">{tCommon('issues')}</span>
             </div>
             <Button variant="ghost" size="icon" className="size-7" onClick={closePanel}>
                <X className="size-4" />
@@ -105,35 +111,35 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
          {/* Measure / Slice / Segment */}
          <div className="grid grid-cols-3 gap-2 px-4 pb-4 shrink-0">
             <div className="flex flex-col gap-1">
-               <span className="text-xs text-muted-foreground">Measure</span>
+               <span className="text-xs text-muted-foreground">{t('measure')}</span>
                <Select defaultValue="issue-count">
                   <SelectTrigger className="h-8 text-xs w-full">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="issue-count">Issue count</SelectItem>
+                     <SelectItem value="issue-count">{t('issueCount')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
             <div className="flex flex-col gap-1">
-               <span className="text-xs text-muted-foreground">Slice</span>
+               <span className="text-xs text-muted-foreground">{t('slice')}</span>
                <Select defaultValue="status">
                   <SelectTrigger className="h-8 text-xs w-full">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="status">Status</SelectItem>
+                     <SelectItem value="status">{tCommon('status')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
             <div className="flex flex-col gap-1">
-               <span className="text-xs text-muted-foreground">Segment</span>
+               <span className="text-xs text-muted-foreground">{t('segment')}</span>
                <Select defaultValue="priority">
                   <SelectTrigger className="h-8 text-xs w-full">
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="priority">Priority</SelectItem>
+                     <SelectItem value="priority">{tCommon('priority')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
@@ -171,7 +177,7 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
                      <Bar
                         key={priority.id}
                         dataKey={priority.id}
-                        name={priority.name}
+                        name={priorityLabel(priority)}
                         stackId="issues"
                         fill={PRIORITY_COLORS[priority.id]}
                         isAnimationActive={false}
@@ -187,15 +193,15 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
             <table className="w-full text-sm">
                <thead className="sticky top-0 bg-container z-10">
                   <tr className="text-left text-muted-foreground">
-                     <th className="font-medium px-4 py-2">Status</th>
-                     <th className="font-medium px-3 py-2 text-right">Issue count</th>
+                     <th className="font-medium px-4 py-2">{tCommon('status')}</th>
+                     <th className="font-medium px-3 py-2 text-right">{t('issueCount')}</th>
                      {priorities.map((priority) => {
                         const Icon = priority.icon;
                         return (
                            <th key={priority.id} className="font-medium px-3 py-2">
                               <div className="flex items-center gap-1.5 whitespace-nowrap">
                                  <Icon className="size-3.5 text-muted-foreground" />
-                                 <span className="hidden xl:inline">{priority.name}</span>
+                                 <span className="hidden xl:inline">{priorityLabel(priority)}</span>
                               </div>
                            </th>
                         );
@@ -221,7 +227,7 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
                                  <Icon />
                                  <span className="truncate max-w-28">{row.status.name}</span>
                                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-background/80 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap">
-                                    {active ? 'Clear filter' : 'Filter'}
+                                    {active ? tCommon('clearFilter') : tCommon('filter')}
                                  </span>
                               </div>
                            </td>
@@ -245,10 +251,10 @@ export function InsightsPanel({ issues, statuses = workflowOrderedStatus }: Insi
             <button
                type="button"
                disabled
-               title="Workspace-wide display defaults are not available in this deployment"
+               title={t('workspaceWideDisplayDefaultsAre')}
                className="text-xs text-muted-foreground/50 cursor-not-allowed"
             >
-               Set default for everyone
+               {tCommon('setDefaultForEveryone')}
             </button>
          </div>
       </div>

@@ -15,6 +15,7 @@ import { useCycles } from '@/hooks/queries/use-cycles-query';
 import { useIssuesStore } from '@/store/issues-store';
 import { CheckIcon, ChevronDown } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface CycleSelectorProps {
    cycleId?: string;
@@ -24,6 +25,9 @@ interface CycleSelectorProps {
 
 /** Popover to assign an issue to one of its team's cycles, or clear it. */
 export function CycleSelector({ cycleId, issueId, teamId }: CycleSelectorProps) {
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(cycleId ?? '');
@@ -54,7 +58,7 @@ export function CycleSelector({ cycleId, issueId, teamId }: CycleSelectorProps) 
                className="h-6 px-1.5 gap-1.5 text-sm text-muted-foreground hover:text-foreground"
             >
                <CyclePlayIcon className="size-4" />
-               {selected ? selected.name : 'No cycle'}
+               {selected ? selected.name : tCommon('noCycle')}
                <ChevronDown className="size-3 opacity-50" />
             </Button>
          </PopoverTrigger>
@@ -63,16 +67,16 @@ export function CycleSelector({ cycleId, issueId, teamId }: CycleSelectorProps) 
             align="start"
          >
             <Command>
-               <CommandInput placeholder="Set cycle..." />
+               <CommandInput placeholder={t('setCycle')} />
                <CommandList>
-                  <CommandEmpty>No cycle found.</CommandEmpty>
+                  <CommandEmpty>{t('noCycleFound')}</CommandEmpty>
                   <CommandGroup>
                      <CommandItem
                         value="no-cycle"
                         onSelect={() => handleChange('')}
                         className="flex items-center justify-between"
                      >
-                        <span className="text-muted-foreground">No cycle</span>
+                        <span className="text-muted-foreground">{tCommon('noCycle')}</span>
                         {value === '' && <CheckIcon size={16} className="ml-auto" />}
                      </CommandItem>
                      {cycles.map((c) => (

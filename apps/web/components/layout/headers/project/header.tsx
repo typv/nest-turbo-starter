@@ -44,17 +44,21 @@ import {
 import { toast } from 'sonner';
 import { ProjectMembersPicker } from '@/components/common/projects/project-members-picker';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 const BASE_PROJECT_TABS = [
-   { label: 'Overview', segment: 'overview' },
-   { label: 'Activity', segment: 'activity' },
-   { label: 'Issues', segment: 'issues' },
-   { label: 'Documents', segment: 'documents' },
-   { label: 'Costs', segment: 'costs' },
-   { label: 'Settings', segment: 'settings' },
-];
+   { labelKey: 'overview', segment: 'overview' },
+   { labelKey: 'activity', segment: 'activity' },
+   { labelKey: 'issues', segment: 'issues' },
+   { labelKey: 'documents', segment: 'documents' },
+   { labelKey: 'costs', segment: 'costs' },
+   { labelKey: 'settings', segment: 'settings' },
+] as const;
 
 function ProjectTabs({ projectId }: { projectId: string }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
    const searchParams = useSearchParams();
@@ -68,7 +72,12 @@ function ProjectTabs({ projectId }: { projectId: string }) {
 
    if (error) {
       return (
-         <QueryErrorState subject="project views" error={error} onRetry={() => refetch()} compact />
+         <QueryErrorState
+            subject={tCatalog('subject.projectViews')}
+            error={error}
+            onRetry={() => refetch()}
+            compact
+         />
       );
    }
 
@@ -119,7 +128,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
                         : 'bg-foreground/5 border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10'
                   )}
                >
-                  {tab.label}
+                  {t(tab.labelKey)}
                </Link>
             );
          })}
@@ -147,7 +156,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
                      <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                         <button
                            className="opacity-0 group-hover:opacity-100 hover:text-foreground text-muted-foreground p-0.5 rounded transition-opacity"
-                           title="View options"
+                           title={t('viewOptions')}
                         >
                            <MoreHorizontal className="size-3" />
                         </button>
@@ -158,7 +167,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
                            className="text-red-500 hover:text-red-600 focus:text-red-600 flex items-center gap-2 cursor-pointer"
                         >
                            <Trash2 className="size-3.5" />
-                           Delete view
+                           {t('deleteView')}
                         </DropdownMenuItem>
                      </DropdownMenuContent>
                   </DropdownMenu>
@@ -169,7 +178,7 @@ function ProjectTabs({ projectId }: { projectId: string }) {
          {/* Add View button matching Linear 1:1 (Image 1) */}
          <button
             onClick={() => setIsAddViewOpen(true)}
-            title="Add view"
+            title={t('addView')}
             className="px-2 h-7 inline-flex items-center justify-center rounded-full border border-transparent text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors cursor-pointer shrink-0"
          >
             <div className="relative flex items-center justify-center">
@@ -189,6 +198,8 @@ function ProjectTabs({ projectId }: { projectId: string }) {
 }
 
 function PanelToggles() {
+   const t = useTranslations('layout');
+
    const { openPanel, togglePanel } = useRightPanelStore();
 
    return (
@@ -197,7 +208,7 @@ function PanelToggles() {
             size="xs"
             variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
             onClick={() => togglePanel('insights')}
-            aria-label="Toggle insights panel"
+            aria-label={t('toggleInsightsPanel')}
          >
             <BarChart3 className="size-4" />
          </Button>
@@ -205,7 +216,7 @@ function PanelToggles() {
             size="xs"
             variant={openPanel === 'hidden' ? 'ghost' : 'secondary'}
             onClick={() => togglePanel('hidden')}
-            aria-label="Toggle side panel"
+            aria-label={t('toggleSidePanel')}
          >
             <PanelRight className="size-4" />
          </Button>
@@ -214,6 +225,9 @@ function PanelToggles() {
 }
 
 export default function Header({ projectId }: { projectId: string }) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
    const router = useRouter();
@@ -226,7 +240,7 @@ export default function Header({ projectId }: { projectId: string }) {
    const handleCopyLink = () => {
       const url = `${window.location.origin}/${orgId}/project/${projectId}/overview`;
       navigator.clipboard.writeText(url);
-      toast.success('Link copied to clipboard');
+      toast.success(t('linkCopiedToClipboard'));
    };
 
    const handleDelete = async () => {
@@ -243,9 +257,9 @@ export default function Header({ projectId }: { projectId: string }) {
                <div className="flex items-center gap-1.5 text-sm min-w-0">
                   <Link
                      href={`/${orgId}/projects`}
-                     className="text-muted-foreground hover:text-foreground transition-colors"
+                     className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                   >
-                     Projects
+                     {tCommon('projects')}
                   </Link>
                   <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
                   <span className="inline-flex size-5 bg-muted/50 items-center justify-center rounded shrink-0">
@@ -280,7 +294,7 @@ export default function Header({ projectId }: { projectId: string }) {
                   <DropdownMenuContent align="end">
                      <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
                         <Trash2 className="size-3.5" />
-                        Delete project
+                        {t('deleteProject')}
                      </DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>
@@ -290,14 +304,16 @@ export default function Header({ projectId }: { projectId: string }) {
          <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete project &ldquo;{project.name}&rdquo;?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                     {t('deleteProjectName', { name: project.name })}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
-                     This will permanently delete this project and cannot be undone.
+                     {t('thisWillPermanentlyDeleteThis')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDelete}>Delete project</AlertDialogAction>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleDelete}>{t('deleteProject')}</AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
          </AlertDialog>

@@ -7,7 +7,7 @@
       "build": "next build",
       "start": "next start -p 3001",
       "start:prod": "next start -p 3001",
-      "test": "node --import tsx --test lib/issue-bulk-actions.test.ts lib/issue-filter-query.test.ts lib/project-template-default.test.ts lib/project-milestone-timeline.test.ts lib/initiative-hierarchy.test.ts lib/project-grouping.test.ts lib/issue-sorting.test.ts lib/issue-grouping.test.ts lib/issue-list-cache.test.ts lib/issue-timeline.test.ts lib/issue-time-labels.test.ts lib/issue-copy.test.ts lib/issue-create-team.test.ts lib/workspace-invitation.test.ts lib/documents-tree.test.ts lib/page-autosave.test.ts lib/upload-queue.test.ts lib/cost-report.test.ts lib/drive.test.ts",
+      "test": "node --import tsx --test lib/issue-bulk-actions.test.ts lib/issue-filter-query.test.ts lib/project-template-default.test.ts lib/project-milestone-timeline.test.ts lib/initiative-hierarchy.test.ts lib/project-grouping.test.ts lib/issue-sorting.test.ts lib/issue-grouping.test.ts lib/issue-list-cache.test.ts lib/issue-timeline.test.ts lib/issue-time-labels.test.ts lib/issue-copy.test.ts lib/issue-create-team.test.ts lib/workspace-invitation.test.ts lib/documents-tree.test.ts lib/page-autosave.test.ts lib/upload-queue.test.ts lib/cost-report.test.ts lib/drive.test.ts i18n/locale.test.ts i18n/format.test.ts i18n/messages.test.ts i18n/hardcoded-text.test.ts",
       "test:e2e:issue-bulk": "playwright test --config playwright.config.ts",
       "lint": "next lint",
       "format": "prettier --write ."
@@ -75,6 +75,7 @@
       "tailwind-merge": "^3.0.2",
       "tailwindcss-animate": "^1.0.7",
       "tiptap-markdown": "^0.9.0",
+      "use-intl": "^4.16.2",
       "usehooks-ts": "^3.1.1",
       "uuid": "^11.1.0",
       "zod": "^3.24.2",
@@ -82,6 +83,7 @@
    },
    "devDependencies": {
       "@eslint/eslintrc": "^3",
+      "@formatjs/icu-messageformat-parser": "^3.5.23",
       "@playwright/test": "^1.64.1",
       "@tailwindcss/postcss": "^4",
       "@types/markdown-it": "^14.2.0",

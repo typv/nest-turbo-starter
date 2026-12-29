@@ -12,8 +12,11 @@ import { NavTeamsSettings } from '@/components/layout/sidebar/nav-teams-settings
 import { OrgSwitcher } from '@/components/layout/sidebar/org-switcher';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader } from '@/components/ui/sidebar';
 import { BackToApp } from '@/components/layout/sidebar/back-to-app';
+import { useTranslations } from 'use-intl';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+   const t = useTranslations('layout');
+
    const pathname = usePathname();
    const isSettings = pathname.includes('/settings');
 
@@ -36,7 +39,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
          </SidebarContent>
          <SidebarFooter>
             <div className="w-full flex items-center justify-between px-2 py-1.5 border-t border-border/40">
-               <span className="text-[11px] font-mono text-muted-foreground">Circle v2.0</span>
+               <span className="text-[11px] font-mono text-muted-foreground">{t('circleV20')}</span>
                <HelpButton />
             </div>
          </SidebarFooter>

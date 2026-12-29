@@ -1,15 +1,13 @@
+import type { Locale } from '../i18n/locale';
+import type { Translator } from '../i18n/types';
 import type { CostAmount, CostCurrency, CostItem, CostKind } from '../services/costs.service';
 
 export type CostGroupBy = 'project' | 'item' | 'kind';
 
 /** Filter value for costs that belong to no project. */
 export const SHARED_COSTS = 'shared';
-const SHARED_LABEL = 'Shared costs';
 
-export const COST_KIND_LABELS: Record<CostKind, string> = {
-   monthly: 'Monthly',
-   one_time: 'One-time',
-};
+export const COST_KINDS: CostKind[] = ['monthly', 'one_time'];
 
 const MAX_SERIES = 5;
 const MAX_VND = 1_000_000_000_000;
@@ -31,38 +29,52 @@ export function recentMonths(count: number, now = new Date()) {
 export const MAX_PERIOD_MONTHS = 24;
 
 /** Explains why a period cannot be shown, or returns null for a valid one. */
-export function periodProblem(from: string, to: string) {
-   if (from > to) return 'The start month must not be after the end month.';
+export function periodProblem(from: string, to: string): 'startAfterEnd' | 'tooManyMonths' | null {
+   if (from > to) return 'startAfterEnd';
    const [fromYear, fromIndex] = from.split('-').map(Number);
    const [toYear, toIndex] = to.split('-').map(Number);
    return (toYear - fromYear) * 12 + toIndex - fromIndex >= MAX_PERIOD_MONTHS
-      ? `Choose at most ${MAX_PERIOD_MONTHS} months.`
+      ? 'tooManyMonths'
       : null;
 }
 
-const monthFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' });
+const INTL_LOCALE: Record<Locale, string> = { en: 'en-US', vi: 'vi-VN' };
 
-export function formatMonth(month: string) {
-   const [year, index] = month.split('-').map(Number);
-   return monthFormat.format(new Date(year, index - 1));
-}
+/** Months and amounts as people of a locale write them. */
+export function createCostFormatters(locale: Locale) {
+   const intl = INTL_LOCALE[locale];
+   const month = new Intl.DateTimeFormat(intl, { month: 'short', year: 'numeric' });
+   const monthName = new Intl.DateTimeFormat(intl, { month: 'long' });
+   const vnd = new Intl.NumberFormat(intl, { style: 'currency', currency: 'VND' });
+   const usd = new Intl.NumberFormat(intl, { style: 'currency', currency: 'USD' });
+   const compact = new Intl.NumberFormat(intl, { maximumFractionDigits: 1 });
+   const percent = new Intl.NumberFormat(intl, { style: 'percent', maximumFractionDigits: 1 });
+   const [billion, million, thousand] = locale === 'vi' ? [' tỷ', ' tr', ' k'] : ['B', 'M', 'K'];
 
-/* ---------------------------------- Money ---------------------------------- */
-
-const vndFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'VND' });
-const usdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-const compactFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
-
-export const formatVnd = (value: number) => vndFormat.format(value);
-
-export function formatOriginal({ amount, currency }: CostAmount) {
-   return currency === 'USD' ? usdFormat.format(amount) : formatVnd(amount);
-}
-
-export function formatCompactVnd(value: number) {
-   const [divisor, unit] =
-      value >= 1e9 ? [1e9, 'B'] : value >= 1e6 ? [1e6, 'M'] : value >= 1e3 ? [1e3, 'K'] : [1, ''];
-   return `${compactFormat.format(value / divisor)}${unit}`;
+   const formatVnd = (value: number) => vnd.format(value);
+   return {
+      formatVnd,
+      formatMonth(value: string) {
+         const [year, index] = value.split('-').map(Number);
+         if (locale === 'vi') return `${String(index).padStart(2, '0')}/${year}`;
+         return month.format(new Date(year, index - 1));
+      },
+      formatMonthName: (index: number) => monthName.format(new Date(2000, index)),
+      formatOriginal: ({ amount, currency }: CostAmount) =>
+         currency === 'USD' ? usd.format(amount) : formatVnd(amount),
+      formatCompactVnd(value: number) {
+         const [divisor, unit] =
+            value >= 1e9
+               ? [1e9, billion]
+               : value >= 1e6
+                 ? [1e6, million]
+                 : value >= 1e3
+                   ? [1e3, thousand]
+                   : [1, ''];
+         return `${compact.format(value / divisor)}${unit}`;
+      },
+      formatPercent: (value: number) => percent.format(value),
+   };
 }
 
 /** Matches the rounding of the server. */
@@ -100,9 +112,9 @@ export function nextPriceMonth(item: CostItem, month: string) {
 
 /* ---------------------------- Filters and groups --------------------------- */
 
-export function projectLabel(project: CostItem['project']) {
-   if (!project) return SHARED_LABEL;
-   return project.deleted ? `${project.name} (deleted)` : project.name;
+export function projectLabel(project: CostItem['project'], t: Translator<'catalog'>) {
+   if (!project) return t('cost.shared');
+   return project.deleted ? t('cost.deletedProject', { name: project.name }) : project.name;
 }
 
 export interface CostFilters {
@@ -118,9 +130,9 @@ export function filterCosts(items: CostItem[], { projectId, kind }: CostFilters)
    );
 }
 
-export function projectOptions(items: CostItem[]) {
+export function projectOptions(items: CostItem[], t: Translator<'catalog'>) {
    const labels = new Map(
-      items.map((item) => [item.project?.id ?? SHARED_COSTS, projectLabel(item.project)])
+      items.map((item) => [item.project?.id ?? SHARED_COSTS, projectLabel(item.project, t)])
    );
    return [...labels]
       .map(([value, label]) => ({ value, label }))
@@ -144,14 +156,18 @@ function groupKeyOf(item: CostItem, groupBy: CostGroupBy) {
 }
 
 /** Groups with a cost in the report, largest first. */
-export function groupCosts(items: CostItem[], groupBy: CostGroupBy): CostGroup[] {
+export function groupCosts(
+   items: CostItem[],
+   groupBy: CostGroupBy,
+   t: Translator<'catalog'>
+): CostGroup[] {
    const nameCounts = new Map<string, number>();
    for (const { name } of items) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
    const labelOf = (item: CostItem) => {
-      if (groupBy === 'project') return projectLabel(item.project);
-      if (groupBy === 'kind') return COST_KIND_LABELS[item.kind];
+      if (groupBy === 'project') return projectLabel(item.project, t);
+      if (groupBy === 'kind') return t(`costKind.${item.kind}`);
       return nameCounts.get(item.name)! > 1
-         ? `${item.name} · ${projectLabel(item.project)}`
+         ? `${item.name} · ${projectLabel(item.project, t)}`
          : item.name;
    };
 
@@ -186,7 +202,11 @@ export interface CostSeries {
  * Series are stacked in slot order, the order in which the palette was checked
  * for colour-blind readers.
  */
-export function chartSeries(allGroups: CostGroup[], visibleGroups: CostGroup[]): CostSeries[] {
+export function chartSeries(
+   allGroups: CostGroup[],
+   visibleGroups: CostGroup[],
+   t: Translator<'catalog'>
+): CostSeries[] {
    const reserved = new Map(allGroups.slice(0, MAX_SERIES).map((group, i) => [group.key, i + 1]));
    const top = visibleGroups.slice(0, MAX_SERIES);
    const rest = visibleGroups.slice(MAX_SERIES);
@@ -207,7 +227,7 @@ export function chartSeries(allGroups: CostGroup[], visibleGroups: CostGroup[]):
       ...series,
       {
          id: 'other',
-         label: `Other (${rest.length})`,
+         label: t('cost.other', { count: rest.length }),
          color: 'var(--series-other)',
          groupKeys: rest.map((group) => group.key),
       },
@@ -245,8 +265,12 @@ export function monthTotal(groups: CostGroup[], month: string) {
 /* --------------------------------- Summary --------------------------------- */
 
 export function summarize(months: string[], items: CostItem[]) {
-   const groups = groupCosts(items, 'kind');
-   const totals = months.map((month) => monthTotal(groups, month));
+   const totals = months.map((month) =>
+      items.reduce(
+         (sum, item) => sum + (item.monthly.find((entry) => entry.month === month)?.vnd ?? 0),
+         0
+      )
+   );
    const current = totals.at(-1) ?? 0;
    const previous = totals.at(-2) ?? 0;
    const firstWithCost = totals.findIndex((total) => total > 0);

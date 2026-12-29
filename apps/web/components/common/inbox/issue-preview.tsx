@@ -19,6 +19,8 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { NotificationBox } from './icons/motification-box';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface IssuePreviewProps {
    notification?: InboxItem;
@@ -31,6 +33,11 @@ interface IssuePreviewProps {
  * from issue-details) plus the notification context.
  */
 export default function IssuePreview({ notification, onMarkAsRead }: IssuePreviewProps) {
+   const tCatalog = useTranslations('catalog');
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { getUnreadCount } = useNotificationsStore();
    const { data: issues = [] } = useIssues();
@@ -49,10 +56,10 @@ export default function IssuePreview({ notification, onMarkAsRead }: IssuePrevie
          <div className="flex flex-col items-center justify-center h-full p-8 text-center">
             <NotificationBox className="w-16 h-16 mb-4 text-muted-foreground/50" />
             <h3 className="text-lg font-semibold text-muted-foreground mb-2">
-               {unreadCount} unread notification{unreadCount !== 1 ? 's' : ''}
+               {t('unreadCountUnreadNotifications', { unreadCount })}
             </h3>
             <p className="text-sm text-muted-foreground max-w-sm">
-               Select a notification from the list to view its details and take action.
+               {t('selectANotificationFromThe')}
             </p>
          </div>
       );
@@ -81,12 +88,12 @@ export default function IssuePreview({ notification, onMarkAsRead }: IssuePrevie
                      className="gap-1"
                   >
                      <Check className="size-4" />
-                     Mark as read
+                     {t('markAsRead')}
                   </Button>
                )}
                <Button variant="ghost" size="xs" asChild>
                   <Link href={`/${orgId ?? ''}/issue/${displayIssue.identifier}`}>
-                     Open
+                     {t('open')}
                      <ArrowUpRight className="size-3.5 ml-0.5" />
                   </Link>
                </Button>
@@ -115,7 +122,9 @@ export default function IssuePreview({ notification, onMarkAsRead }: IssuePrevie
                         </div>
                      </div>
                      <div className="min-w-0 text-sm">
-                        <span className="font-medium">{actor?.name ?? 'Unknown member'}</span>{' '}
+                        <span className="font-medium">
+                           {actor?.name ?? tCommon('unknownMember')}
+                        </span>{' '}
                         <span className="text-muted-foreground">· {notification.timestamp}</span>
                         <p className="text-foreground/90 mt-0.5">{notification.content}</p>
                      </div>
@@ -133,7 +142,7 @@ export default function IssuePreview({ notification, onMarkAsRead }: IssuePrevie
                      </span>
                      <span className="flex items-center gap-1.5 text-muted-foreground">
                         {renderPriorityIcon(displayIssue.priority?.id, 'size-3.5')}
-                        {displayIssue.priority?.name}
+                        {displayIssue.priority && priorityLabel(displayIssue.priority)}
                      </span>
                      {displayIssue.assignee && (
                         <span className="flex items-center gap-1.5">
@@ -168,7 +177,10 @@ export default function IssuePreview({ notification, onMarkAsRead }: IssuePrevie
                   </div>
 
                   {isDetailError ? (
-                     <QueryErrorState subject="issue activity" error={detailError} />
+                     <QueryErrorState
+                        subject={tCatalog('subject.issueActivity')}
+                        error={detailError}
+                     />
                   ) : (
                      <ActivityFeed
                         activity={detail?.activity ?? []}

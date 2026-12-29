@@ -16,6 +16,7 @@ import type { LabelInterface } from '@/mock-data/labels';
 import { CheckIcon, Loader2, Plus, TagIcon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 interface LabelSelectorProps {
    selectedLabels: LabelInterface[];
@@ -40,6 +41,8 @@ export function LabelSelector({
    scope = 'issue',
    teamId,
 }: LabelSelectorProps) {
+   const t = useTranslations('layout');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [search, setSearch] = useState('');
@@ -144,13 +147,13 @@ export function LabelSelector({
             >
                <Command>
                   <CommandInput
-                     placeholder="Search labels..."
+                     placeholder={t('searchLabels')}
                      value={search}
                      onValueChange={setSearch}
                   />
                   <CommandList>
                      <CommandEmpty>
-                        {canCreate ? 'Create a new label below.' : 'No labels found.'}
+                        {canCreate ? t('createANewLabelBelow') : t('noLabelsFound')}
                      </CommandEmpty>
                      {canCreate && (
                         <CommandGroup>
@@ -176,7 +179,7 @@ export function LabelSelector({
                               ) : (
                                  <Plus className="size-4" />
                               )}
-                              Create “{search.trim()}”
+                              {t('create', { value: search.trim() })}
                            </CommandItem>
                         </CommandGroup>
                      )}

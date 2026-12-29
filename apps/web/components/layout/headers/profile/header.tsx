@@ -17,17 +17,19 @@ import { parseAsString, useQueryState } from 'nuqs';
 import { useEffect, useRef } from 'react';
 import { DisplayOptions } from '../display-options';
 import Notifications from '../issues/notifications';
+import { useTranslations } from 'use-intl';
 
 const PROFILE_TABS = [
-   { label: 'Assigned', value: 'assigned' },
-   { label: 'Created', value: 'created' },
-];
+   { labelKey: 'assigned', value: 'assigned' },
+   { labelKey: 'created', value: 'created' },
+] as const;
 
 function ProfileTabs() {
+   const t = useTranslations('layout');
    const [activeTab, setActiveTab] = useQueryState('tab', parseAsString.withDefault('assigned'));
 
    return (
-      <div className="flex items-center gap-1">
+      <div className="flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar">
          {PROFILE_TABS.map((tab) => {
             const isActive = activeTab === tab.value;
             return (
@@ -37,13 +39,13 @@ function ProfileTabs() {
                   onClick={() => void setActiveTab(tab.value === 'assigned' ? null : tab.value)}
                   aria-current={isActive ? 'page' : undefined}
                   className={cn(
-                     'px-2.5 h-7 inline-flex items-center rounded-full border text-xs font-medium transition-colors',
+                     'px-2.5 h-7 inline-flex items-center whitespace-nowrap rounded-full border text-xs font-medium transition-colors',
                      isActive
                         ? 'bg-foreground/10 text-foreground border-border'
                         : 'bg-foreground/5 border-transparent text-muted-foreground hover:text-foreground hover:bg-foreground/10'
                   )}
                >
-                  {tab.label}
+                  {t(tab.labelKey)}
                </button>
             );
          })}
@@ -52,6 +54,9 @@ function ProfileTabs() {
 }
 
 function HeaderSearch() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { isSearchOpen, toggleSearch, closeSearch, setSearchQuery, searchQuery } =
       useSearchStore();
    const searchInputRef = useRef<HTMLInputElement>(null);
@@ -87,7 +92,7 @@ function HeaderSearch() {
                ref={searchInputRef}
                value={searchQuery}
                onChange={(event) => setSearchQuery(event.target.value)}
-               placeholder="Search issues..."
+               placeholder={tCommon('searchIssues')}
                className="pl-8 h-7 text-sm"
                onKeyDown={(event) => {
                   if (event.key === 'Escape') {
@@ -106,7 +111,7 @@ function HeaderSearch() {
             size="icon"
             onClick={toggleSearch}
             className="h-8 w-8"
-            aria-label="Search"
+            aria-label={t('search')}
          >
             <SearchIcon className="h-4 w-4" />
          </Button>
@@ -116,6 +121,9 @@ function HeaderSearch() {
 }
 
 export default function Header({ member }: { member: Member }) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const [activeTab] = useQueryState('tab', parseAsString.withDefault('assigned'));
    const { data: issues = [] } = useIssues();
@@ -136,7 +144,7 @@ export default function Header({ member }: { member: Member }) {
                      href={`/${orgId}/members`}
                      className="text-muted-foreground hover:text-foreground transition-colors"
                   >
-                     Members
+                     {tCommon('members')}
                   </Link>
                   <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
                   <Avatar className="size-5 shrink-0">
@@ -157,7 +165,7 @@ export default function Header({ member }: { member: Member }) {
             <div className="flex items-center gap-3">
                <ProfileTabs />
                <span className="text-sm text-muted-foreground hidden sm:inline">
-                  {count} {count === 1 ? 'issue' : 'issues'}
+                  {count} {count === 1 ? t('issue') : tCommon('issues')}
                </span>
             </div>
             <div className="flex items-center gap-1">
@@ -166,7 +174,7 @@ export default function Header({ member }: { member: Member }) {
                   size="xs"
                   variant={openPanel === 'insights' ? 'secondary' : 'ghost'}
                   onClick={() => togglePanel('insights')}
-                  aria-label="Toggle insights panel"
+                  aria-label={t('toggleInsightsPanel')}
                >
                   <BarChart3 className="size-4" />
                </Button>
@@ -176,7 +184,7 @@ export default function Header({ member }: { member: Member }) {
                      openPanel !== 'hidden' && openPanel !== 'insights' ? 'secondary' : 'ghost'
                   }
                   onClick={() => togglePanel('hidden')}
-                  aria-label="Toggle profile panel"
+                  aria-label={t('toggleProfilePanel')}
                >
                   <PanelRight className="size-4" />
                </Button>

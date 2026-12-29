@@ -24,13 +24,15 @@ import { useWorkspace } from '@/hooks/queries/use-workspaces-query';
 import { getProjectStatusOptions, renderProjectStatusIcon } from '@/lib/project-status';
 import type { ProjectStatusCategory } from '@/services/project-statuses.service';
 import { SettingsShell } from './shared';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
-const CATEGORY_GROUPS: { label: string; category: ProjectStatusCategory }[] = [
-   { label: 'Backlog', category: 'backlog' },
-   { label: 'Planned', category: 'unstarted' },
-   { label: 'In Progress', category: 'started' },
-   { label: 'Completed', category: 'completed' },
-   { label: 'Canceled', category: 'canceled' },
+const CATEGORY_GROUPS: { labelKey: MessageKey<'settings'>; category: ProjectStatusCategory }[] = [
+   { labelKey: 'backlog', category: 'backlog' },
+   { labelKey: 'planned', category: 'unstarted' },
+   { labelKey: 'inProgress', category: 'started' },
+   { labelKey: 'completed', category: 'completed' },
+   { labelKey: 'canceled', category: 'canceled' },
 ];
 
 const COLORS = [
@@ -45,6 +47,10 @@ const COLORS = [
 ];
 
 export default function ProjectStatusesSettings() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId = '' } = useParams<{ orgId?: string }>();
    const { data: workspace } = useWorkspace(orgId, Boolean(orgId));
    const { data: projects = [], isLoading: projectsLoading, error: projectsError } = useProjects();
@@ -112,7 +118,7 @@ export default function ProjectStatusesSettings() {
       if (!workspaceId) return;
       const normalizedName = name.trim();
       if (!normalizedName) {
-         setFormError('Enter a status name.');
+         setFormError(t('enterAStatusName'));
          return;
       }
       setFormError('');
@@ -128,29 +134,29 @@ export default function ProjectStatusesSettings() {
          });
          setDialogOpen(false);
       } catch (cause) {
-         setFormError(cause instanceof Error ? cause.message : 'Could not create status.');
+         setFormError(cause instanceof Error ? cause.message : t('couldNotCreateStatus'));
       }
    };
 
    return (
       <SettingsShell
-         title="Project statuses"
-         description="Project statuses define the workflow that projects go through from start to completion"
+         title={t('projectStatuses')}
+         description={t('projectStatusesDefineTheWorkflow')}
       >
          <div className="rounded-lg border bg-container overflow-hidden">
             {groups.map((group) => (
                <div key={group.category}>
                   <div className="flex items-center justify-between px-4 py-2 bg-accent/30 border-y first:border-t-0 border-border/50">
-                     <span className="text-sm text-muted-foreground">{group.label}</span>
+                     <span className="text-sm text-muted-foreground">{t(group.labelKey)}</span>
                      <Button
                         type="button"
                         size="icon"
                         variant="ghost"
-                        aria-label={`Add ${group.label.toLowerCase()} status`}
+                        aria-label={t('addStatus', { value: t(group.labelKey).toLowerCase() })}
                         title={
                            canManage
-                              ? `Add ${group.label.toLowerCase()} status`
-                              : 'Only workspace owners and admins can add statuses'
+                              ? t('addStatus', { value: t(group.labelKey).toLowerCase() })
+                              : t('onlyWorkspaceOwnersAndAdmins')
                         }
                         disabled={!canManage || !workspaceId}
                         onClick={() => openCreate(group.category)}
@@ -161,11 +167,13 @@ export default function ProjectStatusesSettings() {
                   </div>
                   {(isLoading || projectsLoading) && group.statuses.length === 0 && (
                      <div className="px-4 py-3 text-xs text-muted-foreground">
-                        Loading statuses...
+                        {t('loadingStatuses')}
                      </div>
                   )}
                   {!isLoading && !projectsLoading && group.statuses.length === 0 && (
-                     <div className="px-4 py-3 text-xs text-muted-foreground">No statuses</div>
+                     <div className="px-4 py-3 text-xs text-muted-foreground">
+                        {t('noStatuses')}
+                     </div>
                   )}
                   {group.statuses.map((status) => (
                      <div key={status.id} className="flex items-center gap-3 px-4 py-3">
@@ -175,7 +183,8 @@ export default function ProjectStatusesSettings() {
                         <div>
                            <div className="text-sm font-medium">{status.name}</div>
                            <div className="text-xs text-muted-foreground">
-                              {status.count} {status.count === 1 ? 'project' : 'projects'}
+                              {status.count}{' '}
+                              {status.count === 1 ? t('project') : tCommon('projects2')}
                            </div>
                         </div>
                      </div>
@@ -185,30 +194,31 @@ export default function ProjectStatusesSettings() {
          </div>
          {error && (
             <QueryErrorState
-               subject="project statuses"
+               subject={tCatalog('subject.projectStatuses')}
                error={error}
                onRetry={() => void refetch()}
                compact
             />
          )}
-         {projectsError && <QueryErrorState subject="projects" error={projectsError} compact />}
+         {projectsError && (
+            <QueryErrorState subject={tCatalog('subject.projects')} error={projectsError} compact />
+         )}
          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogContent>
                <form onSubmit={submit}>
                   <DialogHeader>
                      <DialogTitle>
-                        New {CATEGORY_GROUPS.find((group) => group.category === category)?.label}{' '}
-                        status
+                        {t('newLabelStatus', {
+                           label: tCatalog(`projectStatusType.${category}`),
+                        })}
                      </DialogTitle>
-                     <DialogDescription>
-                        This status will be available to projects in this workspace.
-                     </DialogDescription>
+                     <DialogDescription>{t('thisStatusWillBeAvailable')}</DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <Input
                         value={name}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="Status name"
+                        placeholder={t('statusName')}
                         maxLength={80}
                         required
                         autoFocus
@@ -216,17 +226,17 @@ export default function ProjectStatusesSettings() {
                      <Textarea
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
-                        placeholder="Description (optional)"
+                        placeholder={tCommon('descriptionOptional')}
                         maxLength={500}
                      />
                      <fieldset>
-                        <legend className="text-sm font-medium mb-2">Color</legend>
+                        <legend className="text-sm font-medium mb-2">{t('color')}</legend>
                         <div className="flex flex-wrap gap-2">
                            {COLORS.map((swatch) => (
                               <button
                                  key={swatch}
                                  type="button"
-                                 aria-label={`Choose ${swatch} status color`}
+                                 aria-label={t('chooseSwatchStatusColor', { swatch })}
                                  aria-pressed={color === swatch}
                                  onClick={() => setColor(swatch)}
                                  className={`size-7 rounded-full border-2 ${color === swatch ? 'border-foreground' : 'border-transparent'}`}
@@ -243,10 +253,10 @@ export default function ProjectStatusesSettings() {
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button type="submit" disabled={createStatus.isPending || !name.trim()}>
-                        {createStatus.isPending ? 'Creating...' : 'Create status'}
+                        {createStatus.isPending ? tCommon('creating') : t('createStatus')}
                      </Button>
                   </DialogFooter>
                </form>

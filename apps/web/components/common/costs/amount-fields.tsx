@@ -9,8 +9,10 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
-import { type AmountDraft, formatVnd, parseAmount, toVnd } from '@/lib/cost-report';
+import { type AmountDraft, parseAmount, toVnd } from '@/lib/cost-report';
 import type { CostAmount, CostCurrency } from '@/services/costs.service';
+import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 export const EMPTY_AMOUNT: AmountDraft = { amount: '', currency: 'VND', exchangeRate: '' };
 
@@ -29,6 +31,9 @@ interface AmountFieldsProps {
 }
 
 export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
+   const { formatVnd } = useCostFormatters();
+   const t = useTranslations('workspace');
+
    const value = parseAmount(draft);
    const isUsd = draft.currency === 'USD';
    const isFilled = draft.amount.trim() !== '' && (!isUsd || draft.exchangeRate.trim() !== '');
@@ -38,7 +43,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
       <div className="space-y-2">
          <div className="grid grid-cols-[1fr_6rem] gap-2">
             <div className="space-y-2">
-               <Label htmlFor="cost-amount">Amount</Label>
+               <Label htmlFor="cost-amount">{t('amount')}</Label>
                <Input
                   id="cost-amount"
                   inputMode="decimal"
@@ -52,7 +57,7 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
                />
             </div>
             <div className="space-y-2">
-               <Label htmlFor="cost-currency">Currency</Label>
+               <Label htmlFor="cost-currency">{t('currency')}</Label>
                <Select
                   value={draft.currency}
                   onValueChange={(currency) =>
@@ -64,15 +69,15 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
                      <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                     <SelectItem value="VND">VND</SelectItem>
-                     <SelectItem value="USD">USD</SelectItem>
+                     <SelectItem value="VND">{t('vnd')}</SelectItem>
+                     <SelectItem value="USD">{t('usd')}</SelectItem>
                   </SelectContent>
                </Select>
             </div>
          </div>
          {isUsd && (
             <div className="space-y-2">
-               <Label htmlFor="cost-exchange-rate">Exchange rate (VND per USD)</Label>
+               <Label htmlFor="cost-exchange-rate">{t('exchangeRateVndPerUsd')}</Label>
                <Input
                   id="cost-exchange-rate"
                   inputMode="decimal"
@@ -92,10 +97,10 @@ export function AmountFields({ draft, onChange, disabled }: AmountFieldsProps) {
             className={isInvalid ? 'text-xs text-destructive' : 'text-xs text-muted-foreground'}
          >
             {isInvalid
-               ? 'Use digits only, with a point for up to 2 decimals. The limit is 1,000 billion VND.'
+               ? t('useDigitsOnlyWithA')
                : value
                  ? `= ${formatVnd(toVnd(value))}`
-                 : 'Enter the number without thousands separators.'}
+                 : t('enterTheNumberWithoutThousands')}
          </p>
       </div>
    );

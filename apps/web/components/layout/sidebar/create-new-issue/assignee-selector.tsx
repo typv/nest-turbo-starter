@@ -16,6 +16,7 @@ import type { User } from '@/mock-data/users';
 import { CheckIcon, UserCircle } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { useTranslations } from 'use-intl';
 
 interface AssigneeSelectorProps {
    assignee: User | null;
@@ -30,6 +31,9 @@ export function AssigneeSelector({
    onInteractionStart,
    onChange,
 }: AssigneeSelectorProps) {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string | null>(assignee?.id || null);
@@ -86,7 +90,7 @@ export function AssigneeSelector({
                   ) : (
                      <UserCircle className="size-5" />
                   )}
-                  <span>{value && selectedUser ? selectedUser.name : 'Unassigned'}</span>
+                  <span>{value && selectedUser ? selectedUser.name : tCommon('unassigned')}</span>
                </Button>
             </PopoverTrigger>
             <PopoverContent
@@ -95,9 +99,9 @@ export function AssigneeSelector({
                onPointerDownCapture={() => onInteractionStart?.()}
             >
                <Command>
-                  <CommandInput placeholder="Assign to..." />
+                  <CommandInput placeholder={t('assignTo')} />
                   <CommandList>
-                     <CommandEmpty>No users found.</CommandEmpty>
+                     <CommandEmpty>{t('noUsersFound')}</CommandEmpty>
                      <CommandGroup>
                         <CommandItem
                            value="unassigned"
@@ -106,7 +110,7 @@ export function AssigneeSelector({
                         >
                            <div className="flex items-center gap-2">
                               <UserCircle className="size-5" />
-                              Unassigned
+                              {tCommon('unassigned')}
                            </div>
                            {value === null && <CheckIcon size={16} className="ml-auto" />}
                            <span className="text-muted-foreground text-xs">

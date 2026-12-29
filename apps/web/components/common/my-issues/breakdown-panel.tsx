@@ -6,6 +6,8 @@ import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useRightPanelStore } from '@/store/right-panel-store';
 import { X } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 type BreakdownTab = 'labels' | 'priority' | 'projects' | 'teams';
 
@@ -43,6 +45,10 @@ const PRIORITY_COLORS: Record<string, string> = {
  * over the currently displayed issues (Linear side panel).
  */
 export function BreakdownPanel({ issues }: { issues: Issue[] }) {
+   const { priorityLabel } = useCatalogLabels();
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { closePanel } = useRightPanelStore();
    const [tab, setTab] = useState<BreakdownTab>('labels');
    const { data: teams = [] } = useTeams();
@@ -66,7 +72,7 @@ export function BreakdownPanel({ issues }: { issues: Issue[] }) {
          } else if (tab === 'priority') {
             bump(issue.priority.id, {
                key: issue.priority.id,
-               label: issue.priority.name,
+               label: priorityLabel(issue.priority),
                color: PRIORITY_COLORS[issue.priority.id] ?? '#94a3b8',
             });
          } else if (tab === 'projects') {
@@ -82,7 +88,7 @@ export function BreakdownPanel({ issues }: { issues: Issue[] }) {
          }
       }
       return [...counter.values()].sort((a, b) => b.count - a.count);
-   }, [tab, issues, teams]);
+   }, [issues, tab, priorityLabel, teams]);
 
    return (
       <div className="w-full h-full overflow-y-auto p-4 flex flex-col gap-4">
@@ -90,10 +96,10 @@ export function BreakdownPanel({ issues }: { issues: Issue[] }) {
             <div className="flex items-center gap-1.5 flex-wrap">
                {(
                   [
-                     ['labels', 'Labels'],
-                     ['priority', 'Priority'],
-                     ['projects', 'Projects'],
-                     ['teams', 'Teams'],
+                     ['labels', tCommon('labels')],
+                     ['priority', tCommon('priority')],
+                     ['projects', tCommon('projects')],
+                     ['teams', tCommon('teams')],
                   ] as const
                ).map(([key, label]) => (
                   <button
@@ -113,7 +119,7 @@ export function BreakdownPanel({ issues }: { issues: Issue[] }) {
             <button
                onClick={() => closePanel()}
                className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-               aria-label="Close panel"
+               aria-label={t('closePanel')}
             >
                <X className="size-4" />
             </button>
@@ -135,7 +141,7 @@ export function BreakdownPanel({ issues }: { issues: Issue[] }) {
                </div>
             ))}
             {rows.length === 0 && (
-               <span className="text-sm text-muted-foreground py-6 text-center">No data</span>
+               <span className="text-sm text-muted-foreground py-6 text-center">{t('noData')}</span>
             )}
          </div>
       </div>

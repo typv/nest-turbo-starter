@@ -10,6 +10,7 @@ import { initiativeKeys } from './keys';
 import { toast } from 'sonner';
 import { useParams } from 'next/navigation';
 import { useWorkspaces } from './use-workspaces-query';
+import { useTranslations } from 'use-intl';
 
 export function useInitiatives(workspaceId?: string) {
    const { orgId } = useParams<{ orgId?: string }>();
@@ -34,6 +35,8 @@ export function useInitiative(id: string, enabled = true) {
 }
 
 export function useCreateInitiative() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -41,15 +44,17 @@ export function useCreateInitiative() {
          initiativesService.createInitiative(payload),
       onSuccess: (newInit) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
-         toast.success(`Initiative "${newInit.name}" created`);
+         toast.success(t('initiativeNameCreated', { name: newInit.name }));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to create initiative');
+         toast.error(error.message || t('failedToCreateInitiative'));
       },
    });
 }
 
 export function useUpdateInitiative() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -58,15 +63,17 @@ export function useUpdateInitiative() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.invalidateQueries({ queryKey: initiativeKeys.detail(updated.id) });
-         toast.success('Initiative updated');
+         toast.success(t('initiativeUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update initiative');
+         toast.error(error.message || t('failedToUpdateInitiative'));
       },
    });
 }
 
 export function useReplaceInitiativeParents() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -76,15 +83,17 @@ export function useReplaceInitiativeParents() {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.invalidateQueries({ queryKey: initiativeKeys.details() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
-         toast.success('Initiative hierarchy updated');
+         toast.success(t('initiativeHierarchyUpdated'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to update initiative hierarchy');
+         toast.error(error.message || t('failedToUpdateInitiativeHierarchy'));
       },
    });
 }
 
 export function useDeleteInitiative() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
@@ -92,15 +101,17 @@ export function useDeleteInitiative() {
       onSuccess: (_, id) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.removeQueries({ queryKey: initiativeKeys.detail(id) });
-         toast.success('Initiative deleted');
+         toast.success(t('initiativeDeleted'));
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to delete initiative');
+         toast.error(error.message || t('failedToDeleteInitiative'));
       },
    });
 }
 
 export function usePostInitiativeUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({ id, payload }: { id: string; payload: InitiativeUpdatePayload }) =>
@@ -108,13 +119,15 @@ export function usePostInitiativeUpdate() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
-         toast.success('Initiative update posted');
+         toast.success(t('initiativeUpdatePosted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to post initiative update'),
+      onError: (error: Error) => toast.error(error.message || t('failedToPostInitiativeUpdate')),
    });
 }
 
 export function useUpdateInitiativeUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({
@@ -129,13 +142,15 @@ export function useUpdateInitiativeUpdate() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
-         toast.success('Initiative update edited');
+         toast.success(t('initiativeUpdateEdited'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to edit initiative update'),
+      onError: (error: Error) => toast.error(error.message || t('failedToEditInitiativeUpdate')),
    });
 }
 
 export function useDeleteInitiativeUpdate() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({ initiativeId, updateId }: { initiativeId: string; updateId: string }) =>
@@ -143,9 +158,9 @@ export function useDeleteInitiativeUpdate() {
       onSuccess: (updated) => {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
-         toast.success('Initiative update deleted');
+         toast.success(t('initiativeUpdateDeleted'));
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to delete initiative update'),
+      onError: (error: Error) => toast.error(error.message || t('failedToDeleteInitiativeUpdate')),
    });
 }
 
@@ -156,6 +171,8 @@ function useInitiativeUpdateReactionMutation(
       payload: InitiativeUpdateReactionPayload;
    }) => Promise<import('@/services/initiatives.service').Initiative>
 ) {
+   const tCommon = useTranslations('common');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn,
@@ -163,7 +180,7 @@ function useInitiativeUpdateReactionMutation(
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update reaction'),
+      onError: (error: Error) => toast.error(error.message || tCommon('failedToUpdateReaction')),
    });
 }
 
@@ -174,6 +191,8 @@ export function useAddInitiativeUpdateReaction() {
 }
 
 export function useRemoveInitiativeUpdateReaction() {
+   const tCommon = useTranslations('common');
+
    const queryClient = useQueryClient();
    return useMutation({
       mutationFn: ({
@@ -189,6 +208,6 @@ export function useRemoveInitiativeUpdateReaction() {
          queryClient.invalidateQueries({ queryKey: initiativeKeys.lists() });
          queryClient.setQueryData(initiativeKeys.detail(updated.id), updated);
       },
-      onError: (error: Error) => toast.error(error.message || 'Failed to update reaction'),
+      onError: (error: Error) => toast.error(error.message || tCommon('failedToUpdateReaction')),
    });
 }

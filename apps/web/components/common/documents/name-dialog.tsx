@@ -13,6 +13,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { useTranslations } from 'use-intl';
 
 const ICONS = [
    '📁',
@@ -52,6 +53,9 @@ export function NameDialog({
    onSubmit,
    onClose,
 }: NameDialogProps) {
+   const t = useTranslations('workspace');
+   const tCommon = useTranslations('common');
+
    const [name, setName] = React.useState(initialName);
    const [icon, setIcon] = React.useState(initialIcon);
    const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -77,7 +81,7 @@ export function NameDialog({
                   <DialogTitle className="text-base">{title}</DialogTitle>
                </DialogHeader>
                <div className="space-y-1.5">
-                  <Label htmlFor="drive-name">Name</Label>
+                  <Label htmlFor="drive-name">{tCommon('name')}</Label>
                   <Input
                      id="drive-name"
                      value={name}
@@ -88,7 +92,7 @@ export function NameDialog({
                   />
                </div>
                {initialIcon !== undefined && (
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icon">
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label={tCommon('icon')}>
                      {ICONS.map((emoji) => (
                         <Button
                            key={emoji}
@@ -96,7 +100,7 @@ export function NameDialog({
                            variant="ghost"
                            size="icon"
                            aria-pressed={icon === emoji}
-                           aria-label={`Icon ${emoji}`}
+                           aria-label={t('iconEmoji', { emoji })}
                            onClick={() => setIcon(emoji)}
                            className={cn(
                               'size-8 text-base',
@@ -110,7 +114,7 @@ export function NameDialog({
                )}
                <DialogFooter>
                   <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-                     Cancel
+                     {tCommon('cancel')}
                   </Button>
                   <Button type="submit" size="sm" disabled={!name.trim() || isSubmitting}>
                      {isSubmitting && <Loader2 className="size-3.5 animate-spin" />}

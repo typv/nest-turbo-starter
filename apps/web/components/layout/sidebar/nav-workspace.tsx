@@ -32,10 +32,12 @@ import { useEffect, useState } from 'react';
 import { CustomizeSidebarDialog } from './customize-sidebar-dialog';
 import { ROUTES } from '@/constants/routes';
 import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 interface WorkspaceNavItem {
    key: SidebarItemKey;
-   name: string;
+   nameKey: MessageKey<'layout'>;
    icon: LucideIcon;
    /** Resolves URL given orgId */
    getUrl: (orgId: string) => string;
@@ -44,44 +46,52 @@ interface WorkspaceNavItem {
 const WORKSPACE_NAV: WorkspaceNavItem[] = [
    {
       key: 'initiatives',
-      name: 'Initiatives',
+      nameKey: 'initiatives',
       icon: Compass,
       getUrl: (orgId) => ROUTES.WORKSPACE.INITIATIVES(orgId),
    },
    {
       key: 'projects',
-      name: 'Projects',
+      nameKey: 'projects',
       icon: Box,
       getUrl: (orgId) => ROUTES.WORKSPACE.PROJECTS(orgId),
    },
-   { key: 'views', name: 'Views', icon: Layers, getUrl: (orgId) => ROUTES.WORKSPACE.VIEWS(orgId) },
+   {
+      key: 'views',
+      nameKey: 'views',
+      icon: Layers,
+      getUrl: (orgId) => ROUTES.WORKSPACE.VIEWS(orgId),
+   },
    {
       key: 'documents',
-      name: 'Documents',
+      nameKey: 'documents',
       icon: FileText,
       getUrl: (orgId) => ROUTES.WORKSPACE.DOCUMENTS(orgId),
    },
    {
       key: 'costs',
-      name: 'Costs',
+      nameKey: 'costs',
       icon: Wallet,
       getUrl: (orgId) => ROUTES.WORKSPACE.COSTS(orgId),
    },
    {
       key: 'teams',
-      name: 'Teams',
+      nameKey: 'teams',
       icon: ContactRound,
       getUrl: (orgId) => ROUTES.WORKSPACE.TEAMS(orgId),
    },
    {
       key: 'members',
-      name: 'Members',
+      nameKey: 'members',
       icon: UserRound,
       getUrl: (orgId) => ROUTES.WORKSPACE.MEMBERS(orgId),
    },
 ];
 
 export function NavWorkspace() {
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
    const { visibility, order } = useSidebarPrefsStore();
@@ -107,11 +117,11 @@ export function NavWorkspace() {
 
    return (
       <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-         <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+         <SidebarGroupLabel>{tCommon('workspace')}</SidebarGroupLabel>
          <SidebarGroupAction
             type="button"
-            aria-label="Customize sidebar"
-            title="Customize sidebar"
+            aria-label={t('customizeSidebar')}
+            title={t('customizeSidebar')}
             className="text-muted-foreground"
             onClick={() => setCustomizeOpen(true)}
          >
@@ -123,7 +133,7 @@ export function NavWorkspace() {
                   <SidebarMenuButton asChild isActive={pathname === item.getUrl(orgId)}>
                      <Link href={item.getUrl(orgId)}>
                         <item.icon />
-                        <span>{item.name}</span>
+                        <span>{t(item.nameKey)}</span>
                      </Link>
                   </SidebarMenuButton>
                </SidebarMenuItem>

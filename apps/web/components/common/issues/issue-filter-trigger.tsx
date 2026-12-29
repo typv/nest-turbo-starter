@@ -13,6 +13,7 @@ import type { Issue } from '@/mock-data/issues';
 import { useFilterStore } from '@/store/filter-store';
 import { useMemo } from 'react';
 import { buildIssueFilterColumns } from './issue-filter-columns';
+import { useTranslations, useLocale } from 'use-intl';
 
 /**
  * Standalone filter button for the issue header toolbars.
@@ -21,6 +22,10 @@ import { buildIssueFilterColumns } from './issue-filter-columns';
  * every supported issue field is reachable before a filter is active.
  */
 export function IssueFilterTrigger({ projectId }: { projectId?: string }) {
+   const tCatalog = useTranslations('catalog');
+   const locale = useLocale();
+   const t = useTranslations('issues');
+
    const { filters, setFilters } = useFilterStore();
    const membersQuery = useMembers();
    const projectsQuery = useProjects();
@@ -46,6 +51,7 @@ export function IssueFilterTrigger({ projectId }: { projectId?: string }) {
    const columnsConfig = useMemo(
       () =>
          buildIssueFilterColumns(
+            tCatalog,
             members,
             projects,
             cycles,
@@ -53,7 +59,7 @@ export function IssueFilterTrigger({ projectId }: { projectId?: string }) {
             undefined,
             projectDetailQuery.data?.milestones
          ),
-      [members, projects, cycles, labels, projectDetailQuery.data?.milestones]
+      [tCatalog, members, projects, cycles, labels, projectDetailQuery.data?.milestones]
    );
 
    const faceted = useMemo(
@@ -84,7 +90,7 @@ export function IssueFilterTrigger({ projectId }: { projectId?: string }) {
    if (failedQuery) {
       return (
          <QueryErrorState
-            subject="issue filter options"
+            subject={t('issueFilterOptions')}
             error={failedQuery.error}
             compact
             onRetry={() => void failedQuery.refetch()}
@@ -93,6 +99,12 @@ export function IssueFilterTrigger({ projectId }: { projectId?: string }) {
    }
 
    return (
-      <FilterSelector columns={columns} filters={filters} actions={actions} strategy={strategy} />
+      <FilterSelector
+         locale={locale}
+         columns={columns}
+         filters={filters}
+         actions={actions}
+         strategy={strategy}
+      />
    );
 }

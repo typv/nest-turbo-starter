@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useDriveSearch } from '@/hooks/queries/use-documents-query';
 import { type Drive, driveRoutes } from '@/lib/drive';
 import type { DriveCrumb, DriveItem } from '@/services/documents.service';
+import { useTranslations } from 'use-intl';
 
 interface SearchResultsProps {
    drive: Drive;
@@ -16,15 +17,24 @@ interface SearchResultsProps {
    onNavigate: () => void;
 }
 
-const location = (path: DriveCrumb[]) =>
-   ['Documents', ...path.map((crumb) => crumb.name)].join(' / ');
-
 export function SearchResults({ drive, query, onOpenFile, onNavigate }: SearchResultsProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+
+   const location = (path: DriveCrumb[]) =>
+      [t('documents'), ...path.map((crumb) => crumb.name)].join(' / ');
+
    const { data, isLoading, isError, error, refetch } = useDriveSearch(drive, query);
    const routes = driveRoutes(drive);
 
    if (isError) {
-      return <QueryErrorState subject="search results" error={error} onRetry={() => refetch()} />;
+      return (
+         <QueryErrorState
+            subject={tCatalog('subject.searchResults')}
+            error={error}
+            onRetry={() => refetch()}
+         />
+      );
    }
    if (isLoading || !data) {
       return <Skeleton className="mx-6 my-4 h-6" />;
@@ -32,7 +42,7 @@ export function SearchResults({ drive, query, onOpenFile, onNavigate }: SearchRe
    if (data.folders.length + data.items.length === 0) {
       return (
          <p className="px-6 py-10 text-center text-sm text-muted-foreground">
-            Nothing matches “{query}”.
+            {t('nothingMatchesQuery', { query })}
          </p>
       );
    }
@@ -50,7 +60,7 @@ export function SearchResults({ drive, query, onOpenFile, onNavigate }: SearchRe
    );
 
    return (
-      <ul aria-label="Search results">
+      <ul aria-label={t('searchResults')}>
          {data.folders.map((folder) => (
             <li key={folder.id}>
                <Link href={routes.folder(folder.id)} className={rowClass} onClick={onNavigate}>

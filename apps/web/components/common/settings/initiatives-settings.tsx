@@ -5,12 +5,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useDeleteInitiative, useInitiatives } from '@/hooks/queries/use-initiatives-query';
-import { INITIATIVE_STATUS_META } from '@/lib/initiative-utils';
 import { useParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 
 export default function InitiativesSettings() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const { data: initiatives = [], isLoading, isError } = useInitiatives();
    const deleteInitiative = useDeleteInitiative();
@@ -30,19 +34,19 @@ export default function InitiativesSettings() {
          <div className="max-w-5xl mx-auto px-6 py-10 pb-20">
             <div className="flex items-start justify-between gap-4">
                <div>
-                  <h1 className="text-2xl font-medium">Initiatives</h1>
+                  <h1 className="text-2xl font-medium">{tCommon('initiatives')}</h1>
                   <p className="text-sm text-muted-foreground mt-1">
-                     Group projects into larger bodies of work and track progress from live data.
+                     {t('groupProjectsIntoLargerBodies')}
                   </p>
                </div>
                <Button size="xs" onClick={() => setCreateOpen(true)}>
-                  New initiative
+                  {t('newInitiative')}
                </Button>
             </div>
 
             <div className="flex items-center justify-between gap-3 mt-6 mb-5">
                <Input
-                  placeholder="Filter by name..."
+                  placeholder={t('filterByName')}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   className="w-72 h-8"
@@ -51,28 +55,28 @@ export default function InitiativesSettings() {
                   href={`/${orgId}/initiatives`}
                   className="text-xs text-muted-foreground hover:text-foreground"
                >
-                  Open initiatives
+                  {t('openInitiatives')}
                </Link>
             </div>
 
             {isLoading && (
-               <p className="py-8 text-sm text-muted-foreground">Loading initiatives...</p>
+               <p className="py-8 text-sm text-muted-foreground">{t('loadingInitiatives')}</p>
             )}
             {isError && (
-               <p className="py-8 text-sm text-destructive">Could not load initiatives.</p>
+               <p className="py-8 text-sm text-destructive">{t('couldNotLoadInitiatives')}</p>
             )}
             {!isLoading && !isError && rows.length === 0 && (
                <div className="py-16 text-center text-sm text-muted-foreground">
-                  {query ? 'No initiatives match this filter.' : 'No initiatives yet.'}
+                  {query ? t('noInitiativesMatchThisFilter') : t('noInitiativesYet')}
                </div>
             )}
             {!isLoading && !isError && rows.length > 0 && (
                <div className="border rounded-lg overflow-hidden">
                   <div className="flex items-center px-3 py-2 text-xs text-muted-foreground border-b">
-                     <span className="flex-1">Name</span>
-                     <span className="w-28">Status</span>
-                     <span className="w-24">Progress</span>
-                     <span className="w-36">Owner</span>
+                     <span className="flex-1">{tCommon('name')}</span>
+                     <span className="w-28">{tCommon('status')}</span>
+                     <span className="w-24">{tCommon('progress')}</span>
+                     <span className="w-36">{tCommon('owner')}</span>
                      <span className="w-20" />
                   </div>
                   {rows.map((initiative) => (
@@ -88,7 +92,7 @@ export default function InitiativesSettings() {
                            <span className="font-medium truncate">{initiative.name}</span>
                         </Link>
                         <span className="w-28 text-xs text-muted-foreground">
-                           {INITIATIVE_STATUS_META[initiative.status].label}
+                           {tCatalog(`initiativeStatus.${initiative.status}`)}
                         </span>
                         <span className="w-24 text-xs text-muted-foreground">
                            {initiative.progressPercent}%
@@ -108,7 +112,7 @@ export default function InitiativesSettings() {
                                  <span className="truncate">{initiative.owner.name}</span>
                               </>
                            ) : (
-                              'No owner'
+                              tCommon('noOwner')
                            )}
                         </span>
                         <Button
@@ -118,12 +122,16 @@ export default function InitiativesSettings() {
                            className="w-20 text-destructive"
                            disabled={deleteInitiative.isPending}
                            onClick={() => {
-                              if (window.confirm(`Delete initiative "${initiative.name}"?`)) {
+                              if (
+                                 window.confirm(
+                                    t('deleteInitiativeName', { name: initiative.name })
+                                 )
+                              ) {
                                  deleteInitiative.mutate(initiative.id);
                               }
                            }}
                         >
-                           Delete
+                           {tCommon('delete')}
                         </Button>
                      </div>
                   ))}

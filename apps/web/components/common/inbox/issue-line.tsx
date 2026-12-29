@@ -14,6 +14,7 @@ import {
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Clock3, MoreHorizontal } from 'lucide-react';
+import { useTranslations } from 'use-intl';
 
 interface IssueLineProps {
    notification: InboxItem;
@@ -41,6 +42,8 @@ export default function IssueLine({
    showStatusIcon = true,
    onSnooze,
 }: IssueLineProps) {
+   const t = useTranslations('issues');
+
    const actor = notification.user;
 
    return (
@@ -113,7 +116,7 @@ export default function IssueLine({
                            <Button
                               variant="ghost"
                               size="icon"
-                              aria-label="Notification actions"
+                              aria-label={t('notificationActions')}
                               onClick={(event) => event.stopPropagation()}
                            >
                               <MoreHorizontal className="size-4" />
@@ -126,7 +129,7 @@ export default function IssueLine({
                            {notification.snoozedUntil ? (
                               <DropdownMenuItem onClick={() => onSnooze(null)}>
                                  <Clock3 className="size-4 mr-2" />
-                                 Unsnooze
+                                 {t('unsnooze')}
                               </DropdownMenuItem>
                            ) : (
                               <>
@@ -136,11 +139,11 @@ export default function IssueLine({
                                     }
                                  >
                                     <Clock3 className="size-4 mr-2" />
-                                    Snooze for 1 hour
+                                    {t('snoozeFor1Hour')}
                                  </DropdownMenuItem>
                                  <DropdownMenuItem onClick={() => onSnooze(tomorrowAtNine())}>
                                     <Clock3 className="size-4 mr-2" />
-                                    Snooze until tomorrow
+                                    {t('snoozeUntilTomorrow')}
                                  </DropdownMenuItem>
                               </>
                            )}

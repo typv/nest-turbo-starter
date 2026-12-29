@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import type { Drive } from '@/lib/drive';
 import { documentsService, DriveEntry, DriveEntryChanges } from '@/services/documents.service';
 import { documentKeys } from './keys';
+import { useTranslations } from 'use-intl';
 
 export function useDriveListing(drive: Drive, folderId?: string) {
    return useQuery({
@@ -53,61 +54,73 @@ function useDriveMutation<TInput, TResult>(
 }
 
 export function useCreateDriveFolder() {
+   const t = useTranslations('shared');
+
    return useDriveMutation(documentsService.createFolder, {
-      success: 'Folder created',
-      failure: 'Failed to create folder',
+      success: t('folderCreated'),
+      failure: t('failedToCreateFolder'),
    });
 }
 
 export function useCreateDrivePage() {
-   return useDriveMutation(documentsService.createPage, { failure: 'Failed to create document' });
+   const t = useTranslations('shared');
+
+   return useDriveMutation(documentsService.createPage, { failure: t('failedToCreateDocument') });
 }
 
 export function useUpdateDriveEntry() {
+   const t = useTranslations('shared');
+
    return useDriveMutation(
       ({ target, changes }: { target: DriveEntry; changes: DriveEntryChanges }) =>
          documentsService.updateEntry(target, changes),
-      { failure: 'Failed to update' }
+      { failure: t('failedToUpdate') }
    );
 }
 
 export function useRestoreDriveEntry() {
+   const t = useTranslations('shared');
+
    return useDriveMutation((target: DriveEntry) => documentsService.restoreEntry(target), {
-      success: 'Restored',
-      failure: 'Failed to restore',
+      success: t('restored'),
+      failure: t('failedToRestore'),
    });
 }
 
 /** The confirmation toast offers to undo right away. */
 export function useTrashDriveEntry() {
+   const t = useTranslations('shared');
+
    const queryClient = useQueryClient();
 
    return useMutation({
       mutationFn: (target: DriveEntry) => documentsService.trashEntry(target),
       onSuccess: (_, target) => {
          queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
-         toast.success(`“${target.entry.name}” moved to trash`, {
+         toast.success(t('nameMovedToTrash', { name: target.entry.name }), {
             action: {
-               label: 'Undo',
+               label: t('undo'),
                onClick: () => {
                   documentsService
                      .restoreEntry(target)
                      .then(() => queryClient.invalidateQueries({ queryKey: documentKeys.lists() }))
-                     .catch((error: Error) => toast.error(error.message || 'Failed to restore'));
+                     .catch((error: Error) => toast.error(error.message || t('failedToRestore')));
                },
             },
          });
       },
       onError: (error: Error) => {
-         toast.error(error.message || 'Failed to move to trash');
+         toast.error(error.message || t('failedToMoveToTrash'));
       },
    });
 }
 
 export function usePurgeDriveEntry() {
+   const t = useTranslations('shared');
+
    return useDriveMutation((target: DriveEntry) => documentsService.purgeEntry(target), {
-      success: 'Deleted permanently',
-      failure: 'Failed to delete',
+      success: t('deletedPermanently'),
+      failure: t('failedToDelete'),
    });
 }
 

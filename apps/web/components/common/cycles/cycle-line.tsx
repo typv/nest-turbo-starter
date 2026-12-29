@@ -1,6 +1,5 @@
 'use client';
 
-import { cycleStatusLabel } from '@/lib/cycle-utils';
 import type { Cycle } from '@/services/cycles.service';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
@@ -26,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Ellipsis, Play } from 'lucide-react';
 import { useState } from 'react';
 import { useStartCycleToday } from '@/hooks/queries/use-cycles-query';
+import { useTranslations } from 'use-intl';
 
 export function CyclePlayIcon({ className }: { className?: string }) {
    return (
@@ -54,6 +54,10 @@ interface CycleLineProps {
  * dedicated issue views ("/cycle/active" and "/cycle/upcoming").
  */
 export default function CycleLine({ cycle, canStartToday = false }: CycleLineProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('issues');
+   const tCommon = useTranslations('common');
+
    const { orgId, teamId } = useParams<{ orgId: string; teamId: string }>();
    const [confirmOpen, setConfirmOpen] = useState(false);
    const startTodayMutation = useStartCycleToday();
@@ -74,7 +78,7 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
 
          <div className="flex items-center gap-3 sm:gap-6 shrink-0">
             <span className="text-xs px-2 py-1 rounded-md bg-accent text-muted-foreground whitespace-nowrap">
-               {cycleStatusLabel[cycle.status]}
+               {tCatalog(`cycleStatus.${cycle.status}`)}
             </span>
 
             {cycle.status === 'completed' ? (
@@ -83,24 +87,26 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
                      <CapacityRing value={cycle.successRate ?? 0} color="#6771c5" />
                      <span className="text-sm">
                         {cycle.successRate ?? 0}%{' '}
-                        <span className="text-muted-foreground">success</span>
+                        <span className="text-muted-foreground">{t('success')}</span>
                      </span>
                   </div>
                   <span className="hidden md:inline-block text-sm w-28 text-right">
-                     {cycle.completed} <span className="text-muted-foreground">completed</span>
+                     {cycle.completed}{' '}
+                     <span className="text-muted-foreground">{t('completed')}</span>
                   </span>
                </>
             ) : (
                <div className="hidden sm:flex items-center gap-2 w-36 justify-end whitespace-nowrap">
                   <CapacityRing value={cycle.capacity} color="#6771c5" />
                   <span className="text-sm">
-                     {cycle.capacity}% <span className="text-muted-foreground">of capacity</span>
+                     {cycle.capacity}%{' '}
+                     <span className="text-muted-foreground">{t('ofCapacity')}</span>
                   </span>
                </div>
             )}
 
-            <span className="text-sm w-14 sm:w-20 text-right whitespace-nowrap">
-               {cycle.scope} <span className="text-muted-foreground">scope</span>
+            <span className="text-sm w-16 sm:w-20 text-right whitespace-nowrap">
+               {cycle.scope} <span className="text-muted-foreground">{t('scope')}</span>
             </span>
          </div>
       </div>
@@ -113,7 +119,7 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
                variant="ghost"
                size="icon"
                className="size-8 mr-3 shrink-0"
-               aria-label={`Actions for ${cycle.name}`}
+               aria-label={t('actionsForName', { name: cycle.name })}
             >
                <Ellipsis className="size-4" />
             </Button>
@@ -126,7 +132,7 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
                }}
             >
                <Play className="size-4 mr-2" />
-               Start cycle today
+               {t('startCycleToday')}
             </DropdownMenuItem>
          </DropdownMenuContent>
       </DropdownMenu>
@@ -147,16 +153,12 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
          <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Start {cycle.name} today?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                     This starts the cycle at midnight in the team timezone. Any current cycle will
-                     be completed and its open issues will move into this cycle. This change cannot
-                     be reverted.
-                  </AlertDialogDescription>
+                  <AlertDialogTitle>{t('startNameToday', { name: cycle.name })}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('thisStartsTheCycleAt')}</AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
                   <AlertDialogCancel disabled={startTodayMutation.isPending}>
-                     Cancel
+                     {tCommon('cancel')}
                   </AlertDialogCancel>
                   <AlertDialogAction
                      disabled={startTodayMutation.isPending}
@@ -166,7 +168,7 @@ export default function CycleLine({ cycle, canStartToday = false }: CycleLinePro
                         setConfirmOpen(false);
                      }}
                   >
-                     {startTodayMutation.isPending ? 'Starting…' : 'Start cycle'}
+                     {startTodayMutation.isPending ? t('starting') : t('startCycle')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

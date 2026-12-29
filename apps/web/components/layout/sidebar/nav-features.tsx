@@ -11,20 +11,23 @@ import {
    SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { featuresItems } from '@/lib/sidebar-catalog';
+import { useTranslations } from 'use-intl';
 
 export function NavFeatures() {
+   const t = useTranslations('layout');
+
    const pathname = usePathname();
 
    return (
       <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-         <SidebarGroupLabel>Features</SidebarGroupLabel>
+         <SidebarGroupLabel>{t('features')}</SidebarGroupLabel>
          <SidebarMenu>
             {featuresItems.map((item) => (
-               <SidebarMenuItem key={item.name}>
+               <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild isActive={pathname === item.url}>
                      <Link href={item.url}>
                         <item.icon className="size-4" />
-                        <span>{item.name}</span>
+                        <span>{t(item.nameKey)}</span>
                      </Link>
                   </SidebarMenuButton>
                </SidebarMenuItem>

@@ -32,7 +32,7 @@ import {
 } from '@/hooks/queries/use-issues-query';
 import { useTeams } from '@/hooks/queries/use-teams-query';
 import { useCycles } from '@/hooks/queries/use-cycles-query';
-import { format, addDays, nextFriday } from 'date-fns';
+import { addDays, nextFriday } from 'date-fns';
 import {
    AlertCircle,
    ArrowRightLeft,
@@ -62,12 +62,18 @@ import { useCreateIssueStore } from '@/store/create-issue-store';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 /**
  * Issue page header: Linear-style breadcrumb, star/favorite toggle,
  * multi-level actions dropdown menu, and issue pagination.
  */
 export default function HeaderNav() {
+   const { formatDate } = useFormatters();
+   const translate = useTranslations('layout');
+   const translateCommon = useTranslations('common');
+
    const { orgId, issueId } = useParams<{ orgId: string; issueId: string }>();
    const router = useRouter();
 
@@ -95,9 +101,9 @@ export default function HeaderNav() {
    const handleCopy = async (text: string, label: string) => {
       try {
          await navigator.clipboard.writeText(text);
-         toast.success(`Copied ${label}`);
+         toast.success(translate('copiedLabel', { label }));
       } catch {
-         toast.error('Failed to copy to clipboard');
+         toast.error(translate('failedToCopyToClipboard'));
       }
    };
 
@@ -122,7 +128,7 @@ export default function HeaderNav() {
             identifier: issue.identifier,
             data: { dueDate: isoDate },
          });
-         toast.success(`Due date set to ${format(date, 'MMM do, yyyy')}`);
+         toast.success(translate('dueDateSetTo', { date: formatDate(date, 'MMM do, yyyy') }));
       } catch {
          // Handled in mutation
       }
@@ -162,7 +168,7 @@ export default function HeaderNav() {
                      {team?.icon}
                   </div>
                   <span className="text-sm font-medium hidden md:inline">
-                     {team?.name || 'Team unavailable'}
+                     {team?.name || translate('teamUnavailable')}
                   </span>
                </Link>
 
@@ -194,7 +200,7 @@ export default function HeaderNav() {
                   )}
                   {isIssueLoading && !displayTitle && (
                      <span className="text-xs text-muted-foreground/60 animate-pulse">
-                        Loading...
+                        {translateCommon('loading')}
                      </span>
                   )}
                </div>
@@ -205,7 +211,7 @@ export default function HeaderNav() {
                      <button
                         type="button"
                         className="p-1 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label="More options"
+                        aria-label={translate('moreOptions')}
                      >
                         <MoreHorizontal className="size-3.5" />
                      </button>
@@ -216,43 +222,41 @@ export default function HeaderNav() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <Calendar className="size-4 mr-2" />
-                           <span>Due date</span>
+                           <span>{translate('dueDate')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-56">
                            <DropdownMenuItem onClick={() => handleSetDueDate(tomorrow)}>
                               <Calendar className="size-4 mr-2" />
-                              <span>Tomorrow</span>
+                              <span>{translate('tomorrow')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem onClick={() => handleSetDueDate(endOfWeek)}>
                               <Calendar className="size-4 mr-2" />
-                              <span>End of this week</span>
+                              <span>{translate('endOfThisWeek')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem onClick={() => handleSetDueDate(inOneWeek)}>
                               <Calendar className="size-4 mr-2" />
-                              <span>In one week</span>
+                              <span>{translate('inOneWeek')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuSeparator />
                            <DropdownMenuItem
-                              onClick={() => toast.info('Pick a custom due date in properties')}
+                              onClick={() => toast.info(translate('pickACustomDueDate'))}
                            >
                               <Calendar className="size-4 mr-2" />
-                              <span>Custom...</span>
+                              <span>{translate('custom')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
 
-                     <DropdownMenuItem onClick={() => handleCopy(issueUrl, 'issue link')}>
+                     <DropdownMenuItem onClick={() => handleCopy(issueUrl, translate('issueLink'))}>
                         <Link2 className="size-4 mr-2" />
-                        <span>Add link...</span>
+                        <span>{translate('addLink')}</span>
                      </DropdownMenuItem>
 
                      <DropdownMenuItem
-                        onClick={() =>
-                           toast.info('Document linking available in project documents')
-                        }
+                        onClick={() => toast.info(translate('documentLinkingAvailableInProject'))}
                      >
                         <FileText className="size-4 mr-2" />
-                        <span>Add document...</span>
+                        <span>{translate('addDocument')}</span>
                      </DropdownMenuItem>
 
                      <DropdownMenuSeparator />
@@ -261,32 +265,38 @@ export default function HeaderNav() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <Plus className="size-4 mr-2" />
-                           <span>Create related</span>
+                           <span>{translate('createRelated')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-52">
                            <DropdownMenuItem
-                              onClick={() => toast.info('Use + Add sub-issues below')}
+                              onClick={() => toast.info(translate('useAddSubIssuesBelow'))}
                            >
                               <FileText className="size-4 mr-2" />
-                              <span>Issue...</span>
+                              <span>{translate('issue2')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem
-                              onClick={() => toast.info('Use + Add sub-issues below')}
+                              onClick={() => toast.info(translate('useAddSubIssuesBelow'))}
                            >
                               <Plus className="size-4 mr-2" />
-                              <span>Sub-issue...</span>
+                              <span>{translate('subIssue')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Parent issue relation')}>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('parentIssueRelation'))}
+                           >
                               <GitMerge className="size-4 mr-2" />
-                              <span>Parent issue...</span>
+                              <span>{translate('parentIssue')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Blocked issue relation')}>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('blockedIssueRelation'))}
+                           >
                               <MinusCircle className="size-4 mr-2" />
-                              <span>Blocked issue...</span>
+                              <span>{translate('blockedIssue')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Blocking issue relation')}>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('blockingIssueRelation'))}
+                           >
                               <ShieldAlert className="size-4 mr-2" />
-                              <span>Blocking issue...</span>
+                              <span>{translate('blockingIssue')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
@@ -295,26 +305,38 @@ export default function HeaderNav() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <AlertCircle className="size-4 mr-2" />
-                           <span>Mark as</span>
+                           <span>{translate('markAs')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-52">
-                           <DropdownMenuItem onClick={() => toast.info('Marked as parent')}>
-                              <span>Parent of...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsParent'))}
+                           >
+                              <span>{translate('parentOf')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Marked as sub-issue')}>
-                              <span>Sub-issue of...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsSubIssue'))}
+                           >
+                              <span>{translate('subIssueOf')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Marked as related')}>
-                              <span>Related to...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsRelated'))}
+                           >
+                              <span>{translate('relatedTo')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Marked as blocked by')}>
-                              <span>Blocked by...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsBlockedBy'))}
+                           >
+                              <span>{translate('blockedBy')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Marked as blocking')}>
-                              <span>Blocking...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsBlocking'))}
+                           >
+                              <span>{translate('blocking')}</span>
                            </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Marked as duplicate')}>
-                              <span>Duplicate of...</span>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('markedAsDuplicate'))}
+                           >
+                              <span>{translate('duplicateOf')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
@@ -325,34 +347,37 @@ export default function HeaderNav() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <Copy className="size-4 mr-2" />
-                           <span>Copy</span>
+                           <span>{translateCommon('copy')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-60">
                            <DropdownMenuItem onClick={() => handleCopy(displayIdentifier, 'ID')}>
                               <Copy className="size-4 mr-2" />
-                              <span>Copy ID</span>
+                              <span>{translate('copyId')}</span>
                            </DropdownMenuItem>
 
                            <DropdownMenuItem onClick={() => handleCopy(issueUrl, 'URL')}>
                               <Link2 className="size-4 mr-2" />
-                              <span>Copy URL</span>
+                              <span>{translate('copyUrl')}</span>
                            </DropdownMenuItem>
 
                            {displayTitle && (
                               <DropdownMenuItem onClick={() => handleCopy(displayTitle, 'title')}>
                                  <FileText className="size-4 mr-2" />
-                                 <span>Copy title</span>
+                                 <span>{translate('copyTitle')}</span>
                               </DropdownMenuItem>
                            )}
 
                            {displayTitle && (
                               <DropdownMenuItem
                                  onClick={() =>
-                                    handleCopy(`[${displayTitle}](${issueUrl})`, 'title as link')
+                                    handleCopy(
+                                       `[${displayTitle}](${issueUrl})`,
+                                       translate('titleAsLink')
+                                    )
                                  }
                               >
                                  <Link2 className="size-4 mr-2" />
-                                 <span>Copy title as link</span>
+                                 <span>{translate('copyTitleAsLink')}</span>
                               </DropdownMenuItem>
                            )}
 
@@ -360,45 +385,49 @@ export default function HeaderNav() {
                               onClick={() =>
                                  handleCopy(
                                     issue?.description || displayTitle || '',
-                                    'description as Markdown'
+                                    translate('descriptionAsMarkdown')
                                  )
                               }
                            >
                               <FileText className="size-4 mr-2" />
-                              <span>Copy description as Markdown</span>
+                              <span>{translate('copyDescriptionAsMarkdown')}</span>
                            </DropdownMenuItem>
 
                            <DropdownMenuItem
                               onClick={() =>
                                  handleCopy(
                                     `# ${displayIdentifier}: ${displayTitle}\n\n${issue?.description || ''}`,
-                                    'content as Markdown'
+                                    translate('contentAsMarkdown')
                                  )
                               }
                            >
                               <FileText className="size-4 mr-2" />
-                              <span>Copy content as Markdown</span>
+                              <span>{translate('copyContentAsMarkdown')}</span>
                            </DropdownMenuItem>
 
                            {branchName && (
                               <DropdownMenuItem
-                                 onClick={() => handleCopy(branchName, 'git branch name')}
+                                 onClick={() => handleCopy(branchName, translate('gitBranchName'))}
                               >
                                  <GitBranch className="size-4 mr-2" />
-                                 <span>Copy git branch name</span>
+                                 <span>{translate('copyGitBranchName')}</span>
                               </DropdownMenuItem>
                            )}
 
                            <DropdownMenuItem
                               onClick={() =>
                                  handleCopy(
-                                    `Please review this issue: ${displayIdentifier} - ${displayTitle} (${issueUrl})`,
-                                    'as prompt'
+                                    translate('pleaseReviewThisIssueDisplay', {
+                                       displayIdentifier,
+                                       displayTitle: displayTitle ?? '',
+                                       issueUrl,
+                                    }),
+                                    translate('asPrompt')
                                  )
                               }
                            >
                               <ExternalLink className="size-4 mr-2" />
-                              <span>Copy as prompt</span>
+                              <span>{translate('copyAsPrompt')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
@@ -410,29 +439,33 @@ export default function HeaderNav() {
                         }
                      >
                         <CopyPlus className="size-4 mr-2" />
-                        <span>Make a copy...</span>
+                        <span>{translate('makeACopy')}</span>
                      </DropdownMenuItem>
 
                      {/* Section 5: Convert to */}
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <ArrowRightLeft className="size-4 mr-2" />
-                           <span>Convert to</span>
+                           <span>{translate('convertTo')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-48">
-                           <DropdownMenuItem onClick={() => toast.info('Convert to project')}>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('convertToProject'))}
+                           >
                               <Box className="size-4 mr-2" />
-                              <span>Project...</span>
-                           </DropdownMenuItem>
-                           <DropdownMenuItem onClick={() => toast.info('Convert to template')}>
-                              <FileText className="size-4 mr-2" />
-                              <span>Template...</span>
+                              <span>{translate('project')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem
-                              onClick={() => toast.info('Convert to recurring issue')}
+                              onClick={() => toast.info(translate('convertToTemplate'))}
+                           >
+                              <FileText className="size-4 mr-2" />
+                              <span>{translate('template')}</span>
+                           </DropdownMenuItem>
+                           <DropdownMenuItem
+                              onClick={() => toast.info(translate('convertToRecurringIssue'))}
                            >
                               <Repeat className="size-4 mr-2" />
-                              <span>Recurring issue...</span>
+                              <span>{translate('recurringIssue')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
@@ -443,23 +476,23 @@ export default function HeaderNav() {
                      <DropdownMenuSub>
                         <DropdownMenuSubTrigger>
                            <Clock className="size-4 mr-2" />
-                           <span>Remind me</span>
+                           <span>{translate('remindMe')}</span>
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent className="w-44">
                            <DropdownMenuItem
-                              onClick={() => toast.success('Reminder set for later today')}
+                              onClick={() => toast.success(translate('reminderSetForLaterToday'))}
                            >
-                              <span>Later today</span>
+                              <span>{translate('laterToday')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem
-                              onClick={() => toast.success('Reminder set for tomorrow')}
+                              onClick={() => toast.success(translate('reminderSetForTomorrow'))}
                            >
-                              <span>Tomorrow</span>
+                              <span>{translate('tomorrow')}</span>
                            </DropdownMenuItem>
                            <DropdownMenuItem
-                              onClick={() => toast.success('Reminder set for next week')}
+                              onClick={() => toast.success(translate('reminderSetForNextWeek'))}
                            >
-                              <span>Next week</span>
+                              <span>{translate('nextWeek')}</span>
                            </DropdownMenuItem>
                         </DropdownMenuSubContent>
                      </DropdownMenuSub>
@@ -468,10 +501,10 @@ export default function HeaderNav() {
 
                      {/* Section 7: History & Delete */}
                      <DropdownMenuItem
-                        onClick={() => toast.info('Viewing description history in Activity feed')}
+                        onClick={() => toast.info(translate('viewingDescriptionHistoryInActivity'))}
                      >
                         <History className="size-4 mr-2" />
-                        <span>Show description history</span>
+                        <span>{translate('showDescriptionHistory')}</span>
                      </DropdownMenuItem>
 
                      <DropdownMenuItem
@@ -479,7 +512,7 @@ export default function HeaderNav() {
                         className="text-destructive focus:text-destructive focus:bg-destructive/10"
                      >
                         <Trash2 className="size-4 mr-2" />
-                        <span>Delete</span>
+                        <span>{translateCommon('delete')}</span>
                      </DropdownMenuItem>
                   </DropdownMenuContent>
                </DropdownMenu>
@@ -502,7 +535,7 @@ export default function HeaderNav() {
                   {previousIssue ? (
                      <Link
                         href={`/${orgId ?? ''}/issue/${previousIssue.identifier}`}
-                        aria-label="Previous issue"
+                        aria-label={translate('previousIssue')}
                      >
                         <ChevronUp className="size-4" />
                      </Link>
@@ -520,7 +553,7 @@ export default function HeaderNav() {
                   {nextIssue ? (
                      <Link
                         href={`/${orgId ?? ''}/issue/${nextIssue.identifier}`}
-                        aria-label="Next issue"
+                        aria-label={translate('nextIssue')}
                      >
                         <ChevronDown className="size-4" />
                      </Link>
@@ -535,19 +568,25 @@ export default function HeaderNav() {
          <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Issue</AlertDialogTitle>
+                  <AlertDialogTitle>{translate('deleteIssue')}</AlertDialogTitle>
                   <AlertDialogDescription>
-                     Are you sure you want to delete <strong>{displayIdentifier}</strong>
-                     {displayTitle ? `: "${displayTitle}"` : ''}? This action cannot be undone.
+                     {translate.rich(
+                        displayTitle ? 'deleteIssueWithTitleWarning' : 'deleteIssueWarning',
+                        {
+                           strong: (chunks) => <strong>{chunks}</strong>,
+                           identifier: displayIdentifier,
+                           title: displayTitle ?? '',
+                        }
+                     )}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogCancel>{translateCommon('cancel')}</AlertDialogCancel>
                   <AlertDialogAction
                      onClick={handleDelete}
                      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                   >
-                     Delete
+                     {translateCommon('delete')}
                   </AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>

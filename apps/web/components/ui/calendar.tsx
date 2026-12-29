@@ -3,6 +3,8 @@
 import * as React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
+import { vi } from 'date-fns/locale/vi';
+import { useLocale } from 'use-intl';
 
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
@@ -13,8 +15,11 @@ function Calendar({
    showOutsideDays = true,
    ...props
 }: React.ComponentProps<typeof DayPicker>) {
+   const locale = useLocale();
+
    return (
       <DayPicker
+         locale={locale === 'vi' ? vi : undefined}
          showOutsideDays={showOutsideDays}
          className={cn('p-3', className)}
          classNames={{

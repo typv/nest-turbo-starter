@@ -7,13 +7,17 @@ import { larkIntegrationService } from '@/services/lark-integration.service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 const LARK_DOMAINS = [
-   { label: 'Lark Global', value: 'https://open.larksuite.com' },
-   { label: 'Feishu China', value: 'https://open.feishu.cn' },
-];
+   { labelKey: 'larkGlobal', value: 'https://open.larksuite.com' },
+   { labelKey: 'feishuChina', value: 'https://open.feishu.cn' },
+] as const;
 
 export default function Integrations() {
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId } = useParams<{ orgId: string }>();
    const queryClient = useQueryClient();
    const query = useQuery({
@@ -23,7 +27,7 @@ export default function Integrations() {
    });
    const [appId, setAppId] = useState('');
    const [appSecret, setAppSecret] = useState('');
-   const [domain, setDomain] = useState(LARK_DOMAINS[0].value);
+   const [domain, setDomain] = useState<string>(LARK_DOMAINS[0].value);
    const [groupChatId, setGroupChatId] = useState('');
    const [enabled, setEnabled] = useState(false);
    const [openIds, setOpenIds] = useState<Record<string, string>>({});
@@ -61,7 +65,7 @@ export default function Integrations() {
       },
       onError: (error: Error) => {
          setSaved(false);
-         setSaveError(error.message || 'Could not save the Lark settings.');
+         setSaveError(error.message || t('couldNotSaveTheLark'));
       },
    });
 
@@ -74,8 +78,8 @@ export default function Integrations() {
 
    if (query.isLoading) {
       return (
-         <SettingsShell title="Integrations" description="Loading workspace connections…">
-            <p className="text-sm text-muted-foreground">Loading Lark settings…</p>
+         <SettingsShell title={t('integrations')} description={t('loadingWorkspaceConnections')}>
+            <p className="text-sm text-muted-foreground">{t('loadingLarkSettings')}</p>
          </SettingsShell>
       );
    }
@@ -83,38 +87,32 @@ export default function Integrations() {
    if (query.isError || !query.data) {
       return (
          <SettingsShell
-            title="Integrations"
-            description="Workspace integrations are available to workspace owners and admins."
+            title={t('integrations')}
+            description={t('workspaceIntegrationsAreAvailableTo')}
          >
             <p className="text-sm text-destructive">
                {query.error instanceof Error
                   ? query.error.message
-                  : 'Could not load workspace integration settings.'}
+                  : t('couldNotLoadWorkspaceIntegration')}
             </p>
          </SettingsShell>
       );
    }
 
    return (
-      <SettingsShell
-         title="Integrations"
-         description="Connect a Lark bot for assignment notices in this workspace."
-      >
+      <SettingsShell title={t('integrations')} description={t('connectALarkBotFor')}>
          <form onSubmit={handleSubmit} className="flex flex-col gap-8">
-            <SettingsSection
-               title="Lark bot"
-               description="Issue assignments are sent to this workspace’s Lark group."
-            >
+            <SettingsSection title={t('larkBot')} description={t('issueAssignmentsAreSentTo')}>
                <label className="flex items-center gap-2 text-sm">
                   <input
                      type="checkbox"
                      checked={enabled}
                      onChange={(event) => setEnabled(event.target.checked)}
                   />
-                  Enable assignment notifications
+                  {t('enableAssignmentNotifications')}
                </label>
                <label className="block text-sm font-medium">
-                  Lark domain
+                  {t('larkDomain')}
                   <select
                      value={domain}
                      onChange={(event) => setDomain(event.target.value)}
@@ -122,13 +120,13 @@ export default function Integrations() {
                   >
                      {LARK_DOMAINS.map((option) => (
                         <option key={option.value} value={option.value}>
-                           {option.label}
+                           {t(option.labelKey)}
                         </option>
                      ))}
                   </select>
                </label>
                <label className="block text-sm font-medium">
-                  App ID
+                  {t('appId')}
                   <Input
                      className="mt-1"
                      value={appId}
@@ -137,10 +135,10 @@ export default function Integrations() {
                   />
                </label>
                <label className="block text-sm font-medium">
-                  App Secret{' '}
+                  {t('appSecret')}{' '}
                   {query.data.appSecretConfigured && (
                      <span className="font-normal text-muted-foreground">
-                        (saved; leave blank to keep it)
+                        {t('savedLeaveBlankToKeep')}
                      </span>
                   )}
                   <Input
@@ -153,7 +151,7 @@ export default function Integrations() {
                   />
                </label>
                <label className="block text-sm font-medium">
-                  Group chat ID
+                  {t('groupChatId')}
                   <Input
                      className="mt-1"
                      value={groupChatId}
@@ -164,13 +162,11 @@ export default function Integrations() {
             </SettingsSection>
 
             <SettingsSection
-               title="Member mentions"
-               description="Add each Circle member’s Lark open_id from the same app/tenant. Names and email addresses are not used to guess identity."
+               title={t('memberMentions')}
+               description={t('addEachCircleMembersLark')}
             >
                {query.data.members.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                     No members are available in this workspace yet.
-                  </p>
+                  <p className="text-sm text-muted-foreground">{t('noMembersAreAvailableIn')}</p>
                ) : (
                   <div className="rounded-lg border divide-y divide-border/60">
                      {query.data.members.map((member) => (
@@ -185,7 +181,7 @@ export default function Integrations() {
                               </span>
                            </span>
                            <Input
-                              aria-label={`Lark open_id for ${member.name}`}
+                              aria-label={t('larkOpenIdForName', { name: member.name })}
                               value={openIds[member.id] ?? ''}
                               onChange={(event) =>
                                  setOpenIds((current) => ({
@@ -193,7 +189,7 @@ export default function Integrations() {
                                     [member.id]: event.target.value,
                                  }))
                               }
-                              placeholder="ou_…"
+                              placeholder={t('ou')}
                               autoComplete="off"
                            />
                         </label>
@@ -202,10 +198,13 @@ export default function Integrations() {
                )}
             </SettingsSection>
 
-            <SettingsSection title="Delivery status">
+            <SettingsSection title={t('deliveryStatus')}>
                <p className="text-sm text-muted-foreground">
-                  {query.data.pendingDeliveries} waiting to send · {query.data.needsConfiguration}{' '}
-                  waiting for workspace setup · {query.data.failedDeliveries} failed after retries
+                  {t('pendingDeliveriesWaitingToSend', {
+                     pendingDeliveries: query.data.pendingDeliveries,
+                     needsConfiguration: query.data.needsConfiguration,
+                     failedDeliveries: query.data.failedDeliveries,
+                  })}
                </p>
             </SettingsSection>
 
@@ -216,12 +215,12 @@ export default function Integrations() {
             )}
             {saved && (
                <p role="status" className="text-sm text-emerald-600">
-                  Lark workspace settings saved.
+                  {t('larkWorkspaceSettingsSaved')}
                </p>
             )}
             <div>
                <Button type="submit" disabled={mutation.isPending}>
-                  {mutation.isPending ? 'Saving…' : 'Save settings'}
+                  {mutation.isPending ? t('saving') : tCommon('saveSettings')}
                </Button>
             </div>
          </form>

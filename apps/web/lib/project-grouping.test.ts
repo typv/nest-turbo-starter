@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { englishTranslator } from '../i18n/testing';
 import type { Project } from '../mock-data/projects';
 import { groupProjects } from './project-grouping';
+
+const t = englishTranslator('catalog');
 
 const user = (id: string, name: string) => ({ id, name }) as NonNullable<Project['lead']>;
 
@@ -13,7 +16,7 @@ function makeProject(id: string, overrides: Partial<Project> = {}): Project {
       icon: (() => null) as unknown as Project['icon'],
       percentComplete: 0,
       priority: { id: 'no-priority', name: 'No priority', icon: () => null },
-      health: { id: 'no-update', name: 'No Update', color: '#999', description: '' },
+      health: { id: 'no-update', color: '#999' },
       teamId: 'team-a',
       labels: [],
       ...overrides,
@@ -26,7 +29,7 @@ const names = (groups: { name: string; projects: Project[] }[]) =>
 describe('groupProjects', () => {
    it('returns one group without grouping', () => {
       const projects = [makeProject('a'), makeProject('b')];
-      assert.deepEqual(names(groupProjects(projects, 'none')), ['All projects:a,b']);
+      assert.deepEqual(names(groupProjects(projects, 'none', t)), ['All projects:a,b']);
    });
 
    it('groups by priority in catalog order and hides empty groups by default', () => {
@@ -34,8 +37,8 @@ describe('groupProjects', () => {
          makeProject('low', { priority: { id: 'low', name: 'Low', icon: () => null } }),
          makeProject('urgent', { priority: { id: 'urgent', name: 'Urgent', icon: () => null } }),
       ];
-      assert.deepEqual(names(groupProjects(projects, 'priority')), ['Urgent:urgent', 'Low:low']);
-      assert.equal(groupProjects(projects, 'priority', { showEmpty: true }).length, 5);
+      assert.deepEqual(names(groupProjects(projects, 'priority', t)), ['Urgent:urgent', 'Low:low']);
+      assert.equal(groupProjects(projects, 'priority', t, { showEmpty: true }).length, 5);
    });
 
    it('groups by status ordered by category then position', () => {
@@ -50,8 +53,8 @@ describe('groupProjects', () => {
          makeProject('a', { status: started }),
          makeProject('b', { status: backlog }),
       ];
-      assert.deepEqual(names(groupProjects(projects, 'status')), ['Backlog:b', 'In Progress:a']);
-      assert.deepEqual(names(groupProjects(projects, 'status-type')), [
+      assert.deepEqual(names(groupProjects(projects, 'status', t)), ['Backlog:b', 'In Progress:a']);
+      assert.deepEqual(names(groupProjects(projects, 'status-type', t)), [
          'Backlog:b',
          'In progress:a',
       ]);
@@ -65,14 +68,16 @@ describe('groupProjects', () => {
          makeProject('b', { members: [ann] }),
          makeProject('c'),
       ];
-      assert.deepEqual(names(groupProjects(projects, 'member')), [
+      assert.deepEqual(names(groupProjects(projects, 'member', t)), [
          'Ann:a,b',
          'Bob:a',
          'No members:c',
       ]);
       const label = { id: 'l1', name: 'Product', color: '#00f' };
       assert.deepEqual(
-         names(groupProjects([makeProject('x', { labels: [label] }), makeProject('y')], 'label')),
+         names(
+            groupProjects([makeProject('x', { labels: [label] }), makeProject('y')], 'label', t)
+         ),
          ['Product:x', 'No label:y']
       );
    });
@@ -81,11 +86,11 @@ describe('groupProjects', () => {
       const projects = [
          makeProject('a', { lead: user('u1', 'Ann') }),
          makeProject('b', {
-            health: { id: 'at-risk', name: 'At Risk', color: '#ff0', description: '' },
+            health: { id: 'at-risk', color: '#ff0' },
          }),
       ];
-      assert.deepEqual(names(groupProjects(projects, 'lead')), ['Ann:a', 'No lead:b']);
-      assert.deepEqual(names(groupProjects(projects, 'health')), ['At risk:b', 'No update:a']);
+      assert.deepEqual(names(groupProjects(projects, 'lead', t)), ['Ann:a', 'No lead:b']);
+      assert.deepEqual(names(groupProjects(projects, 'health', t)), ['At risk:b', 'No update:a']);
    });
 
    it('groups by team, including shared teams only inside a team-scoped page', () => {
@@ -94,8 +99,8 @@ describe('groupProjects', () => {
          { id: 'team-b', name: 'B' },
       ];
       const shared = makeProject('s', { teamId: 'team-a', teamIds: ['team-a', 'team-b'] });
-      assert.deepEqual(names(groupProjects([shared], 'team', { teams })), ['A:s']);
-      assert.deepEqual(names(groupProjects([shared], 'team', { teams, teamId: 'team-b' })), [
+      assert.deepEqual(names(groupProjects([shared], 'team', t, { teams })), ['A:s']);
+      assert.deepEqual(names(groupProjects([shared], 'team', t, { teams, teamId: 'team-b' })), [
          'B:s',
       ]);
    });

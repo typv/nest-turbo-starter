@@ -15,6 +15,8 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { documentKeys } from '@/hooks/queries/keys';
 import { documentsService, DriveItem } from '@/services/documents.service';
+import { useTranslations } from 'use-intl';
+import { storeText } from '@/i18n/store-text';
 
 const PREVIEWABLE = new Set([
    'image/png',
@@ -31,11 +33,14 @@ export async function downloadFile(id: string) {
       const { downloadUrl } = await documentsService.getDownloadUrl(id);
       window.location.assign(downloadUrl);
    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to download the file');
+      toast.error(error instanceof Error ? error.message : storeText('failedToDownloadFile'));
    }
 }
 
 export function FilePreviewDialog({ file, onClose }: { file: DriveItem; onClose: () => void }) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('workspace');
+
    const { data, isError, error, refetch } = useQuery({
       queryKey: [...documentKeys.detail(file.id), 'preview'],
       queryFn: () => documentsService.getPreviewUrl(file.id),
@@ -49,10 +54,14 @@ export function FilePreviewDialog({ file, onClose }: { file: DriveItem; onClose:
          <DialogContent className="sm:max-w-4xl">
             <DialogHeader>
                <DialogTitle className="truncate pr-6 text-base">{file.name}</DialogTitle>
-               <DialogDescription className="sr-only">File preview</DialogDescription>
+               <DialogDescription className="sr-only">{t('filePreview')}</DialogDescription>
             </DialogHeader>
             {isError ? (
-               <QueryErrorState subject="preview" error={error} onRetry={() => refetch()} />
+               <QueryErrorState
+                  subject={tCatalog('subject.preview')}
+                  error={error}
+                  onRetry={() => refetch()}
+               />
             ) : !data ? (
                <Skeleton className="h-[60vh] w-full" />
             ) : file.contentType === 'application/pdf' ? (
@@ -68,7 +77,7 @@ export function FilePreviewDialog({ file, onClose }: { file: DriveItem; onClose:
             )}
             <Button size="sm" variant="secondary" onClick={() => void downloadFile(file.id)}>
                <Download className="size-4" />
-               Download
+               {t('download')}
             </Button>
          </DialogContent>
       </Dialog>

@@ -27,10 +27,15 @@ import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { parseAsStringLiteral, useQueryState } from 'nuqs';
 import QueryErrorState from '@/components/common/query-error-state';
+import { useTranslations } from 'use-intl';
 
 const TABS = ['overview', 'activity', 'projects'] as const;
 
 export default function Header() {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('layout');
+   const tCommon = useTranslations('common');
+
    const { orgId, initiativeId } = useParams<{ orgId: string; initiativeId: string }>();
    const { data: initiatives = [], error, refetch } = useInitiatives();
    const initiative = initiatives.find((i) => i.id === initiativeId);
@@ -41,7 +46,12 @@ export default function Header() {
 
    if (error) {
       return (
-         <QueryErrorState subject="initiative" error={error} onRetry={() => refetch()} compact />
+         <QueryErrorState
+            subject={tCatalog('subject.initiative')}
+            error={error}
+            onRetry={() => refetch()}
+            compact
+         />
       );
    }
    if (!initiative) return null;
@@ -55,7 +65,7 @@ export default function Header() {
                   href={`/${orgId}/initiatives`}
                   className="text-sm font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
                >
-                  Initiatives
+                  {tCommon('initiatives')}
                </Link>
                <ChevronRight className="size-3.5 text-muted-foreground shrink-0" />
                <span className="inline-flex size-5 items-center justify-center rounded bg-muted/50 text-xs shrink-0">
@@ -67,7 +77,7 @@ export default function Header() {
                   <DropdownMenuTrigger asChild>
                      <button
                         type="button"
-                        aria-label="Initiative actions"
+                        aria-label={t('initiativeActions')}
                         className="inline-flex items-center justify-center size-6 rounded hover:bg-accent text-muted-foreground"
                      >
                         <MoreHorizontal className="size-3.5 shrink-0" />
@@ -75,25 +85,26 @@ export default function Header() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
                      <DropdownMenuItem onSelect={() => setIsEditOpen(true)}>
-                        Edit initiative
+                        {tCommon('editInitiative')}
                      </DropdownMenuItem>
                      <AlertDialog>
                         <AlertDialogTrigger asChild>
                            <DropdownMenuItem onSelect={(event) => event.preventDefault()}>
                               <Trash2 className="size-3.5" />
-                              Delete initiative
+                              {t('deleteInitiative')}
                            </DropdownMenuItem>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete {initiative.name}?</AlertDialogTitle>
+                              <AlertDialogTitle>
+                                 {t('deleteName', { name: initiative.name })}
+                              </AlertDialogTitle>
                               <AlertDialogDescription>
-                                 Linked projects will remain, but the initiative link will be
-                                 removed.
+                                 {t('linkedProjectsWillRemainBut')}
                               </AlertDialogDescription>
                            </AlertDialogHeader>
                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
                               <AlertDialogAction
                                  onClick={() =>
                                     deleteInitiativeMutation.mutate(initiative.id, {
@@ -101,7 +112,7 @@ export default function Header() {
                                     })
                                  }
                               >
-                                 Delete initiative
+                                 {t('deleteInitiative')}
                               </AlertDialogAction>
                            </AlertDialogFooter>
                         </AlertDialogContent>
@@ -121,13 +132,13 @@ export default function Header() {
                   key={candidate}
                   onClick={() => setTab(candidate)}
                   className={cn(
-                     'px-2.5 py-1 rounded-md border text-xs font-medium capitalize transition-colors',
+                     'px-2.5 py-1 rounded-md border text-xs font-medium transition-colors',
                      tab === candidate
                         ? 'bg-accent border-transparent'
                         : 'text-muted-foreground hover:bg-accent/50'
                   )}
                >
-                  {candidate}
+                  {tCatalog(`tab.${candidate}`)}
                </button>
             ))}
          </div>

@@ -7,12 +7,17 @@ import { useTeamsDisplayStore } from '@/store/teams-display-store';
 import { Box, Check, Play } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
+import { useFormatters } from '@/i18n/use-formatters';
 
 interface TeamLineProps {
    team: Team;
 }
 
 export default function TeamLine({ team }: TeamLineProps) {
+   const t = useTranslations('workspace');
+   const { formatNumericDate } = useFormatters();
+
    const { displayProperties } = useTeamsDisplayStore();
    const { orgId } = useParams<{ orgId: string }>();
    const { data: cycles = [] } = useCycles(team.id);
@@ -40,7 +45,7 @@ export default function TeamLine({ team }: TeamLineProps) {
                {team.joined && (
                   <span className="inline-flex items-center gap-1 text-xs border rounded-md px-1.5 py-0.5 text-muted-foreground">
                      <Check className="size-3" />
-                     Joined
+                     {t('joinedTeam')}
                   </span>
                )}
             </div>
@@ -95,13 +100,13 @@ export default function TeamLine({ team }: TeamLineProps) {
 
          {displayProperties.created && (
             <div className="hidden xl:block w-[90px] shrink-0 text-xs text-muted-foreground">
-               {team.createdAt ? new Date(team.createdAt).toLocaleDateString() : '—'}
+               {team.createdAt ? formatNumericDate(new Date(team.createdAt)) : '—'}
             </div>
          )}
 
          {displayProperties.updated && (
             <div className="hidden xl:block w-[90px] shrink-0 text-xs text-muted-foreground">
-               {team.updatedAt ? new Date(team.updatedAt).toLocaleDateString() : '—'}
+               {team.updatedAt ? formatNumericDate(new Date(team.updatedAt)) : '—'}
             </div>
          )}
       </Link>

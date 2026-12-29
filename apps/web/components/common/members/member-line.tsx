@@ -3,26 +3,34 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import type { Member } from '@/services/members.service';
-import { format, parseISO } from 'date-fns';
+import { parseISO } from 'date-fns';
 import { SquareUser } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import type { FormatDate } from '@/i18n/format';
+import { useFormatters } from '@/i18n/use-formatters';
 import { usePresenceStore } from '@/store/presence-store';
+import { useTranslations } from 'use-intl';
+import { useCatalogLabels } from '@/i18n/use-catalog-labels';
 
 interface MemberLineProps {
    user: Member;
 }
 
-const joinedLabel = (iso?: string) => {
-   if (!iso) return 'Unknown';
+const joinedLabel = (iso: string | undefined, formatDate: FormatDate) => {
+   if (!iso) return null;
    const date = parseISO(iso);
-   if (Number.isNaN(date.getTime())) return 'Unknown';
+   if (Number.isNaN(date.getTime())) return null;
    return date.getFullYear() === new Date().getFullYear()
-      ? format(date, 'MMM d')
-      : format(date, 'MMM yyyy');
+      ? formatDate(date, 'MMM d')
+      : formatDate(date, 'MMM yyyy');
 };
 
 export default function MemberLine({ user }: MemberLineProps) {
+   const { roleLabel } = useCatalogLabels();
+   const t = useTranslations('workspace');
+   const { formatDate } = useFormatters();
+
    const { orgId } = useParams<{ orgId: string }>();
    const isApplication = user.role === 'Application';
    const teamIds = user.teamIds ?? [];
@@ -48,7 +56,7 @@ export default function MemberLine({ user }: MemberLineProps) {
          {/* Status (role) */}
          <div className="w-[110px] shrink-0">
             {isApplication ? (
-               <span className="text-xs text-muted-foreground">Application</span>
+               <span className="text-xs text-muted-foreground">{t('application')}</span>
             ) : (
                <span
                   className={cn(
@@ -58,14 +66,14 @@ export default function MemberLine({ user }: MemberLineProps) {
                         : 'text-muted-foreground'
                   )}
                >
-                  {user.role}
+                  {roleLabel(user.role)}
                </span>
             )}
          </div>
 
          {/* Joined */}
          <div className="hidden lg:block w-[100px] shrink-0 text-xs text-muted-foreground">
-            {joinedLabel(user.joinedDate)}
+            {joinedLabel(user.joinedDate, formatDate) ?? t('memberJoinedUnknown')}
          </div>
 
          {/* Teams */}
@@ -86,13 +94,13 @@ export default function MemberLine({ user }: MemberLineProps) {
             {!isApplication && liveStatus === 'online' && (
                <>
                   <span className="size-1.5 rounded-full bg-[#00cc66]" />
-                  Online
+                  {t('online')}
                </>
             )}
             {!isApplication && liveStatus === 'away' && (
                <>
                   <span className="size-1.5 rounded-full bg-[#ffcc00]" />
-                  Away
+                  {t('away')}
                </>
             )}
          </div>

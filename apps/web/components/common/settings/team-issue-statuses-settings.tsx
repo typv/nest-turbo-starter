@@ -39,17 +39,19 @@ import type {
    IssueStatusCategory,
    IssueStatusRecord,
 } from '@/services/issue-statuses.service';
+import { useTranslations } from 'use-intl';
+import type { MessageKey } from '@/i18n/types';
 
 interface TeamIssueStatusesSettingsProps {
    teamId: string;
 }
 
-const CATEGORIES: { category: IssueStatusCategory; label: string }[] = [
-   { category: 'backlog', label: 'Backlog' },
-   { category: 'unstarted', label: 'Todo' },
-   { category: 'started', label: 'In Progress' },
-   { category: 'completed', label: 'Done' },
-   { category: 'canceled', label: 'Canceled' },
+const CATEGORIES: { category: IssueStatusCategory; labelKey: MessageKey<'settings'> }[] = [
+   { category: 'backlog', labelKey: 'backlog' },
+   { category: 'unstarted', labelKey: 'todo' },
+   { category: 'started', labelKey: 'inProgress' },
+   { category: 'completed', labelKey: 'done' },
+   { category: 'canceled', labelKey: 'canceled' },
 ];
 
 const COLORS = [
@@ -71,6 +73,10 @@ const newStatusDefaults = (category: IssueStatusCategory): CreateIssueStatusPayl
 });
 
 export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesSettingsProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('settings');
+   const tCommon = useTranslations('common');
+
    const { orgId = '' } = useParams<{ orgId?: string }>();
    const router = useRouter();
    const { data: team } = useTeam(teamId);
@@ -131,14 +137,14 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                   color: draft.color,
                },
             });
-            toast.success('Issue status updated');
+            toast.success(t('issueStatusUpdated'));
          } else {
             await createStatus.mutateAsync({ teamId, payload: draft });
-            toast.success('Issue status created');
+            toast.success(t('issueStatusCreated'));
          }
          setFormOpen(false);
       } catch (cause) {
-         toast.error(cause instanceof Error ? cause.message : 'Could not save issue status');
+         toast.error(cause instanceof Error ? cause.message : t('couldNotSaveIssueStatus'));
       } finally {
          setSaving(false);
       }
@@ -148,9 +154,9 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
       if (!deletingStatus) return;
       try {
          await deleteStatus.mutateAsync({ teamId, statusId: deletingStatus.id });
-         toast.success('Issue status deleted');
+         toast.success(t('issueStatusDeleted'));
       } catch (cause) {
-         toast.error(cause instanceof Error ? cause.message : 'Could not delete issue status');
+         toast.error(cause instanceof Error ? cause.message : t('couldNotDeleteIssueStatus'));
       } finally {
          setDeletingStatus(null);
       }
@@ -164,7 +170,7 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
             statusIds: ordered.map((status) => status.id),
          });
       } catch (cause) {
-         toast.error(cause instanceof Error ? cause.message : 'Could not reorder issue statuses');
+         toast.error(cause instanceof Error ? cause.message : t('couldNotReorderIssueStatuses'));
       }
    };
 
@@ -194,7 +200,11 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
 
    if (error) {
       return (
-         <QueryErrorState subject="issue statuses" error={error} onRetry={() => void refetch()} />
+         <QueryErrorState
+            subject={tCatalog('subject.issueStatuses')}
+            error={error}
+            onRetry={() => void refetch()}
+         />
       );
    }
 
@@ -209,13 +219,14 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                onClick={() => router.push(`/${orgId}/settings/teams/${teamId}`)}
             >
                <ArrowLeft className="size-4" />
-               Team settings
+               {tCommon('teamSettings')}
             </Button>
             <header>
-               <h1 className="text-2xl font-medium">{team?.name ?? 'Team'} issue statuses</h1>
+               <h1 className="text-2xl font-medium">
+                  {t('teamIssueStatuses', { team: team?.name ?? tCommon('team') })}
+               </h1>
                <p className="mt-1 text-sm text-muted-foreground">
-                  Manage this team’s workflow. Status groups follow a fixed lifecycle order; drag
-                  statuses within a group to reorder them.
+                  {t('manageThisTeamsWorkflowStatus')}
                </p>
             </header>
 
@@ -223,13 +234,13 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                {statusGroups.map((group) => (
                   <div key={group.category}>
                      <div className="flex items-center justify-between px-4 py-2 bg-accent/30 border-y first:border-t-0 border-border/50">
-                        <span className="text-sm text-muted-foreground">{group.label}</span>
+                        <span className="text-sm text-muted-foreground">{t(group.labelKey)}</span>
                         <Button
                            type="button"
                            size="icon"
                            variant="ghost"
                            className="size-7"
-                           aria-label={`Add ${group.label} status`}
+                           aria-label={t('addLabelStatus', { label: t(group.labelKey) })}
                            onClick={() => startCreate(group.category)}
                         >
                            <Plus className="size-3.5" />
@@ -237,11 +248,13 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                      </div>
                      {isLoading && group.statuses.length === 0 && (
                         <div className="px-4 py-3 text-xs text-muted-foreground">
-                           Loading statuses...
+                           {t('loadingStatuses')}
                         </div>
                      )}
                      {!isLoading && group.statuses.length === 0 && (
-                        <div className="px-4 py-3 text-xs text-muted-foreground">No statuses</div>
+                        <div className="px-4 py-3 text-xs text-muted-foreground">
+                           {t('noStatuses')}
+                        </div>
                      )}
                      {group.statuses.map((status, index) => (
                         <StatusRow
@@ -268,19 +281,25 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                <form onSubmit={saveStatus}>
                   <DialogHeader>
                      <DialogTitle>
-                        {editingStatus ? 'Edit issue status' : 'New issue status'}
+                        {editingStatus ? t('editIssueStatus') : t('newIssueStatus')}
                      </DialogTitle>
                      <DialogDescription>
                         {editingStatus
-                           ? 'Update the name, color, or description of this status.'
-                           : `Add a status to ${CATEGORIES.find((category) => category.category === draft.category)?.label} for ${team?.name ?? 'this team'}.`}
+                           ? t('updateTheNameColorOr')
+                           : t('addStatusToCategoryForTeam', {
+                                category: t(
+                                   CATEGORIES.find((entry) => entry.category === draft.category)!
+                                      .labelKey
+                                ),
+                                team: team?.name ?? t('thisTeam'),
+                             })}
                      </DialogDescription>
                   </DialogHeader>
                   <div className="space-y-4 py-4">
                      <Input
                         value={draft.name}
                         onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                        placeholder="Status name"
+                        placeholder={t('statusName')}
                         maxLength={80}
                         required
                         autoFocus
@@ -290,17 +309,17 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                         onChange={(event) =>
                            setDraft({ ...draft, description: event.target.value })
                         }
-                        placeholder="Description (optional)"
+                        placeholder={tCommon('descriptionOptional')}
                         maxLength={500}
                      />
                      <fieldset>
-                        <legend className="text-sm font-medium mb-2">Color</legend>
+                        <legend className="text-sm font-medium mb-2">{t('color')}</legend>
                         <div className="flex flex-wrap gap-2">
                            {COLORS.map((color) => (
                               <button
                                  key={color}
                                  type="button"
-                                 aria-label={`Choose ${color} status color`}
+                                 aria-label={t('chooseColorStatusColor', { color })}
                                  aria-pressed={draft.color === color}
                                  onClick={() => setDraft({ ...draft, color })}
                                  className={`size-7 rounded-full border-2 ${draft.color === color ? 'border-foreground' : 'border-transparent'}`}
@@ -312,10 +331,14 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
                   </div>
                   <DialogFooter>
                      <Button type="button" variant="ghost" onClick={() => setFormOpen(false)}>
-                        Cancel
+                        {tCommon('cancel')}
                      </Button>
                      <Button type="submit" disabled={saving || !draft.name.trim()}>
-                        {saving ? 'Saving...' : editingStatus ? 'Save changes' : 'Add status'}
+                        {saving
+                           ? tCommon('saving')
+                           : editingStatus
+                             ? tCommon('saveChanges')
+                             : t('addStatus2')}
                      </Button>
                   </DialogFooter>
                </form>
@@ -328,15 +351,16 @@ export default function TeamIssueStatusesSettings({ teamId }: TeamIssueStatusesS
          >
             <AlertDialogContent>
                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete {deletingStatus?.name}?</AlertDialogTitle>
+                  <AlertDialogTitle>
+                     {t('deleteName', { name: deletingStatus?.name ?? '' })}
+                  </AlertDialogTitle>
                   <AlertDialogDescription>
-                     Move issues and update templates that use this status before deleting it. Every
-                     required lifecycle group must keep at least one status.
+                     {t('moveIssuesAndUpdateTemplates')}
                   </AlertDialogDescription>
                </AlertDialogHeader>
                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={removeStatus}>Delete status</AlertDialogAction>
+                  <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={removeStatus}>{t('deleteStatus')}</AlertDialogAction>
                </AlertDialogFooter>
             </AlertDialogContent>
          </AlertDialog>
@@ -369,6 +393,8 @@ function StatusRow({
    onDragStart,
    onDrop,
 }: StatusRowProps) {
+   const t = useTranslations('settings');
+
    return (
       <div
          draggable
@@ -387,7 +413,7 @@ function StatusRow({
             <div className="flex items-center gap-2 text-sm font-medium">
                <span className="truncate">{status.name}</span>
                {status.isDefault && (
-                  <span className="text-xs text-muted-foreground">Default for new issues</span>
+                  <span className="text-xs text-muted-foreground">{t('defaultForNewIssues')}</span>
                )}
             </div>
             {status.description && (
@@ -400,7 +426,7 @@ function StatusRow({
                variant="ghost"
                size="icon"
                className="size-7"
-               aria-label={`Move ${status.name} up`}
+               aria-label={t('moveNameUp', { name: status.name })}
                disabled={isFirst}
                onClick={onMoveUp}
             >
@@ -411,7 +437,7 @@ function StatusRow({
                variant="ghost"
                size="icon"
                className="size-7"
-               aria-label={`Move ${status.name} down`}
+               aria-label={t('moveNameDown', { name: status.name })}
                disabled={isLastInGroup}
                onClick={onMoveDown}
             >
@@ -422,7 +448,7 @@ function StatusRow({
                variant="ghost"
                size="icon"
                className="size-7"
-               aria-label={`Edit ${status.name}`}
+               aria-label={t('editName', { name: status.name })}
                onClick={onEdit}
             >
                <Pencil className="size-3.5" />
@@ -432,7 +458,7 @@ function StatusRow({
                variant="ghost"
                size="icon"
                className="size-7 text-destructive"
-               aria-label={`Delete ${status.name}`}
+               aria-label={t('deleteName2', { name: status.name })}
                disabled={isLast}
                onClick={onDelete}
             >

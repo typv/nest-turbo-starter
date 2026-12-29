@@ -15,6 +15,7 @@ import QueryErrorState from '@/components/common/query-error-state';
 import { renderProjectIcon } from '@/lib/project-utils';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 
 interface AddProjectToInitiativePopoverProps {
    initiativeId: string;
@@ -26,6 +27,9 @@ export function AddProjectToInitiativePopover({
    initiativeId,
    linkedProjectIds,
 }: AddProjectToInitiativePopoverProps) {
+   const tCatalog = useTranslations('catalog');
+   const t = useTranslations('projects');
+
    const [open, setOpen] = useState(false);
    const projectsQuery = useProjects();
    const { data: allProjects = [] } = projectsQuery;
@@ -53,16 +57,16 @@ export function AddProjectToInitiativePopover({
          <PopoverContent className="w-64 p-0" align="end">
             {projectsQuery.isError ? (
                <QueryErrorState
-                  subject="initiative projects"
+                  subject={tCatalog('subject.initiativeProjects')}
                   error={projectsQuery.error}
                   onRetry={() => void projectsQuery.refetch()}
                   compact
                />
             ) : (
                <Command>
-                  <CommandInput placeholder="Add project..." />
+                  <CommandInput placeholder={t('addProject')} />
                   <CommandList>
-                     <CommandEmpty>No project found.</CommandEmpty>
+                     <CommandEmpty>{t('noProjectFound')}</CommandEmpty>
                      <CommandGroup>
                         {availableProjects.map((project) => (
                            <CommandItem

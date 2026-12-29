@@ -1,9 +1,14 @@
+'use client';
+
 import Link from 'next/link';
 
 import { BrandLogo } from '@/components/marketing/brand-logo';
 import { ROUTES } from '@/constants/routes';
+import { useTranslations } from 'use-intl';
 
 export function SiteFooter() {
+   const t = useTranslations('marketing');
+
    return (
       <footer className="border-t border-border/60">
          <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center sm:flex-row sm:justify-between sm:text-left sm:px-6">
@@ -14,24 +19,24 @@ export function SiteFooter() {
                   href="#features"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                >
-                  Features
+                  {t('features')}
                </Link>
                <Link
                   href={ROUTES.AUTH.LOGIN}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                >
-                  Log in
+                  {t('logIn')}
                </Link>
                <Link
                   href={ROUTES.AUTH.SIGNUP}
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
                >
-                  Sign up
+                  {t('signUp')}
                </Link>
             </nav>
 
             <p className="text-xs text-muted-foreground">
-               &copy; {new Date().getFullYear()} Circle. All rights reserved.
+               {t('circleAllRightsReserved', { value: new Date().getFullYear() })}
             </p>
          </div>
       </footer>
