@@ -28,8 +28,13 @@ export async function getMembers(workspaceId?: string): Promise<Member[]> {
    });
 }
 
-export async function getMemberById(id: string, accessToken?: string): Promise<Member> {
+export async function getMemberById(
+   id: string,
+   workspaceId: string,
+   accessToken?: string
+): Promise<Member> {
    return apiClient<Member>(`/circle/api/members/${id}`, {
+      params: { workspaceId },
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
    });
 }

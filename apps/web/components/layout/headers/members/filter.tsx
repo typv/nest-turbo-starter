@@ -16,10 +16,11 @@ import { useTranslations } from 'use-intl';
 
 type FilterType = 'role' | 'sort';
 
-const ROLES: Array<'Guest' | 'Member' | 'Admin' | 'Application'> = [
+const ROLES: Array<'Guest' | 'Member' | 'Admin' | 'Owner' | 'Application'> = [
    'Guest',
    'Member',
    'Admin',
+   'Owner',
    'Application',
 ];
 

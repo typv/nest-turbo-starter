@@ -23,9 +23,14 @@ export class MembersController {
   }
 
   @ApiOperation({ summary: 'Get workspace member by ID' })
+  @ApiQuery({ name: 'workspaceId', required: false })
   @Get(':id')
-  findOne(@Param('id') id: string, @User('id') requesterId: string): Promise<any> {
-    return this.membersService.findOne(id, requesterId);
+  findOne(
+    @Param('id') id: string,
+    @User('id') requesterId: string,
+    @Query('workspaceId') workspaceId?: string,
+  ): Promise<any> {
+    return this.membersService.findOne(id, requesterId, workspaceId);
   }
 
   @ApiOperation({ summary: 'Create a pending workspace invitation' })

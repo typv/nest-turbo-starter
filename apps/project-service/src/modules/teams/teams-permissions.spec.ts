@@ -59,6 +59,29 @@ describe('TeamsService role permissions', () => {
     });
   });
 
+  it('lists team members with their workspace role, not their account role', async () => {
+    const team = new Team({
+      id: 'team-1',
+      name: 'Engineering',
+      workspaceId: 'workspace-1',
+    });
+    const em = {
+      findOne: jest.fn(async () => team),
+      find: jest.fn(async (entity: unknown) => {
+        if (entity === TeamMember) return [{ memberId: 'member-1', role: 'member' }];
+        if (entity === WorkspaceMember) return [{ memberId: 'member-1', role: 'Member' }];
+        return [{ id: 'member-1', name: 'Member', role: 'Admin' }];
+      }),
+    } as unknown as EntityManager;
+    const service = new TeamsService(em, {
+      getAccessibleTeamIds: jest.fn().mockResolvedValue(['team-1']),
+    } as never);
+
+    const members = await service.findMembers('team-1', 'member-1');
+
+    expect(members.map(({ role }) => role)).toEqual(['Member']);
+  });
+
   it('does not let a visible regular member update team settings', async () => {
     const team = new Team({
       id: 'team-1',

@@ -7,18 +7,18 @@ import { notFound } from 'next/navigation';
 import { cookies } from 'next/headers';
 
 interface MemberProfilePageProps {
-   params: Promise<{ memberId: string }>;
+   params: Promise<{ orgId: string; memberId: string }>;
 }
 
 export default async function MemberProfilePage({ params }: MemberProfilePageProps) {
-   const { memberId } = await params;
+   const { orgId, memberId } = await params;
 
    let member: Member | undefined;
 
    try {
       const cookieStore = await cookies();
       const accessToken = cookieStore.get('accessToken')?.value;
-      const data = await getMemberById(memberId, accessToken);
+      const data = await getMemberById(memberId, orgId, accessToken);
       if (data) {
          member = data;
       }

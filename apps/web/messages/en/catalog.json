@@ -182,6 +182,7 @@
       "Guest": "Guest",
       "Member": "Member",
       "Admin": "Admin",
+      "Owner": "Owner",
       "Application": "Application"
    },
    "subject": {
