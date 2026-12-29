@@ -36,6 +36,11 @@ import {
 import { ALL_ENTITIES } from '../../data-access/all.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
+import { CostsAccess } from '../costs/costs-access';
+import { CostsController } from '../costs/costs.controller';
+import { CostsService } from '../costs/costs.service';
+import { ExchangeRatesController } from '../costs/exchange-rates.controller';
+import { ExchangeRatesService } from '../costs/exchange-rates.service';
 import { CyclesController } from '../cycles/cycles.controller';
 import { CyclesService } from '../cycles/cycles.service';
 import { SesMailerService } from '../email/ses-mailer.service';
@@ -136,6 +141,8 @@ Inject(WorkspaceTelegramIntegrationService)(
   undefined,
   0,
 );
+Inject(CostsService)(CostsController, undefined, 0);
+Inject(ExchangeRatesService)(ExchangeRatesController, undefined, 0);
 Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
 Inject(TargetReminderSettingsService)(TargetsController, undefined, 2);
@@ -160,6 +167,8 @@ const TELEGRAM_CONFIG = {
     ProjectTelegramIntegrationController,
     TelegramBotE2EController,
     WorkspaceTelegramIntegrationController,
+    CostsController,
+    ExchangeRatesController,
     TargetsController,
     InboxController,
   ],
@@ -242,6 +251,17 @@ const TELEGRAM_CONFIG = {
         ),
       inject: [EntityManager, WorkspacesService, IntegrationLinkCodeService],
     },
+    {
+      provide: CostsAccess,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new CostsAccess(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    },
+    ...[CostsService, ExchangeRatesService].map((Service) => ({
+      provide: Service,
+      useFactory: (em: EntityManager, access: CostsAccess) => new Service(em, access),
+      inject: [EntityManager, CostsAccess],
+    })),
     {
       provide: TargetsAccess,
       useFactory: (em: EntityManager, workspaces: WorkspacesService) =>

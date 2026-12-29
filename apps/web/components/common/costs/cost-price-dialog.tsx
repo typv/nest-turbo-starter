@@ -21,13 +21,21 @@ import {
 } from '@/components/ui/select';
 import { useRemoveCostPrice, useSetCostPrice } from '@/hooks/queries/use-costs-query';
 import { nextPriceMonth, parseAmount, priceInEffect, toVnd } from '@/lib/cost-report';
-import type { CostItem, CostPriceScope } from '@/services/costs.service';
+import type { CostItem, CostPriceScope, ExchangeRate } from '@/services/costs.service';
 import { AmountFields, toAmountDraft } from './amount-fields';
 import { MonthSelect } from './month-select';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
 
-function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean }) {
+function PriceHistory({
+   item,
+   rates,
+   disabled,
+}: {
+   item: CostItem;
+   rates: ExchangeRate[];
+   disabled: boolean;
+}) {
    const { formatMonth, formatVnd, formatOriginal } = useCostFormatters();
    const t = useTranslations('workspace');
 
@@ -47,8 +55,15 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
                      {t('fromMonth', { month: formatMonth(price.month) })}
                   </span>
                   <span className="ml-auto text-right tabular-nums">
-                     {formatVnd(toVnd(price))}
-                     {price.currency === 'USD' && (
+                     {price.exchangeRate === null ? (
+                        <>
+                           {formatOriginal(price)}
+                           <span className="text-muted-foreground"> · {t('workspaceRate')}</span>
+                        </>
+                     ) : (
+                        formatVnd(toVnd(price, price.month, rates))
+                     )}
+                     {price.currency === 'USD' && price.exchangeRate !== null && (
                         <span className="text-muted-foreground"> ({formatOriginal(price)})</span>
                      )}
                   </span>
@@ -73,11 +88,12 @@ function PriceHistory({ item, disabled }: { item: CostItem; disabled: boolean })
 interface CostPriceDialogProps {
    item: CostItem;
    currentMonth: string;
+   rates: ExchangeRate[];
    onClose: () => void;
 }
 
 /** Mounted only while open, so its fields always start from the initial values. */
-export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialogProps) {
+export function CostPriceDialog({ item, currentMonth, rates, onClose }: CostPriceDialogProps) {
    const { formatMonth } = useCostFormatters();
    const t = useTranslations('workspace');
    const tCommon = useTranslations('common');
@@ -93,9 +109,11 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
           : currentMonth;
    const [month, setMonth] = useState(initialMonth);
    const [scope, setScope] = useState<CostPriceScope>('onward');
-   const [draft, setDraft] = useState(() => toAmountDraft(priceInEffect(item, initialMonth)));
+   const [draft, setDraft] = useState(() =>
+      toAmountDraft(priceInEffect(item, initialMonth), rates)
+   );
 
-   const amount = parseAmount(draft);
+   const amount = parseAmount(draft, month, rates);
    const next = nextPriceMonth(item, month);
    const isAfterEnd = isMonthly && item.endMonth !== null && month > item.endMonth;
    const isSingleBeforeStart = isMonthly && scope === 'month' && month < item.startMonth;
@@ -137,7 +155,13 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                      disabled={setPrice.isPending}
                   />
                </div>
-               <AmountFields draft={draft} onChange={setDraft} disabled={setPrice.isPending} />
+               <AmountFields
+                  draft={draft}
+                  onChange={setDraft}
+                  month={month}
+                  rates={rates}
+                  disabled={setPrice.isPending}
+               />
                {isMonthly && (
                   <div className="space-y-2">
                      <Label htmlFor="price-scope">{t('appliesTo')}</Label>
@@ -165,7 +189,9 @@ export function CostPriceDialog({ item, currentMonth, onClose }: CostPriceDialog
                      </p>
                   </div>
                )}
-               {isMonthly && <PriceHistory item={item} disabled={setPrice.isPending} />}
+               {isMonthly && (
+                  <PriceHistory item={item} rates={rates} disabled={setPrice.isPending} />
+               )}
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
                      {tCommon('cancel')}

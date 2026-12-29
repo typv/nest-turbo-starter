@@ -1,7 +1,8 @@
 'use client';
 
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { type CostChartRow, type CostSeries } from '@/lib/cost-report';
+import { type CostChartRow, type CostSeries, daysInMonth } from '@/lib/cost-report';
+import type { CostMonth } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
 
@@ -49,6 +50,13 @@ function ChartTooltip({
    series: CostSeries[];
 }) {
    const { formatMonth, formatVnd } = useCostFormatters();
+   const t = useTranslations('workspace');
+   const noteOf = (entry: CostMonth | undefined) => {
+      if (entry?.usedDays) {
+         return t('costUsedDays', { used: entry.usedDays, total: daysInMonth(entry.month) });
+      }
+      return entry?.paidDay ? t('costPaidOnDay', { day: entry.paidDay }) : null;
+   };
    const row = payload?.[0]?.payload;
    if (!active || !row) return null;
    return (
@@ -61,13 +69,21 @@ function ChartTooltip({
             {series
                .filter(({ id }) => row.values[id] > 0)
                .toReversed()
-               .map(({ id, label, color }) => (
-                  <li key={id} className="flex items-center gap-2">
-                     <span className="h-0.5 w-3 shrink-0" style={{ background: color }} />
-                     <span className="min-w-0 flex-1 truncate text-muted-foreground">{label}</span>
-                     <span className="tabular-nums">{formatVnd(row.values[id])}</span>
-                  </li>
-               ))}
+               .map(({ id, label, color }) => {
+                  const note = noteOf(row.costMonths[id]);
+                  return (
+                     <li key={id}>
+                        <div className="flex items-center gap-2">
+                           <span className="h-0.5 w-3 shrink-0" style={{ background: color }} />
+                           <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                              {label}
+                           </span>
+                           <span className="tabular-nums">{formatVnd(row.values[id])}</span>
+                        </div>
+                        {note && <div className="pl-5 text-muted-foreground">{note}</div>}
+                     </li>
+                  );
+               })}
          </ul>
       </div>
    );
