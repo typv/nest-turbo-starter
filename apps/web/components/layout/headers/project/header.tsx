@@ -42,6 +42,7 @@ import {
    AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
+import { ProjectMembersPicker } from '@/components/common/projects/project-members-picker';
 import QueryErrorState from '@/components/common/query-error-state';
 
 const BASE_PROJECT_TABS = [
@@ -256,7 +257,12 @@ export default function Header({ projectId }: { projectId: string }) {
                   </Button>
                </div>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
+               <ProjectMembersPicker
+                  projectId={project.id}
+                  canManage={project.canManageMembers}
+                  compact
+               />
                <Button
                   variant="ghost"
                   size="icon"

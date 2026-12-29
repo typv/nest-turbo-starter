@@ -269,10 +269,17 @@ export function ProjectPropertiesPanel({ project, detail, issues }: ProjectPrope
                   />
                </PropertyRow>
                <PropertyRow label="Lead">
-                  <LeadSelector lead={project.lead} onLeadChange={handleLeadChange} />
+                  <LeadSelector
+                     lead={project.lead}
+                     onLeadChange={handleLeadChange}
+                     readOnly={!project.canManageMembers}
+                  />
                </PropertyRow>
                <PropertyRow label="Members">
-                  <ProjectMembersPicker projectId={project.id} />
+                  <ProjectMembersPicker
+                     projectId={project.id}
+                     canManage={project.canManageMembers}
+                  />
                </PropertyRow>
                <PropertyRow label="Dates">
                   <span className="inline-flex items-center gap-1">

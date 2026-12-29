@@ -139,7 +139,10 @@ export function ProjectPeekPanel({ projectId, onClose }: ProjectPeekPanelProps) 
                   )}
                </PropertyRow>
                <PropertyRow label="Members">
-                  <ProjectMembersPicker projectId={project.id} />
+                  <ProjectMembersPicker
+                     projectId={project.id}
+                     canManage={project.canManageMembers}
+                  />
                </PropertyRow>
                <PropertyRow label="Dates">
                   <span className="inline-flex items-center gap-1">

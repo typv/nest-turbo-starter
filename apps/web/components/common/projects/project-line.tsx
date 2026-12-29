@@ -99,7 +99,11 @@ export default function ProjectLine({ project }: ProjectLineProps) {
          )}
          {displayProperties.lead && (
             <div className="hidden xl:block w-[130px] shrink-0">
-               <LeadSelector lead={project.lead} onLeadChange={handleLeadChange} />
+               <LeadSelector
+                  lead={project.lead}
+                  onLeadChange={handleLeadChange}
+                  readOnly={!project.canManageMembers}
+               />
             </div>
          )}
          {displayProperties.startDate && (

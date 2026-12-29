@@ -251,7 +251,11 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
                            onPriorityChange={handlePriorityChange}
                            showLabel
                         />
-                        <LeadSelector lead={project.lead} onLeadChange={handleLeadChange} />
+                        <LeadSelector
+                           lead={project.lead}
+                           onLeadChange={handleLeadChange}
+                           readOnly={!project.canManageMembers}
+                        />
                         <span className="inline-flex items-center gap-1 text-muted-foreground text-xs px-2">
                            {formatDay(project.startDate)}
                            <ArrowRight className="size-3" />
