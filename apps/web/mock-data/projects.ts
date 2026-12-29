@@ -75,6 +75,8 @@ export interface Project {
    unverifiedBlockingIds?: string[];
    /** Persisted project members returned by the live API. */
    members?: User[];
+   /** Whether the current member can change the members and the lead. */
+   canManageMembers?: boolean;
    /** Persisted milestones returned for projects visible to the current member. */
    milestones?: ProjectMilestone[];
 }

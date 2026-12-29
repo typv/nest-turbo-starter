@@ -7,7 +7,7 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { after, before, describe, it } from 'node:test';
+import { after, before, beforeEach, describe, it } from 'node:test';
 // tsx does not emit Nest's design:paramtypes metadata; bind the controller token explicitly.
 // oxlint-disable-next-line import/no-unassigned-import -- Nest decorators require reflect metadata.
 import 'reflect-metadata';
@@ -20,6 +20,7 @@ import {
   Member,
   Project,
   ProjectDependency,
+  ProjectMember,
   ProjectMilestone,
   Team,
   Workspace,
@@ -667,5 +668,168 @@ describe('Project dependency API persistence and authorization', () => {
       .send({ statusId: 'in-progress' });
     assert.equal(reopened.status, 200, JSON.stringify(reopened.body));
     assert.equal((await readProject()).completedAt ?? null, null);
+  });
+
+  describe('who can change the members and lead of a project', () => {
+    const url = '/circle/api/projects/people-project';
+    const tokenFor = (id: string) =>
+      app!.get(JwtService).sign({ sub: id, email: `${id}@example.test` });
+    const send = (method: 'get' | 'put' | 'patch', path: string, id: string) => {
+      const agent = request(app!.getHttpServer());
+      return agent[method](path).set('Authorization', `Bearer ${tokenFor(id)}`);
+    };
+    const state = async () => {
+      const em = testOrm!.em.fork();
+      const project = await em.findOneOrFail(Project, { id: 'people-project' });
+      const links = await em.find(ProjectMember, { projectId: 'people-project' });
+      return {
+        leadId: project.leadId,
+        teamId: project.teamId,
+        members: links.map((link) => link.memberId).sort(),
+      };
+    };
+    const initial = {
+      leadId: 'people-lead',
+      teamId: 'team-one-a',
+      members: ['people-teammate'],
+    };
+
+    before(async () => {
+      const em = testOrm!.em.fork();
+      const people: Array<[string, WorkspaceMember['role']]> = [
+        ['people-lead', 'Member'],
+        ['people-teammate', 'Member'],
+        ['people-colleague', 'Member'],
+        ['people-admin', 'Admin'],
+      ];
+      em.persist([
+        ...people.flatMap(([id, role]) => [
+          new Member({ id, email: `${id}@example.test`, name: id, role: 'Member' }),
+          new WorkspaceMember({
+            id: `one-${id}`,
+            workspaceId: 'workspace-one',
+            memberId: id,
+            role,
+          }),
+        ]),
+        new Workspace({
+          id: 'workspace-colleague',
+          name: 'Own Workspace',
+          slug: 'workspace-colleague',
+          ownerId: 'people-colleague',
+          inviteCode: 'workspace-colleague-invite',
+        }),
+        new WorkspaceMember({
+          id: 'own-people-colleague',
+          workspaceId: 'workspace-colleague',
+          memberId: 'people-colleague',
+          role: 'Owner',
+        }),
+        new Team({
+          id: 'team-colleague',
+          name: 'Own Team',
+          icon: 'circle',
+          workspaceId: 'workspace-colleague',
+        }),
+      ]);
+      await em.flush();
+    });
+
+    beforeEach(async () => {
+      const em = testOrm!.em.fork();
+      await em.nativeDelete(ProjectMember, { projectId: 'people-project' });
+      await em.nativeDelete(Project, { id: 'people-project' });
+      em.persist([
+        new Project({
+          id: 'people-project',
+          name: 'People',
+          teamId: 'team-one-a',
+          leadId: 'people-lead',
+          statusId: 'in-progress',
+          statusCategory: 'started',
+          priorityId: 'no-priority',
+          healthId: 'no-update',
+          percentComplete: 0,
+          icon: 'Cuboid',
+          description: [],
+          resources: [],
+        }),
+        new ProjectMember({ projectId: 'people-project', memberId: 'people-teammate' }),
+      ]);
+      await em.flush();
+    });
+
+    for (const id of ['people-lead', 'people-admin', 'project-owner']) {
+      it(`lets ${id} change both`, async () => {
+        assert.equal((await send('get', url, id)).body.canManageMembers, true);
+        const list = await send('get', '/circle/api/projects', id);
+        assert.equal(
+          list.body.find((project: { id: string }) => project.id === 'people-project')
+            .canManageMembers,
+          true,
+        );
+        const members = await send('put', `${url}/members`, id).send({
+          memberIds: ['people-teammate', 'people-colleague'],
+        });
+        assert.equal(members.status, 200, JSON.stringify(members.body));
+        // The lead hands the project over and sets its members in one request.
+        const both = await send('patch', url, id).send({
+          leadId: 'people-colleague',
+          memberIds: ['people-admin'],
+        });
+        assert.equal(both.status, 200, JSON.stringify(both.body));
+        assert.deepEqual(await state(), {
+          leadId: 'people-colleague',
+          teamId: 'team-one-a',
+          members: ['people-admin'],
+        });
+      });
+    }
+
+    for (const id of ['people-teammate', 'people-colleague']) {
+      it(`stops ${id} from changing either`, async () => {
+        assert.equal((await send('get', url, id)).body.canManageMembers, false);
+        const list = await send('get', '/circle/api/projects', id);
+        assert.equal(
+          list.body.find((project: { id: string }) => project.id === 'people-project')
+            .canManageMembers,
+          false,
+        );
+        const attempts = await Promise.all([
+          send('put', `${url}/members`, id).send({ memberIds: [id] }),
+          send('patch', url, id).send({ memberIds: [id] }),
+          send('patch', url, id).send({ leadId: id }),
+        ]);
+        assert.deepEqual(
+          attempts.map((response) => response.status),
+          [403, 403, 403],
+        );
+        assert.deepEqual(await state(), initial);
+        assert.equal((await send('get', `${url}/members`, id)).status, 200);
+      });
+    }
+
+    it('still lets other members edit the rest of the project', async () => {
+      const response = await send('patch', url, 'people-colleague').send({
+        name: 'Renamed',
+        leadId: 'people-lead',
+      });
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      assert.equal(response.body.name, 'Renamed');
+      assert.deepEqual(await state(), initial);
+    });
+
+    it('stops a member from moving the project to a workspace they own', async () => {
+      const response = await send('patch', url, 'people-colleague').send({
+        teamId: 'team-colleague',
+        teamIds: ['team-colleague'],
+      });
+      assert.equal(response.status, 403, JSON.stringify(response.body));
+      assert.deepEqual(await state(), initial);
+      const sameWorkspace = await send('patch', url, 'people-colleague').send({
+        teamId: 'team-one-b',
+      });
+      assert.equal(sameWorkspace.status, 200, JSON.stringify(sameWorkspace.body));
+    });
   });
 });

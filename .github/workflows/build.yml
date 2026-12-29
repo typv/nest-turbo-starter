@@ -119,6 +119,7 @@ jobs:
 
     env:
       ISSUE_PERSISTENCE_TEST_DATABASE_URL: postgresql://circle_test:circle_test@127.0.0.1:5432/circle_test
+      PROJECT_DEPENDENCY_TEST_DATABASE_URL: postgresql://circle_test:circle_test@127.0.0.1:5432/circle_test
       API_KEY_TEST_DATABASE_URL: postgresql://circle_test:circle_test@127.0.0.1:5432/circle_test
 
     steps:
@@ -153,6 +154,9 @@ jobs:
 
       - name: Run documents API regression
         run: pnpm --filter project-service test:drive-persistence
+
+      - name: Run projects API regression
+        run: pnpm --filter project-service test:project-persistence
 
       - name: Install Chromium
         run: pnpm --filter web exec playwright install --with-deps chromium

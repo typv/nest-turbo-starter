@@ -11,6 +11,7 @@ import {
    CommandItem,
    CommandList,
 } from '@/components/ui/command';
+import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Check, UserPlus } from 'lucide-react';
 import { useState } from 'react';
@@ -18,10 +19,18 @@ import QueryErrorState from '@/components/common/query-error-state';
 
 interface ProjectMembersPickerProps {
    projectId: string;
+   /** Without it the picker only lists the members. */
+   canManage?: boolean;
+   /** Hides the text label on small screens. */
+   compact?: boolean;
 }
 
 /** Persisted multi-member picker for a project, scoped by the active workspace. */
-export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
+export function ProjectMembersPicker({
+   projectId,
+   canManage = false,
+   compact = false,
+}: ProjectMembersPickerProps) {
    const [open, setOpen] = useState(false);
    const projectMembersQuery = useProjectMembers(projectId);
    const workspaceMembersQuery = useMembers();
@@ -32,6 +41,8 @@ export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
    const updateMembersMutation = useUpdateProjectMembers();
    const selectedMembers = persistedMembers;
    const selectedIds = new Set(selectedMembers.map((member) => member.id));
+   const listedMembers = canManage ? workspaceMembers : selectedMembers;
+   const labelClass = cn('whitespace-nowrap', compact && 'hidden sm:inline');
 
    const toggleMember = (memberId: string) => {
       const memberIds = selectedIds.has(memberId)
@@ -48,7 +59,7 @@ export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
                variant="ghost"
                size="xs"
                className="h-7 px-1.5 gap-1.5 text-left font-normal"
-               aria-label="Edit project members"
+               aria-label={canManage ? 'Edit project members' : 'View project members'}
                disabled={membersError}
                title={membersError ? 'Project members are unavailable' : undefined}
             >
@@ -64,7 +75,7 @@ export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
                            </Avatar>
                         ))}
                      </span>
-                     <span className="whitespace-nowrap">
+                     <span className={labelClass}>
                         {selectedMembers.length}{' '}
                         {selectedMembers.length === 1 ? 'member' : 'members'}
                      </span>
@@ -72,14 +83,18 @@ export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
                ) : (
                   <>
                      <UserPlus className="size-3.5" />
-                     <span>Add members</span>
+                     <span className={labelClass}>{canManage ? 'Add members' : 'No members'}</span>
                   </>
                )}
             </Button>
          </PopoverTrigger>
          <PopoverContent align="end" className="w-72 p-0">
             <Command>
-               <CommandInput placeholder="Search workspace members..." />
+               <CommandInput
+                  placeholder={
+                     canManage ? 'Search workspace members...' : 'Search project members...'
+                  }
+               />
                <CommandList>
                   {membersError ? (
                      <QueryErrorState
@@ -89,28 +104,33 @@ export function ProjectMembersPicker({ projectId }: ProjectMembersPickerProps) {
                         onRetry={() => void failedQuery.refetch()}
                      />
                   ) : (
-                     <CommandEmpty>No workspace members found.</CommandEmpty>
+                     <CommandEmpty>No members found.</CommandEmpty>
                   )}
-                  {workspaceMembers.map((member) => {
+                  {listedMembers.map((member) => {
                      const selected = selectedIds.has(member.id);
                      return (
                         <CommandItem
                            key={member.id}
                            value={`${member.name} ${member.email}`}
                            disabled={updateMembersMutation.isPending}
-                           onSelect={() => toggleMember(member.id)}
+                           onSelect={canManage ? () => toggleMember(member.id) : undefined}
                         >
                            <Avatar className="size-5">
                               <AvatarImage src={member.avatarUrl} alt={member.name} />
                               <AvatarFallback>{member.name.charAt(0)}</AvatarFallback>
                            </Avatar>
                            <span className="min-w-0 flex-1 truncate">{member.name}</span>
-                           {selected && <Check className="size-4 text-primary" />}
+                           {canManage && selected && <Check className="size-4 text-primary" />}
                         </CommandItem>
                      );
                   })}
                </CommandList>
             </Command>
+            <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+               {canManage
+                  ? 'Members can open the private documents of this project.'
+                  : 'Only the project lead and workspace admins can change members.'}
+            </p>
          </PopoverContent>
       </Popover>
    );

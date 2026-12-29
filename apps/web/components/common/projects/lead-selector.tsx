@@ -20,9 +20,11 @@ import QueryErrorState from '@/components/common/query-error-state';
 interface LeadSelectorProps {
    lead?: User | null;
    onLeadChange?: (userId: string) => void;
+   /** Shows the lead without letting the viewer change it. */
+   readOnly?: boolean;
 }
 
-export function LeadSelector({ lead, onLeadChange }: LeadSelectorProps) {
+export function LeadSelector({ lead, onLeadChange, readOnly = false }: LeadSelectorProps) {
    const id = useId();
    const [open, setOpen] = useState<boolean>(false);
    const [value, setValue] = useState<string>(lead?.id ?? '');
@@ -41,6 +43,27 @@ export function LeadSelector({ lead, onLeadChange }: LeadSelectorProps) {
          onLeadChange(userId);
       }
    };
+
+   if (readOnly) {
+      return (
+         <span
+            className="inline-flex items-center h-7 px-2 text-xs"
+            title="Only the project lead and workspace admins can change the lead"
+         >
+            {lead ? (
+               <>
+                  <Avatar className="size-5 mr-2">
+                     <AvatarImage src={lead.avatarUrl} alt={lead.name} />
+                     <AvatarFallback>{lead.name.charAt(0)}</AvatarFallback>
+                  </Avatar>
+                  <span className="hidden md:inline">{lead.name}</span>
+               </>
+            ) : (
+               <span className="text-muted-foreground">No lead</span>
+            )}
+         </span>
+      );
+   }
 
    return (
       <div>

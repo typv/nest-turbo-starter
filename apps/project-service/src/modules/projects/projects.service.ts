@@ -42,6 +42,7 @@ import {
   Workspace,
   WorkspaceMember,
 } from '../../data-access';
+import { canManageWorkspaceRole } from '../access-control';
 import { projectActivityEventType } from '../integrations/integration-event-catalog';
 import { publishIntegrationEvent } from '../integrations/integration-event-publisher';
 import { assertMutuallyExclusiveLabelSelection } from '../labels/label-rules';
@@ -218,6 +219,39 @@ export class ProjectsService {
       throw new NotFoundException(`Project ${project.id} not found`);
     }
     return projectTeamIds;
+  }
+
+  /** The given workspaces that the member owns or administers. */
+  private async findManagedWorkspaceIds(memberId: string, workspaceIds: string[]) {
+    const [owned, memberships] = await Promise.all([
+      this.em.find(Workspace, { id: { $in: workspaceIds }, ownerId: memberId }),
+      this.em.find(WorkspaceMember, { workspaceId: { $in: workspaceIds }, memberId }),
+    ]);
+    return new Set([
+      ...owned.map((workspace) => workspace.id),
+      ...memberships
+        .filter((membership) => canManageWorkspaceRole(membership.role))
+        .map((membership) => membership.workspaceId),
+    ]);
+  }
+
+  /** Project members and the lead decide who can open the project's private documents. */
+  private async assertCanManageMembers(memberId: string, project: Project) {
+    if (project.leadId === memberId) return;
+    const team = await this.em.findOne(Team, { id: project.teamId });
+    if (team?.workspaceId) {
+      const managed = await this.findManagedWorkspaceIds(memberId, [team.workspaceId]);
+      if (managed.has(team.workspaceId)) return;
+    }
+    throw new ForbiddenException(
+      'Only the project lead and workspace admins can change who belongs to this project',
+    );
+  }
+
+  private async changesWorkspace(project: Project, nextTeamId: string) {
+    if (nextTeamId === project.teamId) return false;
+    const teams = await this.em.find(Team, { id: { $in: [project.teamId, nextTeamId] } });
+    return new Set(teams.map((team) => team.workspaceId)).size > 1;
   }
 
   private async validateProjectTeamIds(
@@ -405,6 +439,7 @@ export class ProjectsService {
       unverifiedBlockedByIds: [],
       unverifiedBlockingIds: [],
     },
+    canManageMembers = false,
   ) {
     const labelIds = projectLabels
       .filter((pl) => pl.projectId === project.id)
@@ -483,6 +518,7 @@ export class ProjectsService {
       teamIds: [...new Set([project.teamId, ...projectTeamIds])],
       labels,
       members,
+      canManageMembers,
       initiative: project.initiativeId,
       healthUpdatedAgoDays,
       summary: project.summary,
@@ -790,6 +826,11 @@ export class ProjectsService {
       visibleProjectIds,
     );
 
+    const managedWorkspaceIds = await this.findManagedWorkspaceIds(
+      memberId,
+      workspaceIds.filter((id): id is string => Boolean(id)),
+    );
+
     const membersMap = new Map(members.map((m) => [m.id, toSafeMember(m)]));
     const labelsMap = new Map(labels.map((l) => [l.id, l]));
     const issuesByProject = new Map<string, Issue[]>();
@@ -821,6 +862,8 @@ export class ProjectsService {
           workspaceByTeamId.get(p.teamId),
           customStatusesById,
           dependencyIdsByProject.get(p.id),
+          p.leadId === memberId ||
+            managedWorkspaceIds.has(workspaceByTeamId.get(p.teamId) ?? ''),
         ),
         milestones: this.transformProjectMilestones(
           milestonesByProject.get(p.id) ?? [],
@@ -890,6 +933,11 @@ export class ProjectsService {
       memberId: memberId ?? '',
     });
     const dependencyIds = await this.findProjectDependencyIds([id], memberId ?? '');
+    const canManageMembers =
+      Boolean(memberId) &&
+      (project.leadId === memberId ||
+        (Boolean(team.workspaceId) &&
+          (await this.findManagedWorkspaceIds(memberId!, [team.workspaceId!])).size > 0));
 
     return this.transformProject(
       project,
@@ -903,6 +951,7 @@ export class ProjectsService {
       team.workspaceId,
       new Map(customStatuses.map((status) => [status.id, status])),
       dependencyIds.get(id),
+      canManageMembers,
     );
   }
 
@@ -1185,6 +1234,14 @@ export class ProjectsService {
     }
 
     const nextTeamId = dto.teamId ?? project.teamId;
+    // Moving to another workspace hands the project to that workspace's admins.
+    if (
+      dto.memberIds !== undefined ||
+      (dto.leadId !== undefined && dto.leadId !== project.leadId) ||
+      (await this.changesWorkspace(project, nextTeamId))
+    ) {
+      await this.assertCanManageMembers(memberId, project);
+    }
     const nextStartDate =
       dto.startDate !== undefined ? new Date(dto.startDate) : project.startDate;
     const nextTargetDate =
@@ -1260,7 +1317,7 @@ export class ProjectsService {
     }
 
     if (dto.memberIds !== undefined) {
-      await this.replaceMembers(id, dto.memberIds, memberId, false);
+      await this.setMembers(project, dto.memberIds, memberId);
       await this.recordActivity(id, memberId, 'members_changed', {
         count: dto.memberIds.length,
       });
@@ -1317,25 +1374,30 @@ export class ProjectsService {
     return links.map((link) => membersMap.get(link.memberId)).filter(Boolean);
   }
 
-  async replaceMembers(id: string, memberIds: string[], actorId: string, flush = true) {
+  async replaceMembers(id: string, memberIds: string[], actorId: string) {
     const project = await this.em.findOne(Project, { id });
     if (!project) throw new NotFoundException(`Project ${id} not found`);
     await this.assertProjectAccess(actorId, project);
+    await this.assertCanManageMembers(actorId, project);
+    await this.setMembers(project, memberIds, actorId);
+    await this.em.flush();
+    return this.getMembers(id, actorId);
+  }
+
+  private async setMembers(project: Project, memberIds: string[], actorId: string) {
     const validMemberIds = await this.validateMemberIds(
       memberIds,
       project.teamId,
       actorId,
     );
-    const existing = await this.em.find(ProjectMember, { projectId: id });
+    const existing = await this.em.find(ProjectMember, { projectId: project.id });
     this.em.remove(existing);
     this.em.persist(
       validMemberIds.map(
         (projectMemberId) =>
-          new ProjectMember({ projectId: id, memberId: projectMemberId }),
+          new ProjectMember({ projectId: project.id, memberId: projectMemberId }),
       ),
     );
-    if (flush) await this.em.flush();
-    return this.getMembers(id, actorId);
   }
 
   async addUpdate(projectId: string, dto: CreateProjectUpdateDto, memberId: string) {

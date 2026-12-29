@@ -25,6 +25,7 @@ jest.mock('../../data-access', () => {
   }
   class MockProjectTeam {}
   class MockTeam {}
+  class MockWorkspace {}
   class MockWorkspaceMember {}
   class MockMember {}
 
@@ -34,6 +35,7 @@ jest.mock('../../data-access', () => {
     ProjectMember: MockProjectMember,
     ProjectTeam: MockProjectTeam,
     Team: MockTeam,
+    Workspace: MockWorkspace,
     WorkspaceMember: MockWorkspaceMember,
     toSafeMember: (member: unknown) => member,
   };
@@ -41,7 +43,7 @@ jest.mock('../../data-access', () => {
 
 describe('ProjectsService member isolation', () => {
   function buildService(workspaceMembers: string[]) {
-    const project = { id: 'project-1', teamId: 'team-1' };
+    const project = { id: 'project-1', teamId: 'team-1', leadId: 'member-1' };
     const team = { id: 'team-1', workspaceId: 'workspace-1' };
     const persistedMember = { id: 'member-1', name: 'Member One' };
     const em = {
