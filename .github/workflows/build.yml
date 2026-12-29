@@ -163,6 +163,9 @@ jobs:
       - name: Run Telegram integration regression
         run: pnpm --filter project-service test:integration-events
 
+      - name: Run Lark command regression
+        run: pnpm --filter project-service test:lark-commands
+
       - name: Run documents API regression
         run: pnpm --filter project-service test:drive-persistence
 

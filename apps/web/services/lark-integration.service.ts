@@ -14,6 +14,9 @@ export interface LarkIntegrationSettings {
    domain: string;
    groupChatId: string;
    appSecretConfigured: boolean;
+   /** Team that receives issues created from Lark; empty when not chosen. */
+   defaultTeamId: string;
+   teams: Array<{ id: string; name: string }>;
    members: LarkMemberMapping[];
    pendingDeliveries: number;
    needsConfiguration: number;
@@ -42,6 +45,7 @@ export interface UpdateLarkIntegrationPayload {
    domain: string;
    groupChatId: string;
    enabled: boolean;
+   defaultTeamId: string;
    memberMappings: Array<{ memberId: string; openId: string }>;
 }
 

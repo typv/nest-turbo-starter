@@ -7,6 +7,10 @@ service ProjectService {
   rpc AcknowledgeIssueAssignmentNotification (AcknowledgeIssueAssignmentNotificationRequest) returns (IssueAssignmentNotificationResult);
   rpc FailIssueAssignmentNotification (FailIssueAssignmentNotificationRequest) returns (IssueAssignmentNotificationResult);
 
+  // Commands typed to the bot in a workspace's Lark group.
+  rpc ListLarkCommandChannels (ListLarkCommandChannelsRequest) returns (ListLarkCommandChannelsResponse);
+  rpc ExecuteLarkCommand (ExecuteLarkCommandRequest) returns (ExecuteLarkCommandResponse);
+
   // Channel-agnostic integration outbox (Telegram today). Adapters claim bundles,
   // then acknowledge or fail every delivery id of the bundle.
   rpc ClaimIntegrationDeliveries (ClaimIntegrationDeliveriesRequest) returns (ClaimIntegrationDeliveriesResponse);
@@ -54,6 +58,49 @@ message FailIssueAssignmentNotificationRequest {
 
 message IssueAssignmentNotificationResult {
   bool success = 1;
+}
+
+message ListLarkCommandChannelsRequest {}
+
+message LarkCommandChannel {
+  string workspace_id = 1;
+  string app_id = 2;
+  string app_secret_ciphertext = 3;
+  string domain = 4;
+  string group_chat_id = 5;
+}
+
+message ListLarkCommandChannelsResponse {
+  repeated LarkCommandChannel channels = 1;
+}
+
+message ExecuteLarkCommandRequest {
+  string workspace_id = 1;
+  string group_chat_id = 2;
+  // Lark message id: Lark redelivers events, and one message must run only once.
+  string message_id = 3;
+  string sender_open_id = 4;
+  // "create" or "assign".
+  string action = 5;
+  // Required for "assign", optional for "create".
+  string assignee_open_id = 6;
+  // "create" only.
+  string title = 7;
+  string description = 8;
+  // "assign" only.
+  string issue_identifier = 9;
+}
+
+message ExecuteLarkCommandResponse {
+  // "ok", "duplicate" or "rejected".
+  string status = 1;
+  // Set when status is "rejected".
+  string error_code = 2;
+  string issue_identifier = 3;
+  string issue_title = 4;
+  string issue_url = 5;
+  string assignee_name = 6;
+  string assignee_open_id = 7;
 }
 
 message ClaimIntegrationDeliveriesRequest {

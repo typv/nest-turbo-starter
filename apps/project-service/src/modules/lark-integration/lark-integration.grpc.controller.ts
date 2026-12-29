@@ -1,24 +1,37 @@
 import {
   AcknowledgeIssueAssignmentNotificationRequest,
   ClaimIssueAssignmentNotificationsRequest,
+  ExecuteLarkCommandRequest,
   FailIssueAssignmentNotificationRequest,
   PROJECT_GRPC_SERVICE,
 } from '@app/common';
 import { EntityManager, RequestContext } from '@mikro-orm/core';
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
+import { LarkCommandService } from './lark-command.service';
 import { LarkIntegrationService } from './lark-integration.service';
 
 @Controller()
 export class LarkIntegrationGrpcController {
   constructor(
     private readonly service: LarkIntegrationService,
+    private readonly commands: LarkCommandService,
     private readonly em: EntityManager,
   ) {}
 
   @GrpcMethod(PROJECT_GRPC_SERVICE, 'ClaimIssueAssignmentNotifications')
   claimIssueAssignmentNotifications(request: ClaimIssueAssignmentNotificationsRequest) {
     return RequestContext.create(this.em, () => this.service.claimDeliveries(request));
+  }
+
+  @GrpcMethod(PROJECT_GRPC_SERVICE, 'ListLarkCommandChannels')
+  listLarkCommandChannels() {
+    return RequestContext.create(this.em, () => this.commands.listChannels());
+  }
+
+  @GrpcMethod(PROJECT_GRPC_SERVICE, 'ExecuteLarkCommand')
+  executeLarkCommand(request: ExecuteLarkCommandRequest) {
+    return RequestContext.create(this.em, () => this.commands.execute(request));
   }
 
   @GrpcMethod(PROJECT_GRPC_SERVICE, 'AcknowledgeIssueAssignmentNotification')

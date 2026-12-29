@@ -31,6 +31,10 @@ export class WorkspaceLarkIntegration {
   @Property({ type: 'boolean', default: false })
   enabled = false;
 
+  /** Team that receives issues created from the Lark group. */
+  @Property({ type: 'string', nullable: true })
+  defaultTeamId?: string | null;
+
   @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
   createdAt: Date = new Date();
 
