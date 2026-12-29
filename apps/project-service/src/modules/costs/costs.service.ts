@@ -1,0 +1,262 @@
+import { EntityManager, LockMode } from '@mikro-orm/core';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { v7 } from 'uuid';
+import {
+  type CostAmount,
+  type CostPriceValue,
+  lastMonthOfDeletedProject,
+  monthlyAmounts,
+  monthsBetween,
+  reprice,
+  sortPrices,
+  toVnd,
+} from './cost-timeline';
+import { CostsAccess, type CostScope } from './costs-access';
+import {
+  CostAmountDto,
+  CostReportQueryDto,
+  CreateCostDto,
+  MONTH_PATTERN,
+  SetCostPriceDto,
+  UpdateCostDto,
+} from './dto/cost.dto';
+import { Cost, CostPrice, Project } from '../../data-access';
+
+const MAX_REPORT_MONTHS = 24;
+const MAX_VND = 1_000_000_000_000;
+
+function toPriceValue(price: CostPrice): CostPriceValue {
+  return {
+    month: price.effectiveMonth,
+    amount: Number(price.amount),
+    currency: price.currency,
+    exchangeRate: Number(price.exchangeRate),
+  };
+}
+
+function toAmount(dto: CostAmountDto): CostAmount {
+  const value = {
+    amount: dto.amount,
+    currency: dto.currency,
+    exchangeRate: dto.currency === 'USD' ? dto.exchangeRate! : 1,
+  };
+  if (toVnd(value) > MAX_VND) {
+    throw new BadRequestException(`A cost cannot exceed ${MAX_VND} VND`);
+  }
+  return value;
+}
+
+function assertMonth(month: string) {
+  if (!MONTH_PATTERN.test(month)) throw new BadRequestException('month must be YYYY-MM');
+}
+
+/** The end month must suit both the kind of cost and its first month. */
+function assertEndMonth(cost: Pick<Cost, 'kind' | 'endMonth'>, startMonth: string) {
+  if (!cost.endMonth) return;
+  if (cost.kind !== 'monthly') {
+    throw new BadRequestException('Only monthly costs have an end month');
+  }
+  if (cost.endMonth < startMonth) {
+    throw new BadRequestException(`endMonth cannot be before ${startMonth}`);
+  }
+}
+
+@Injectable()
+export class CostsService {
+  constructor(
+    private readonly em: EntityManager,
+    private readonly access: CostsAccess,
+  ) {}
+
+  /** Every cost the member can see, with its VND amount in each month of the range. */
+  async report(query: CostReportQueryDto, memberId: string) {
+    const scope = await this.access.resolveScope(memberId, query.workspaceId);
+    if (query.from > query.to) throw new BadRequestException('from cannot be after to');
+    const [fromYear, fromIndex] = query.from.split('-').map(Number);
+    const [toYear, toIndex] = query.to.split('-').map(Number);
+    if ((toYear - fromYear) * 12 + toIndex - fromIndex >= MAX_REPORT_MONTHS) {
+      throw new BadRequestException(
+        `A report covers at most ${MAX_REPORT_MONTHS} months`,
+      );
+    }
+    const months = monthsBetween(query.from, query.to);
+
+    const costs = await this.em.find(
+      Cost,
+      {
+        workspaceId: scope.workspaceId,
+        ...(query.projectId
+          ? { projectId: query.projectId }
+          : scope.canManageShared
+            ? {}
+            : { projectId: { $ne: null } }),
+      },
+      { orderBy: { createdAt: 'asc', id: 'asc' } },
+    );
+    const [pricesByCost, projects] = await Promise.all([
+      this.loadPrices(costs),
+      this.loadProjects(costs),
+    ]);
+
+    return {
+      workspaceId: scope.workspaceId,
+      canManageShared: scope.canManageShared,
+      months,
+      items: costs.map((cost) => {
+        const project = cost.projectId ? projects.get(cost.projectId) : undefined;
+        const prices = pricesByCost.get(cost.id) ?? [];
+        const endMonth = cost.endMonth ?? null;
+        const cutoff = project?.deletedAt
+          ? lastMonthOfDeletedProject(project.deletedAt)
+          : null;
+        return {
+          id: cost.id,
+          name: cost.name,
+          kind: cost.kind,
+          project: project
+            ? { id: project.id, name: project.name, deleted: Boolean(project.deletedAt) }
+            : null,
+          startMonth: prices[0]?.month ?? null,
+          endMonth,
+          prices,
+          monthly: monthlyAmounts({ kind: cost.kind, prices, endMonth }, months, cutoff),
+        };
+      }),
+    };
+  }
+
+  async create(dto: CreateCostDto, memberId: string) {
+    const scope = await this.access.resolveScope(memberId, dto.workspaceId);
+    const projectId = dto.projectId ?? null;
+    await this.access.assertTarget(scope, projectId);
+    const price = { ...toAmount(dto), month: dto.month };
+    const cost = new Cost({
+      id: v7(),
+      workspaceId: scope.workspaceId,
+      projectId,
+      name: dto.name,
+      kind: dto.kind,
+      endMonth: dto.endMonth ?? null,
+      creatorId: memberId,
+    });
+    assertEndMonth(cost, dto.month);
+
+    await this.em.transactional(async (tx) => {
+      tx.persist(cost);
+      await tx.flush();
+      await this.savePrices(tx, cost.id, [price]);
+    });
+    return { id: cost.id };
+  }
+
+  update(id: string, dto: UpdateCostDto, memberId: string) {
+    return this.change(id, memberId, async (_tx, cost, prices, scope) => {
+      if (dto.projectId !== undefined && dto.projectId !== cost.projectId) {
+        await this.access.assertTarget(scope, dto.projectId);
+        cost.projectId = dto.projectId;
+      }
+      if (dto.name !== undefined) cost.name = dto.name;
+      if (dto.endMonth !== undefined) {
+        cost.endMonth = dto.endMonth;
+        assertEndMonth(cost, prices[0].month);
+      }
+    });
+  }
+
+  setPrice(id: string, month: string, dto: SetCostPriceDto, memberId: string) {
+    assertMonth(month);
+    const amount = toAmount(dto);
+    return this.change(id, memberId, async (tx, cost, prices) => {
+      const timeline = { kind: cost.kind, prices, endMonth: cost.endMonth ?? null };
+      await this.savePrices(tx, id, reprice(timeline, month, amount, dto.scope));
+    });
+  }
+
+  removePrice(id: string, month: string, memberId: string) {
+    assertMonth(month);
+    return this.change(id, memberId, async (tx, cost, prices) => {
+      const remaining = prices.filter((price) => price.month !== month);
+      if (remaining.length === prices.length) {
+        throw new NotFoundException(`This cost has no price set in ${month}`);
+      }
+      if (remaining.length === 0) {
+        throw new BadRequestException('A cost must keep at least one price');
+      }
+      assertEndMonth(cost, remaining[0].month);
+      await this.savePrices(tx, id, remaining);
+    });
+  }
+
+  remove(id: string, memberId: string) {
+    return this.change(id, memberId, async (tx, cost) => {
+      await tx.nativeDelete(CostPrice, { costId: id });
+      tx.remove(cost);
+    });
+  }
+
+  /** Locks the cost, so concurrent price changes cannot overwrite each other. */
+  private change(
+    id: string,
+    memberId: string,
+    apply: (
+      tx: EntityManager,
+      cost: Cost,
+      prices: CostPriceValue[],
+      scope: CostScope,
+    ) => Promise<void>,
+  ) {
+    return this.em.transactional(async (tx) => {
+      const cost = await tx.findOne(
+        Cost,
+        { id },
+        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
+      );
+      if (!cost) throw new NotFoundException(`Cost ${id} not found`);
+      const scope = await this.access.assertEditable(memberId, cost);
+      const prices = (await this.loadPrices([cost], tx)).get(id) ?? [];
+      await apply(tx, cost, prices, scope);
+      return { id };
+    });
+  }
+
+  private async savePrices(tx: EntityManager, costId: string, prices: CostPriceValue[]) {
+    await tx.nativeDelete(CostPrice, { costId });
+    await tx.insertMany(
+      CostPrice,
+      prices.map((price) => ({
+        costId,
+        effectiveMonth: price.month,
+        amount: String(price.amount),
+        currency: price.currency,
+        exchangeRate: String(price.exchangeRate),
+      })),
+    );
+  }
+
+  private async loadPrices(costs: Cost[], em: EntityManager = this.em) {
+    const rows = costs.length
+      ? await em.find(
+          CostPrice,
+          { costId: { $in: costs.map((cost) => cost.id) } },
+          { disableIdentityMap: true },
+        )
+      : [];
+    const byCost = Map.groupBy(rows, (row) => row.costId);
+    return new Map(
+      [...byCost].map(([costId, group]) => [costId, sortPrices(group.map(toPriceValue))]),
+    );
+  }
+
+  /** Includes deleted projects: money already spent stays in the totals. */
+  private async loadProjects(costs: Cost[]) {
+    const ids = [...new Set(costs.flatMap((cost) => cost.projectId ?? []))];
+    const projects = ids.length
+      ? await this.em.find(
+          Project,
+          { id: { $in: ids } },
+          { filters: { softDelete: false } },
+        )
+      : [];
+    return new Map(projects.map((project) => [project.id, project]));
+  }
+}

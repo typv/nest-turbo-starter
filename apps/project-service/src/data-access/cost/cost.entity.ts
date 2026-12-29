@@ -1,0 +1,78 @@
+import { EntityRepositoryType, PrimaryKeyProp } from '@mikro-orm/core';
+import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import { CostPriceRepository, CostRepository } from './cost.repository';
+
+export type CostKind = 'monthly' | 'one_time';
+export type CostCurrency = 'VND' | 'USD';
+
+@Entity({ tableName: 'costs', repository: () => CostRepository })
+@Index({ properties: ['workspaceId', 'projectId'] })
+export class Cost {
+  [EntityRepositoryType]?: CostRepository;
+
+  @PrimaryKey({ type: 'string' })
+  id: string;
+
+  @Property({ type: 'string' })
+  workspaceId: string;
+
+  /** Null for a cost shared by the whole workspace, visible to its managers only. */
+  @Property({ type: 'string', nullable: true })
+  projectId?: string | null;
+
+  @Property({ type: 'string' })
+  name: string;
+
+  @Property({ type: 'string' })
+  kind: CostKind;
+
+  /** Last month (YYYY-MM) of a monthly cost; null while it is still running. */
+  @Property({ type: 'string', length: 7, nullable: true })
+  endMonth?: string | null;
+
+  @Property({ type: 'string' })
+  creatorId: string;
+
+  @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
+  createdAt: Date = new Date();
+
+  @Property({ type: 'timestamp with time zone', onUpdate: () => new Date() })
+  updatedAt: Date = new Date();
+
+  constructor(partial?: Partial<Cost>) {
+    if (partial) {
+      Object.assign(this, partial);
+    }
+  }
+}
+
+/** The amount of a cost from one month until its next price. */
+@Entity({ tableName: 'cost_prices', repository: () => CostPriceRepository })
+export class CostPrice {
+  [EntityRepositoryType]?: CostPriceRepository;
+  [PrimaryKeyProp]?: ['costId', 'effectiveMonth'];
+
+  @PrimaryKey({ type: 'string' })
+  costId: string;
+
+  /** YYYY-MM, so months compare as text and never shift with a time zone. */
+  @PrimaryKey({ type: 'string', length: 7 })
+  effectiveMonth: string;
+
+  /** PostgreSQL returns numeric columns as text. */
+  @Property({ type: 'decimal', precision: 18, scale: 2 })
+  amount: string;
+
+  @Property({ type: 'string', length: 3 })
+  currency: CostCurrency;
+
+  /** VND for one unit of `currency`, frozen when the price was entered. */
+  @Property({ type: 'decimal', precision: 18, scale: 4, default: 1 })
+  exchangeRate: string;
+
+  constructor(partial?: Partial<CostPrice>) {
+    if (partial) {
+      Object.assign(this, partial);
+    }
+  }
+}

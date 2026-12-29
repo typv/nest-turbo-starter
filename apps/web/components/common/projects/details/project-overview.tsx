@@ -21,7 +21,6 @@ import { LinearEditor } from '@/components/common/editor/linear-editor';
 import { contentBlocksToMarkdown } from '@/lib/content-blocks-to-markdown';
 import { markdownToContentBlocks } from '@/lib/markdown-to-content-blocks';
 import { ProjectResourcesEditor } from './project-resources-editor';
-import { ProjectOpsNotesEditor } from './project-ops-notes-editor';
 import { FileAttachments } from '@/components/common/attachments/file-attachments';
 import QueryErrorState from '@/components/common/query-error-state';
 import { ProjectDependencies } from './project-dependencies';
@@ -330,16 +329,6 @@ export default function ProjectOverview({ projectId }: ProjectOverviewProps) {
                            projectId={project.id}
                            resources={detail.resources}
                         />
-                     </div>
-
-                     <div className="flex items-start gap-3">
-                        <span className="w-24 text-muted-foreground shrink-0">Vận hành</span>
-                        <div className="flex flex-col gap-2">
-                           <ProjectOpsNotesEditor
-                              projectId={project.id}
-                              opsNotes={detail.opsNotes ?? []}
-                           />
-                        </div>
                      </div>
 
                      <ProjectDependencies project={project} compact />

@@ -9,6 +9,7 @@ import {
    LucideIcon,
    Settings,
    UserRound,
+   Wallet,
 } from 'lucide-react';
 
 import {
@@ -30,6 +31,7 @@ import { useParams, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { CustomizeSidebarDialog } from './customize-sidebar-dialog';
 import { ROUTES } from '@/constants/routes';
+import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
 
 interface WorkspaceNavItem {
    key: SidebarItemKey;
@@ -60,6 +62,12 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
       getUrl: (orgId) => ROUTES.WORKSPACE.DOCUMENTS(orgId),
    },
    {
+      key: 'costs',
+      name: 'Chi phí',
+      icon: Wallet,
+      getUrl: (orgId) => ROUTES.WORKSPACE.COSTS(orgId),
+   },
+   {
       key: 'teams',
       name: 'Teams',
       icon: ContactRound,
@@ -77,6 +85,7 @@ export function NavWorkspace() {
    const { orgId } = useParams<{ orgId: string }>();
    const pathname = usePathname();
    const { visibility, order } = useSidebarPrefsStore();
+   const costsHidden = useIsCostsHidden();
    const [customizeOpen, setCustomizeOpen] = useState(false);
    const [mounted, setMounted] = useState(false);
    useEffect(() => setMounted(true), []);
@@ -90,8 +99,10 @@ export function NavWorkspace() {
            .filter((item): item is WorkspaceNavItem => Boolean(item))
       : WORKSPACE_NAV;
 
-   const items = orderedNav.filter((item) =>
-      mounted ? isSidebarItemVisible(visibility[item.key], 0) : true
+   const items = orderedNav.filter(
+      (item) =>
+         (item.key !== 'costs' || !costsHidden) &&
+         (mounted ? isSidebarItemVisible(visibility[item.key], 0) : true)
    );
 
    return (

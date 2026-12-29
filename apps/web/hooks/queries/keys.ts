@@ -90,6 +90,12 @@ export const documentKeys = {
    detail: (id: string) => [...documentKeys.details(), id] as const,
 };
 
+export const costKeys = {
+   all: ['costs'] as const,
+   report: (query: { workspaceId: string; from: string; to: string; projectId?: string }) =>
+      [...costKeys.all, 'report', query] as const,
+};
+
 export const memberKeys = {
    all: ['members'] as const,
    lists: () => [...memberKeys.all, 'list'] as const,

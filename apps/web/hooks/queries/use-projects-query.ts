@@ -135,37 +135,6 @@ export function useUpdateProject() {
    });
 }
 
-export function useAddProjectOpsNote(projectId: string) {
-   const queryClient = useQueryClient();
-
-   return useMutation({
-      mutationFn: (note: { label: string; value: string }) =>
-         projectsService.addOpsNote(projectId, note),
-      onSuccess: () => {
-         toast.success('Đã lưu ghi chú');
-         return queryClient.invalidateQueries({ queryKey: projectKeys.activity(projectId) });
-      },
-      onError: (error: Error) => {
-         toast.error(error.message || 'Không lưu được ghi chú');
-      },
-   });
-}
-
-export function useRemoveProjectOpsNote(projectId: string) {
-   const queryClient = useQueryClient();
-
-   return useMutation({
-      mutationFn: (noteId: string) => projectsService.removeOpsNote(projectId, noteId),
-      onSuccess: () => {
-         toast.success('Đã xoá ghi chú');
-         return queryClient.invalidateQueries({ queryKey: projectKeys.activity(projectId) });
-      },
-      onError: (error: Error) => {
-         toast.error(error.message || 'Không xoá được ghi chú');
-      },
-   });
-}
-
 export function useCreateProjectDependency() {
    const queryClient = useQueryClient();
 

@@ -1,0 +1,200 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useParams } from 'next/navigation';
+import { Lock, Plus, Wallet } from 'lucide-react';
+import QueryErrorState from '@/components/common/query-error-state';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useCostReport, useIsCostsHidden } from '@/hooks/queries/use-costs-query';
+import {
+   chartRows,
+   chartSeries,
+   filterCosts,
+   groupCosts,
+   projectOptions,
+   recentMonths,
+} from '@/lib/cost-report';
+import { cn } from '@/lib/utils';
+import { ApiError } from '@/services/api-client';
+import type { CostItem } from '@/services/costs.service';
+import { CostChart } from './cost-chart';
+import { CostFormDialog } from './cost-form-dialog';
+import { type CostActions, CostList } from './cost-list';
+import { CostMonthTable } from './cost-month-table';
+import { CostPriceDialog } from './cost-price-dialog';
+import { CostSummary } from './cost-summary';
+import { CostToolbar } from './cost-toolbar';
+import { DeleteCostDialog } from './delete-cost-dialog';
+import { useCostView } from './use-cost-view';
+
+type OpenDialog =
+   | { kind: 'create' }
+   | { kind: 'edit' | 'stop' | 'price' | 'delete'; itemId: string };
+
+function Notice({
+   icon: Icon,
+   title,
+   children,
+}: {
+   icon: typeof Wallet;
+   title: string;
+   children?: React.ReactNode;
+}) {
+   return (
+      <div className="flex flex-col items-center gap-3 px-6 py-20 text-center">
+         <Icon className="size-8 text-muted-foreground" aria-hidden />
+         <p className="text-sm font-medium">{title}</p>
+         {children}
+      </div>
+   );
+}
+
+function CostsSkeleton() {
+   return (
+      <div className="space-y-4 p-4 sm:p-6" role="status" aria-label="Đang tải chi phí">
+         <Skeleton className="h-8 w-full max-w-md" />
+         <div className="grid gap-3 sm:grid-cols-3">
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+            <Skeleton className="h-24" />
+         </div>
+         <Skeleton className="h-80" />
+      </div>
+   );
+}
+
+/** Costs of the workspace, or of one project. */
+export default function CostsView({ projectId }: { projectId?: string }) {
+   const { orgId } = useParams<{ orgId: string }>();
+   const isHidden = useIsCostsHidden();
+   const view = useCostView(Boolean(projectId));
+   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+   const closeDialog = () => setDialog(null);
+
+   const range = recentMonths(Number(view.range));
+   const currentMonth = range.at(-1)!;
+   const { data, error, isPending, isPlaceholderData, refetch } = useCostReport(
+      { workspaceId: orgId, from: range[0], to: currentMonth, projectId },
+      !isHidden
+   );
+
+   const { groupBy, projectId: projectFilter, kind } = view;
+   const shown = useMemo(() => {
+      if (!data) return null;
+      const projects = projectOptions(data.items);
+      // The project in the URL may have lost its last cost.
+      const activeProject = projects.some((option) => option.value === projectFilter)
+         ? projectFilter
+         : null;
+      const items = filterCosts(data.items, { projectId: activeProject, kind });
+      const groups = groupCosts(items, groupBy);
+      const series = chartSeries(groupCosts(data.items, groupBy), groups);
+      return {
+         projects,
+         activeProject,
+         items,
+         groups,
+         series,
+         rows: chartRows(data.months, groups, series),
+      };
+   }, [data, groupBy, projectFilter, kind]);
+
+   if (isHidden || (error instanceof ApiError && error.status === 403)) {
+      return <Notice icon={Lock} title="Bạn không có quyền xem chi phí" />;
+   }
+   if (error && !data) {
+      return <QueryErrorState subject="chi phí" error={error} onRetry={() => void refetch()} />;
+   }
+   if (isPending || !shown) return <CostsSkeleton />;
+
+   const actions: CostActions = {
+      edit: (item) => setDialog({ kind: 'edit', itemId: item.id }),
+      changePrice: (item) => setDialog({ kind: 'price', itemId: item.id }),
+      stop: (item) => setDialog({ kind: 'stop', itemId: item.id }),
+      remove: (item) => setDialog({ kind: 'delete', itemId: item.id }),
+   };
+   // Looked up on every render, so an open dialog follows the refreshed report.
+   const target: CostItem | undefined =
+      dialog && dialog.kind !== 'create'
+         ? data.items.find((item) => item.id === dialog.itemId)
+         : undefined;
+
+   return (
+      <>
+         {data.items.length === 0 ? (
+            <Notice icon={Wallet} title="Chưa có chi phí nào">
+               <p className="max-w-sm text-sm text-muted-foreground">
+                  Thêm khoản hằng tháng như VPS, hoặc khoản 1 lần như mua thiết bị, để xem chi tiêu
+                  theo tháng.
+               </p>
+               <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
+                  <Plus className="size-4" />
+                  Thêm chi phí
+               </Button>
+            </Notice>
+         ) : (
+            <div className="space-y-4 p-4 sm:p-6">
+               <CostToolbar
+                  view={{ ...view, projectId: shown.activeProject }}
+                  projects={projectId ? undefined : shown.projects}
+                  onAdd={() => setDialog({ kind: 'create' })}
+               />
+               <div
+                  className={cn('space-y-4 transition-opacity', isPlaceholderData && 'opacity-60')}
+                  aria-busy={isPlaceholderData}
+               >
+                  <CostSummary months={data.months} items={shown.items} />
+                  {shown.groups.length > 0 ? (
+                     <>
+                        <CostChart rows={shown.rows} series={shown.series} />
+                        <CostMonthTable months={data.months} groups={shown.groups} />
+                     </>
+                  ) : (
+                     <p className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
+                        Không có chi phí nào trong khoảng thời gian và bộ lọc này.
+                     </p>
+                  )}
+                  {shown.items.length > 0 && (
+                     <section className="space-y-2">
+                        <h2 className="text-sm font-medium">Các khoản chi</h2>
+                        <CostList
+                           items={shown.items}
+                           currentMonth={currentMonth}
+                           showProject={!projectId}
+                           actions={actions}
+                        />
+                     </section>
+                  )}
+               </div>
+            </div>
+         )}
+
+         {dialog?.kind === 'create' && (
+            <CostFormDialog
+               workspaceId={data.workspaceId}
+               canManageShared={data.canManageShared}
+               currentMonth={currentMonth}
+               projectId={projectId}
+               onClose={closeDialog}
+            />
+         )}
+         {target && (dialog?.kind === 'edit' || dialog?.kind === 'stop') && (
+            <CostFormDialog
+               workspaceId={data.workspaceId}
+               canManageShared={data.canManageShared}
+               currentMonth={currentMonth}
+               item={target}
+               isStopping={dialog.kind === 'stop'}
+               onClose={closeDialog}
+            />
+         )}
+         {target && dialog?.kind === 'price' && (
+            <CostPriceDialog item={target} currentMonth={currentMonth} onClose={closeDialog} />
+         )}
+         {target && dialog?.kind === 'delete' && (
+            <DeleteCostDialog item={target} onClose={closeDialog} />
+         )}
+      </>
+   );
+}

@@ -13,6 +13,7 @@ export type SidebarItemKey =
    | 'projects'
    | 'views'
    | 'documents'
+   | 'costs'
    | 'teams'
    | 'members';
 
@@ -25,7 +26,8 @@ interface SidebarPrefsState {
    order: Record<SidebarSection, SidebarItemKey[]>;
    setBadgeStyle: (style: SidebarBadgeStyle) => void;
    setVisibility: (item: SidebarItemKey, visibility: SidebarVisibility) => void;
-   moveItem: (section: SidebarSection, from: number, to: number) => void;
+   /** Moves an item to the place of another one. */
+   moveItem: (section: SidebarSection, from: SidebarItemKey, to: SidebarItemKey) => void;
 }
 
 const DEFAULT_VISIBILITY: Record<SidebarItemKey, SidebarVisibility> = {
@@ -37,6 +39,7 @@ const DEFAULT_VISIBILITY: Record<SidebarItemKey, SidebarVisibility> = {
    'projects': 'always',
    'views': 'always',
    'documents': 'always',
+   'costs': 'always',
    'teams': 'always',
    'members': 'always',
 };
@@ -48,7 +51,7 @@ const DEFAULT_VISIBILITY: Record<SidebarItemKey, SidebarVisibility> = {
  */
 const DEFAULT_ORDER: Record<SidebarSection, SidebarItemKey[]> = {
    personal: ['inbox', 'reviews', 'my-issues', 'agent'],
-   workspace: ['initiatives', 'projects', 'views', 'documents', 'teams', 'members'],
+   workspace: ['initiatives', 'projects', 'views', 'documents', 'costs', 'teams', 'members'],
 };
 
 export const useSidebarPrefsStore = create<SidebarPrefsState>()(
@@ -62,11 +65,14 @@ export const useSidebarPrefsStore = create<SidebarPrefsState>()(
             set((state) => ({ visibility: { ...state.visibility, [item]: value } })),
          moveItem: (section, from, to) =>
             set((state) => {
-               const keys = [...state.order[section]];
-               if (from < 0 || from >= keys.length || to < 0 || to >= keys.length) return state;
-               const [moved] = keys.splice(from, 1);
-               keys.splice(to, 0, moved);
-               return { order: { ...state.order, [section]: keys } };
+               // By key, not by position: the dialog can show items that are not in
+               // the stored order yet, and hide some that are.
+               const keys = resolveOrder(state.order[section], DEFAULT_ORDER[section]);
+               const target = keys.indexOf(to);
+               if (target === -1 || !keys.includes(from)) return state;
+               const moved = keys.filter((key) => key !== from);
+               moved.splice(target, 0, from);
+               return { order: { ...state.order, [section]: moved } };
             }),
       }),
       { name: 'sidebar-prefs' }

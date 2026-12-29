@@ -12,7 +12,6 @@ import { after, before, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- Nest decorators require reflect metadata.
 import 'reflect-metadata';
 import request from 'supertest';
-import { CreateProjectOpsNoteDto } from './dto/project.dto';
 import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
 import {
@@ -39,12 +38,6 @@ let testSchema: string | undefined;
 
 Inject(ProjectsService)(ProjectsController, undefined, 0);
 Inject(TeamsService)(TeamsController, undefined, 0);
-Reflect.defineMetadata(
-  'design:paramtypes',
-  [String, CreateProjectOpsNoteDto, String],
-  ProjectsController.prototype,
-  'addOpsNote',
-);
 
 @Module({
   imports: [
@@ -337,82 +330,6 @@ describe('Project dependency API persistence and authorization', () => {
       }),
       null,
     );
-  });
-
-  it('keeps ops notes on the project detail only and preserves concurrent edits', async () => {
-    if (!testOrm || !app) throw new Error('Local ops notes setup did not complete');
-    const server = app.getHttpServer();
-    const url = '/circle/api/projects/project-a/ops-notes';
-    const add = (body: object, token = ownerToken) =>
-      request(server).post(url).set('Authorization', `Bearer ${token}`).send(body);
-    const read = (path: string) =>
-      request(server).get(path).set('Authorization', `Bearer ${ownerToken}`);
-
-    const added = await Promise.all(
-      ['VPS', 'Domain', 'Hosting'].map((label) =>
-        add({ label: ` ${label} `, value: 'ops-secret-marker' }),
-      ),
-    );
-    assert.deepEqual(
-      added.map((response) => response.status),
-      [201, 201, 201],
-      JSON.stringify(added.map((response) => response.body)),
-    );
-
-    const detail = await read('/circle/api/projects/project-a/detail');
-    const notes: { id: string; label: string }[] = detail.body.opsNotes;
-    assert.deepEqual(notes.map((note) => note.label).toSorted(), [
-      'Domain',
-      'Hosting',
-      'VPS',
-    ]);
-
-    const otherPaths = [
-      '/circle/api/projects',
-      '/circle/api/projects/project-a',
-      '/circle/api/teams',
-      '/circle/api/teams/team-one-a',
-    ];
-    const others = await Promise.all(otherPaths.map((path) => read(path)));
-    others.forEach((response, index) => {
-      const body = JSON.stringify(response.body);
-      assert.equal(response.status, 200, `${otherPaths[index]} ${body}`);
-      assert.match(body, /project-a/);
-      assert.doesNotMatch(body, /ops-secret-marker|opsNotes/);
-    });
-
-    const invalid = await Promise.all(
-      [
-        { label: '  ', value: 'x' },
-        { label: 'x' },
-        { label: 'x'.repeat(101), value: 'x' },
-        { label: 'x', value: 'x'.repeat(1001) },
-      ].map((body) => add(body)),
-    );
-    assert.deepEqual(
-      invalid.map((response) => response.status),
-      [400, 400, 400, 400],
-    );
-    assert.equal((await add({ label: 'x', value: 'x' }, outsiderToken)).status, 404);
-
-    const outsiderDelete = await request(server)
-      .delete(`${url}/${notes[0].id}`)
-      .set('Authorization', `Bearer ${outsiderToken}`);
-    assert.equal(outsiderDelete.status, 404);
-
-    const removed = await request(server)
-      .delete(`${url}/${notes[0].id}`)
-      .set('Authorization', `Bearer ${ownerToken}`);
-    assert.equal(removed.status, 200, JSON.stringify(removed.body));
-    assert.deepEqual(removed.body.opsNotes, notes.slice(1));
-
-    const renamed = await request(server)
-      .patch('/circle/api/projects/project-a')
-      .set('Authorization', `Bearer ${ownerToken}`)
-      .send({ summary: 'Unrelated edit' });
-    assert.equal(renamed.status, 200, JSON.stringify(renamed.body));
-    const reread = await read('/circle/api/projects/project-a/detail');
-    assert.deepEqual(reread.body.opsNotes, notes.slice(1));
   });
 
   it('creates, edits, reorders, and deletes project milestones with scoped issue updates', async () => {

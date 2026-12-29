@@ -8,6 +8,7 @@ export * from './project-templates.service';
 export * from './issue-templates.service';
 export * from './views.service';
 export * from './documents.service';
+export * from './costs.service';
 export * from './members.service';
 export * from './cycles.service';
 export * from './labels.service';
