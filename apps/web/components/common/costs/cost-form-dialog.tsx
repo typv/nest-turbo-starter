@@ -3,7 +3,6 @@
 import { type FormEvent, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
    Dialog,
    DialogContent,
@@ -23,22 +22,29 @@ import {
 } from '@/components/ui/select';
 import { useCreateCost, useUpdateCost } from '@/hooks/queries/use-costs-query';
 import { useProjects } from '@/hooks/queries/use-projects-query';
-import { COST_KINDS, parseAmount, SHARED_COSTS } from '@/lib/cost-report';
-import type { CostItem, CostKind } from '@/services/costs.service';
+import {
+   COST_KINDS,
+   endDate,
+   parseAmount,
+   SHARED_COSTS,
+   splitDate,
+   startDate,
+} from '@/lib/cost-report';
+import type { CostBilling, CostItem, CostKind } from '@/services/costs.service';
 import { AmountFields, EMPTY_AMOUNT } from './amount-fields';
-import { MonthSelect } from './month-select';
+import { CostDateFields } from './cost-date-fields';
 import { useTranslations } from 'use-intl';
-import { useCostFormatters } from '@/i18n/use-formatters';
 
 interface CostFormDialogProps {
    workspaceId: string;
    canManageShared: boolean;
-   currentMonth: string;
+   /** YYYY-MM-DD */
+   today: string;
    /** Preselected project of a new cost. */
    projectId?: string;
    /** Edits this cost; its amounts are changed in the price dialog. */
    item?: CostItem;
-   /** Opens with an end month already chosen. */
+   /** Opens with an end date already chosen. */
    isStopping?: boolean;
    onClose: () => void;
 }
@@ -47,14 +53,13 @@ interface CostFormDialogProps {
 export function CostFormDialog({
    workspaceId,
    canManageShared,
-   currentMonth,
+   today,
    projectId,
    item,
    isStopping = false,
    onClose,
 }: CostFormDialogProps) {
    const tCatalog = useTranslations('catalog');
-   const { formatMonth } = useCostFormatters();
    const t = useTranslations('workspace');
    const tCommon = useTranslations('common');
 
@@ -70,31 +75,46 @@ export function CostFormDialog({
          ? (item.project?.id ?? SHARED_COSTS)
          : (projectId ?? (canManageShared ? SHARED_COSTS : ''))
    );
-   const [month, setMonth] = useState(item?.startMonth ?? currentMonth);
+   const [billing, setBilling] = useState<CostBilling>(item?.billing ?? 'prepaid');
+   const savedStart = item ? (startDate(item) ?? '') : today;
+   const hasUnknownDay = item !== undefined && !savedStart;
+   const [start, setStart] = useState(savedStart);
    const [hasEnd, setHasEnd] = useState(isStopping || Boolean(item?.endMonth));
-   const [endMonth, setEndMonth] = useState(
-      item?.endMonth ?? (item && item.startMonth > currentMonth ? item.startMonth : currentMonth)
+   const [end, setEnd] = useState(
+      (item && endDate(item)) ?? (savedStart > today ? savedStart : today)
    );
    const [draft, setDraft] = useState(EMPTY_AMOUNT);
 
    const amount = parseAmount(draft);
    const isMonthly = kind === 'monthly';
-   const lastMonth = isMonthly && hasEnd ? endMonth : null;
-   const endsTooEarly = lastMonth !== null && lastMonth < month;
-   const canSubmit = name.trim() && owner && !endsTooEarly && (item || amount) && !isPending;
+   const lastDate = isMonthly && hasEnd ? end : null;
+   const firstDate = start || (item && `${item.startMonth}-01`);
+   const endsTooEarly = Boolean(lastDate && firstDate && lastDate < firstDate);
+   const hasDates = (start || hasUnknownDay) && lastDate !== '' && !endsTooEarly;
+   const canSubmit = name.trim() && owner && hasDates && (item || amount) && !isPending;
 
    const handleSubmit = (event: FormEvent) => {
       event.preventDefault();
       if (!canSubmit) return;
+      const first = splitDate(start);
+      const last = lastDate ? splitDate(lastDate) : null;
+      const startTerms = { month: first.month, startDay: first.day };
       const details = {
          name: name.trim(),
          projectId: owner === SHARED_COSTS ? null : owner,
-         endMonth: lastMonth,
+         billing: isMonthly ? billing : ('prepaid' as const),
+         endMonth: last?.month ?? null,
+         endDay: last?.day ?? null,
       };
       if (item) {
-         update.mutate({ id: item.id, changes: details }, { onSuccess: onClose });
+         // An unchanged start is left out: the 31st is shown as the last day of a short month.
+         const changes = start === savedStart ? details : { ...details, ...startTerms };
+         update.mutate({ id: item.id, changes }, { onSuccess: onClose });
       } else if (amount) {
-         create.mutate({ ...details, ...amount, workspaceId, kind, month }, { onSuccess: onClose });
+         create.mutate(
+            { ...details, ...startTerms, ...amount, workspaceId, kind },
+            { onSuccess: onClose }
+         );
       }
    };
 
@@ -107,7 +127,11 @@ export function CostFormDialog({
                      {item ? (isStopping ? t('endCost') : t('editCost')) : t('addCost')}
                   </DialogTitle>
                   <DialogDescription>
-                     {item ? t('monthsUpToTheLast') : t('aMonthlyCostIsCounted')}
+                     {isStopping
+                        ? t('monthsUpToTheLast')
+                        : item
+                          ? t('datesRecalculateMonths')
+                          : t('aMonthlyCostIsCounted')}
                   </DialogDescription>
                </DialogHeader>
                <div className="space-y-2">
@@ -166,57 +190,46 @@ export function CostFormDialog({
                         </Select>
                      </div>
                      <AmountFields draft={draft} onChange={setDraft} disabled={isPending} />
-                     <div className="space-y-2">
-                        <Label htmlFor="cost-month">
-                           {isMonthly ? t('firstMonth') : t('monthPaid')}
-                        </Label>
-                        <MonthSelect
-                           id="cost-month"
-                           label={isMonthly ? t('firstMonth') : t('monthPaid')}
-                           value={month}
-                           onChange={setMonth}
-                           disabled={isPending}
-                        />
-                     </div>
                   </>
                )}
                {isMonthly && (
                   <div className="space-y-2">
-                     <div className="flex items-center gap-2">
-                        <Checkbox
-                           id="cost-has-end"
-                           checked={hasEnd}
-                           onCheckedChange={(checked) => setHasEnd(checked === true)}
-                           disabled={isPending}
-                        />
-                        <Label htmlFor="cost-has-end">{t('hasALastMonth')}</Label>
-                     </div>
-                     {hasEnd && (
-                        <>
-                           <MonthSelect
-                              id="cost-end-month"
-                              label={t('lastMonth')}
-                              value={endMonth}
-                              onChange={setEndMonth}
-                              disabled={isPending}
-                           />
-                           <p
-                              className={
-                                 endsTooEarly
-                                    ? 'text-xs text-destructive'
-                                    : 'text-xs text-muted-foreground'
-                              }
-                           >
-                              {endsTooEarly
-                                 ? t('cannotBeBeforeTheFirst', { month: formatMonth(month) })
-                                 : t('countedThroughEndMonthThen', {
-                                      endMonth: formatMonth(endMonth),
-                                   })}
-                           </p>
-                        </>
-                     )}
+                     <Label htmlFor="cost-billing">{t('billing')}</Label>
+                     <Select
+                        value={billing}
+                        onValueChange={(value) => setBilling(value as CostBilling)}
+                        disabled={isPending}
+                     >
+                        <SelectTrigger id="cost-billing" aria-describedby="cost-billing-hint">
+                           <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                           <SelectItem value="prepaid">{t('fullMonth')}</SelectItem>
+                           <SelectItem value="on_demand">{t('onDemand')}</SelectItem>
+                        </SelectContent>
+                     </Select>
+                     <p
+                        id="cost-billing-hint"
+                        aria-live="polite"
+                        className="text-xs text-muted-foreground"
+                     >
+                        {billing === 'prepaid' ? t('fullMonthHint') : t('onDemandHint')}
+                     </p>
                   </div>
                )}
+               <CostDateFields
+                  isMonthly={isMonthly}
+                  billing={billing}
+                  start={start}
+                  onStartChange={setStart}
+                  monthWithoutDay={hasUnknownDay ? item.startMonth : null}
+                  hasEnd={hasEnd}
+                  onHasEndChange={setHasEnd}
+                  end={end}
+                  onEndChange={setEnd}
+                  endsTooEarly={endsTooEarly}
+                  disabled={isPending}
+               />
                <DialogFooter>
                   <Button type="button" variant="ghost" onClick={onClose}>
                      {tCommon('cancel')}

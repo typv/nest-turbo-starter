@@ -3,6 +3,11 @@ import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/decorators/legac
 import { CostPriceRepository, CostRepository } from './cost.repository';
 
 export type CostKind = 'monthly' | 'one_time';
+/**
+ * How a monthly cost counts in a month that it covers only partly: `prepaid` in
+ * full on its payment day, `on_demand` for the days in use only.
+ */
+export type CostBilling = 'prepaid' | 'on_demand';
 export type CostCurrency = 'VND' | 'USD';
 
 @Entity({ tableName: 'costs', repository: () => CostRepository })
@@ -26,9 +31,23 @@ export class Cost {
   @Property({ type: 'string' })
   kind: CostKind;
 
+  @Property({ type: 'string', default: 'prepaid' })
+  billing: CostBilling = 'prepaid';
+
+  /**
+   * Day of the first month on which the cost starts, and on which a prepaid cost
+   * is paid every month. Null when only the month is known.
+   */
+  @Property({ type: 'smallint', nullable: true })
+  startDay?: number | null;
+
   /** Last month (YYYY-MM) of a monthly cost; null while it is still running. */
   @Property({ type: 'string', length: 7, nullable: true })
   endMonth?: string | null;
+
+  /** Last day in use within `endMonth`; null for the whole month. */
+  @Property({ type: 'smallint', nullable: true })
+  endDay?: number | null;
 
   @Property({ type: 'string' })
   creatorId: string;

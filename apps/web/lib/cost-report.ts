@@ -1,6 +1,12 @@
 import type { Locale } from '../i18n/locale';
 import type { Translator } from '../i18n/types';
-import type { CostAmount, CostCurrency, CostItem, CostKind } from '../services/costs.service';
+import type {
+   CostAmount,
+   CostCurrency,
+   CostItem,
+   CostKind,
+   CostMonth,
+} from '../services/costs.service';
 
 export type CostGroupBy = 'project' | 'item' | 'kind';
 
@@ -16,6 +22,34 @@ const MAX_VND = 1_000_000_000_000;
 
 export function toMonth(date: Date) {
    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** YYYY-MM-DD in the time zone of the reader. */
+export function toDate(date: Date): string {
+   return `${toMonth(date)}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function daysInMonth(month: string): number {
+   const [year, index] = month.split('-').map(Number);
+   return new Date(year, index, 0).getDate();
+}
+
+export function splitDate(date: string): { month: string; day: number } {
+   return { month: date.slice(0, 7), day: Number(date.slice(8)) };
+}
+
+function dateIn(month: string, day: number) {
+   return `${month}-${String(Math.min(day, daysInMonth(month))).padStart(2, '0')}`;
+}
+
+/** Null when only the first month of the cost is known. */
+export function startDate(item: CostItem): string | null {
+   return item.startDay ? dateIn(item.startMonth, item.startDay) : null;
+}
+
+/** The last day in use, or null while the cost is still running. */
+export function endDate(item: CostItem): string | null {
+   return item.endMonth ? dateIn(item.endMonth, item.endDay || daysInMonth(item.endMonth)) : null;
 }
 
 /** The last `count` months, ending with the month of `now`. */
@@ -44,6 +78,7 @@ const INTL_LOCALE: Record<Locale, string> = { en: 'en-US', vi: 'vi-VN' };
 export function createCostFormatters(locale: Locale) {
    const intl = INTL_LOCALE[locale];
    const month = new Intl.DateTimeFormat(intl, { month: 'short', year: 'numeric' });
+   const day = new Intl.DateTimeFormat(intl, { dateStyle: 'medium' });
    const monthName = new Intl.DateTimeFormat(intl, { month: 'long' });
    const vnd = new Intl.NumberFormat(intl, { style: 'currency', currency: 'VND' });
    const usd = new Intl.NumberFormat(intl, { style: 'currency', currency: 'USD' });
@@ -58,6 +93,11 @@ export function createCostFormatters(locale: Locale) {
          const [year, index] = value.split('-').map(Number);
          if (locale === 'vi') return `${String(index).padStart(2, '0')}/${year}`;
          return month.format(new Date(year, index - 1));
+      },
+      formatDate(value: string) {
+         if (locale === 'vi') return value.split('-').reverse().join('/');
+         const [year, index, date] = value.split('-').map(Number);
+         return day.format(new Date(year, index - 1, date));
       },
       formatMonthName: (index: number) => monthName.format(new Date(2000, index)),
       formatOriginal: ({ amount, currency }: CostAmount) =>
@@ -148,6 +188,8 @@ export interface CostGroup {
    label: string;
    byMonth: Map<string, number>;
    total: number;
+   /** Months of the cost, when the group is a single one. */
+   costMonths?: Map<string, CostMonth>;
 }
 
 function groupKeyOf(item: CostItem, groupBy: CostGroupBy) {
@@ -174,7 +216,15 @@ export function groupCosts(
    const groups = new Map<string, CostGroup>();
    for (const item of items) {
       const key = groupKeyOf(item, groupBy);
-      const group = groups.get(key) ?? { key, label: labelOf(item), byMonth: new Map(), total: 0 };
+      const group = groups.get(key) ?? {
+         key,
+         label: labelOf(item),
+         byMonth: new Map(),
+         total: 0,
+         ...(groupBy === 'item' && {
+            costMonths: new Map(item.monthly.map((entry) => [entry.month, entry])),
+         }),
+      };
       for (const { month, vnd } of item.monthly) {
          group.byMonth.set(month, (group.byMonth.get(month) ?? 0) + vnd);
          group.total += vnd;
@@ -238,6 +288,8 @@ export interface CostChartRow {
    month: string;
    /** VND per series id. */
    values: Record<string, number>;
+   /** Per series id, for a series that is a single cost. */
+   costMonths: Record<string, CostMonth | undefined>;
    total: number;
 }
 
@@ -254,7 +306,13 @@ export function chartRows(
             groupKeys.reduce((sum, key) => sum + (byKey.get(key)?.byMonth.get(month) ?? 0), 0),
          ])
       );
-      return { month, values, total: monthTotal(groups, month) };
+      const costMonths = Object.fromEntries(
+         series.map(({ id, groupKeys: [key, ...others] }) => [
+            id,
+            others.length === 0 ? byKey.get(key)?.costMonths?.get(month) : undefined,
+         ])
+      );
+      return { month, values, costMonths, total: monthTotal(groups, month) };
    });
 }
 

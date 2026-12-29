@@ -96,8 +96,11 @@ interface ReportItem {
   id: string;
   name: string;
   project: { id: string; name: string; deleted: boolean } | null;
+  billing: string;
   startMonth: string;
+  startDay: number | null;
   endMonth: string | null;
+  endDay: number | null;
   prices: { month: string; amount: number; exchangeRate: number }[];
   monthly: { month: string; vnd: number; priceMonth: string }[];
 }
@@ -229,8 +232,61 @@ describe('Costs API', () => {
       ['2026-02', '2026-03', '2026-04'],
     );
     assert.deepEqual((await item(once)).monthly, [
-      { month: '2026-03', vnd: 900, priceMonth: '2026-03' },
+      {
+        month: '2026-03',
+        vnd: 900,
+        priceMonth: '2026-03',
+        paidDay: null,
+        usedDays: null,
+      },
     ]);
+  });
+
+  it('counts part of a month by payment day or by days in use', async () => {
+    const terms = {
+      amount: 3100,
+      startDay: 15,
+      month: '2026-01',
+      endMonth: '2026-03',
+      endDay: 10,
+    };
+    const id = await create(terms);
+    assert.deepEqual(await series(id), [3100, 3100]);
+
+    const patch = (changes: object) => send('owner', 'patch', `/costs/${id}`, changes);
+    assert.equal((await patch({ billing: 'on_demand' })).status, 200);
+    assert.deepEqual(await series(id), [1700, 3100, 1000]);
+
+    assert.equal((await patch({ month: '2026-02', startDay: 28 })).status, 200);
+    assert.deepEqual(await series(id), [Math.round(3100 / 28), 1000]);
+    const found = await item(id);
+    assert.deepEqual(
+      [found.billing, found.startMonth, found.startDay, found.endMonth, found.endDay],
+      ['on_demand', '2026-02', 28, '2026-03', 10],
+    );
+
+    // A client that knows months only ends the cost with its whole last month.
+    assert.equal((await patch({ endMonth: '2026-03' })).status, 200);
+    assert.equal((await item(id)).endDay, null);
+  });
+
+  it('refuses days and billing that do not fit the cost', async () => {
+    const id = await create({ startDay: 15 });
+    const refused = await Promise.all([
+      send('owner', 'post', '/costs', { ...vps, month: '2026-02', startDay: 30 }),
+      send('owner', 'post', '/costs', { ...vps, kind: 'one_time', billing: 'on_demand' }),
+      send('owner', 'patch', `/costs/${id}`, { endMonth: '2026-02', endDay: 29 }),
+      send('owner', 'patch', `/costs/${id}`, { endMonth: '2026-01', endDay: 14 }),
+      send('owner', 'patch', `/costs/${id}`, { month: '2026-02', startDay: 31 }),
+    ]);
+    assert.deepEqual(
+      refused.map((response) => response.status),
+      Array(5).fill(400),
+    );
+    await setPrice(id, '2026-04', 300, 'onward');
+    const late = await send('owner', 'patch', `/costs/${id}`, { month: '2026-04' });
+    assert.equal(late.status, 400);
+    assert.deepEqual(await series(id), [200, 200, 200, 300, 300, 300, 300, 300]);
   });
 
   it('keeps earlier months when the price changes', async () => {

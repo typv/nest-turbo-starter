@@ -8,11 +8,13 @@ import {
    DropdownMenuItem,
    DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { priceInEffect, projectLabel, toVnd } from '@/lib/cost-report';
+import { endDate, priceInEffect, projectLabel, startDate, toVnd } from '@/lib/cost-report';
 import type { CostItem } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
 import type { Translator } from '@/i18n/types';
 import { useCostFormatters } from '@/i18n/use-formatters';
+
+type CostFormatters = ReturnType<typeof useCostFormatters>;
 
 export interface CostActions {
    edit: (item: CostItem) => void;
@@ -62,37 +64,48 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
 /** Where a monthly cost stands, so an outdated price is easy to notice. */
 function timing(
    item: CostItem,
-   currentMonth: string,
+   today: string,
    t: Translator<'workspace'>,
-   formatMonth: (month: string) => string
+   { formatDate, formatMonth }: Pick<CostFormatters, 'formatDate' | 'formatMonth'>
 ) {
-   if (item.kind === 'one_time') return formatMonth(item.startMonth);
-   if (item.startMonth > currentMonth)
-      return t('costStarts', { month: formatMonth(item.startMonth) });
+   const currentMonth = today.slice(0, 7);
+   const starts = startDate(item);
+   const start = starts ? formatDate(starts) : formatMonth(item.startMonth);
+   const end = endDate(item);
+   if (item.kind === 'one_time') return start;
+   if ((starts ?? `${item.startMonth}-01`) > today) return t('costStarts', { month: start });
    const since = t('costPriceSince', {
       month: formatMonth(priceInEffect(item, currentMonth).month),
    });
-   if (!item.endMonth) return since;
-   return item.endMonth < currentMonth
-      ? t('costEndedAfter', { month: formatMonth(item.endMonth) })
-      : `${since} · ${t('costUntil', { month: formatMonth(item.endMonth) })}`;
+   if (!end) return since;
+   return end < today
+      ? t('costEndedAfter', { month: formatDate(end) })
+      : `${since} · ${t('costUntil', { month: formatDate(end) })}`;
+}
+
+function billingLabel(item: CostItem, t: Translator<'workspace'>) {
+   if (item.kind !== 'monthly') return null;
+   if (item.billing === 'on_demand') return t('onDemand');
+   return item.startDay ? t('costPaidOnDay', { day: item.startDay }) : null;
 }
 
 interface CostListProps {
    items: CostItem[];
-   currentMonth: string;
+   /** YYYY-MM-DD */
+   today: string;
    showProject: boolean;
    actions: CostActions;
 }
 
-export function CostList({ items, currentMonth, showProject, actions }: CostListProps) {
+export function CostList({ items, today, showProject, actions }: CostListProps) {
    const t = useTranslations('workspace');
    const tCatalog = useTranslations('catalog');
-   const { formatMonth, formatVnd, formatOriginal } = useCostFormatters();
+   const formatters = useCostFormatters();
+   const { formatVnd, formatOriginal } = formatters;
    return (
       <ul className="divide-y rounded-lg border">
          {items.map((item) => {
-            const price = priceInEffect(item, item.endMonth ?? currentMonth);
+            const price = priceInEffect(item, item.endMonth ?? today.slice(0, 7));
             return (
                <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -103,7 +116,8 @@ export function CostList({ items, currentMonth, showProject, actions }: CostList
                         {[
                            showProject && projectLabel(item.project, tCatalog),
                            tCatalog(`costKind.${item.kind}`),
-                           timing(item, currentMonth, t, formatMonth),
+                           billingLabel(item, t),
+                           timing(item, today, t, formatters),
                         ]
                            .filter(Boolean)
                            .join(' · ')}

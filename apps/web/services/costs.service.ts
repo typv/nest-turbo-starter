@@ -1,6 +1,8 @@
 import { apiClient } from './api-client';
 
 export type CostKind = 'monthly' | 'one_time';
+/** `prepaid` counts whole months; `on_demand` counts the days in use. */
+export type CostBilling = 'prepaid' | 'on_demand';
 export type CostCurrency = 'VND' | 'USD';
 /** `month` changes one month only; `onward` lasts until the next price. */
 export type CostPriceScope = 'month' | 'onward';
@@ -16,18 +18,34 @@ export interface CostPrice extends CostAmount {
    month: string;
 }
 
+/** What a cost adds to one month of the report. */
+export interface CostMonth {
+   month: string;
+   vnd: number;
+   priceMonth: string;
+   /** Day of the payment, when it is known. */
+   paidDay: number | null;
+   /** Days in use of an on-demand cost. */
+   usedDays: number | null;
+}
+
 export interface CostItem {
    id: string;
    name: string;
    kind: CostKind;
    /** Null for a cost shared by the whole workspace. */
    project: { id: string; name: string; deleted: boolean } | null;
+   billing: CostBilling;
    startMonth: string;
+   /** Null when only the month is known. */
+   startDay: number | null;
    endMonth: string | null;
+   /** Null when the cost runs through the whole last month. */
+   endDay: number | null;
    /** Sorted by month. */
    prices: CostPrice[];
    /** Months of the report in which this cost counts. */
-   monthly: { month: string; vnd: number; priceMonth: string }[];
+   monthly: CostMonth[];
 }
 
 export interface CostReport {
@@ -49,11 +67,16 @@ export interface CreateCostPayload extends CostAmount {
    projectId: string | null;
    name: string;
    kind: CostKind;
+   billing: CostBilling;
    month: string;
+   startDay: number | null;
    endMonth: string | null;
+   endDay: number | null;
 }
 
-export type UpdateCostPayload = Partial<Pick<CreateCostPayload, 'name' | 'projectId' | 'endMonth'>>;
+export type UpdateCostPayload = Partial<
+   Omit<CreateCostPayload, keyof CostAmount | 'workspaceId' | 'kind'>
+>;
 
 export interface SetCostPricePayload extends CostAmount {
    scope: CostPriceScope;

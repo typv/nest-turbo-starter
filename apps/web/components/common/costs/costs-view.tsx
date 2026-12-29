@@ -13,7 +13,7 @@ import {
    filterCosts,
    groupCosts,
    projectOptions,
-   recentMonths,
+   toDate,
 } from '@/lib/cost-report';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/services/api-client';
@@ -78,7 +78,8 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    const [dialog, setDialog] = useState<OpenDialog | null>(null);
    const closeDialog = () => setDialog(null);
 
-   const [currentMonth] = recentMonths(1);
+   const today = toDate(new Date());
+   const currentMonth = today.slice(0, 7);
    const { data, error, isPending, isPlaceholderData, refetch } = useCostReport(
       { workspaceId: orgId, from: view.from, to: view.to, projectId },
       !isHidden
@@ -172,7 +173,7 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                         <h2 className="text-sm font-medium">{t('allCosts')}</h2>
                         <CostList
                            items={shown.items}
-                           currentMonth={currentMonth}
+                           today={today}
                            showProject={!projectId}
                            actions={actions}
                         />
@@ -186,7 +187,7 @@ export default function CostsView({ projectId }: { projectId?: string }) {
             <CostFormDialog
                workspaceId={data.workspaceId}
                canManageShared={data.canManageShared}
-               currentMonth={currentMonth}
+               today={today}
                projectId={projectId}
                onClose={closeDialog}
             />
@@ -195,7 +196,7 @@ export default function CostsView({ projectId }: { projectId?: string }) {
             <CostFormDialog
                workspaceId={data.workspaceId}
                canManageShared={data.canManageShared}
-               currentMonth={currentMonth}
+               today={today}
                item={target}
                isStopping={dialog.kind === 'stop'}
                onClose={closeDialog}

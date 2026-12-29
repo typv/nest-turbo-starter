@@ -6,6 +6,7 @@ import {
    chartRows,
    chartSeries,
    createCostFormatters,
+   endDate,
    filterCosts,
    groupCosts,
    nextPriceMonth,
@@ -15,7 +16,10 @@ import {
    projectOptions,
    recentMonths,
    SHARED_COSTS,
+   splitDate,
+   startDate,
    summarize,
+   toDate,
 } from './cost-report';
 
 const t = englishTranslator('catalog');
@@ -28,11 +32,24 @@ function cost(id: string, values: (number | null)[], changes: Partial<CostItem> 
       name: id,
       kind: 'monthly',
       project: { id: 'p1', name: 'Alpha', deleted: false },
+      billing: 'prepaid',
       startMonth: '2026-01',
+      startDay: null,
       endMonth: null,
+      endDay: null,
       prices: [{ month: '2026-01', amount: 1, currency: 'VND', exchangeRate: 1 }],
       monthly: values.flatMap((vnd, index) =>
-         vnd === null ? [] : [{ month: MONTHS[index], vnd, priceMonth: '2026-01' }]
+         vnd === null
+            ? []
+            : [
+                 {
+                    month: MONTHS[index],
+                    vnd,
+                    priceMonth: '2026-01',
+                    paidDay: null,
+                    usedDays: null,
+                 },
+              ]
       ),
       ...changes,
    };
@@ -53,6 +70,27 @@ describe('months', () => {
 
    it('formats a month for people', () => {
       assert.equal(createCostFormatters('en').formatMonth('2026-07'), 'Jul 2026');
+   });
+});
+
+describe('dates', () => {
+   it('shows the 31st as the last day of a shorter month', () => {
+      const item = cost('a', [], { startMonth: '2026-02', startDay: 31 });
+      assert.equal(startDate(item), '2026-02-28');
+      assert.equal(startDate({ ...item, startDay: null }), null);
+   });
+
+   it('ends on the last day of the month unless a day is set', () => {
+      assert.equal(endDate(cost('a', [])), null);
+      assert.equal(endDate(cost('a', [], { endMonth: '2028-02' })), '2028-02-29');
+      assert.equal(endDate(cost('a', [], { endMonth: '2028-02', endDay: 3 })), '2028-02-03');
+   });
+
+   it('reads, splits and formats a date', () => {
+      assert.equal(toDate(new Date(2026, 11, 5)), '2026-12-05');
+      assert.deepEqual(splitDate('2026-12-05'), { month: '2026-12', day: 5 });
+      assert.equal(createCostFormatters('en').formatDate('2026-12-05'), 'Dec 5, 2026');
+      assert.equal(createCostFormatters('vi').formatDate('2026-12-05'), '05/12/2026');
    });
 });
 
@@ -132,6 +170,17 @@ describe('chart series', () => {
       assert.equal(rows[0].values.other, 300 + 200 + 100);
       assert.equal(rows[0].total, 3600);
       assert.equal(rows[1].total, 0);
+   });
+
+   it('keeps the days of a series that is a single cost', () => {
+      const entry = { priceMonth: '2026-01', paidDay: null, usedDays: 17 };
+      const server = cost('server', [], { monthly: [{ ...entry, month: '2026-01', vnd: 5 }] });
+      const costMonths = (by: 'item' | 'project') => {
+         const groups = groupCosts([server], by, t);
+         return chartRows(MONTHS, groups, chartSeries(groups, groups, t))[0].costMonths;
+      };
+      assert.equal(costMonths('item')['slot-1']?.usedDays, 17);
+      assert.equal(costMonths('project')['slot-1'], undefined);
    });
 
    it('never recolours a group because others were filtered out', () => {

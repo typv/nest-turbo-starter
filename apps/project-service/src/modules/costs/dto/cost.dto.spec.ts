@@ -50,6 +50,22 @@ describe('CreateCostDto', () => {
   );
 });
 
+describe('CreateCostDto days and billing', () => {
+  it('accepts days, no days and either billing', async () => {
+    await expect(
+      create({ startDay: 31, endDay: null, billing: 'on_demand' }),
+    ).resolves.toMatchObject({ startDay: 31, endDay: null, billing: 'on_demand' });
+  });
+
+  it.each([0, 32, 1.5, '15', ''])('refuses %p as a day', async (startDay) => {
+    await expect(create({ startDay })).rejects.toThrow('Bad Request');
+  });
+
+  it.each(['hourly', null])('refuses %p as billing', async (billing) => {
+    await expect(create({ billing })).rejects.toThrow('Bad Request');
+  });
+});
+
 describe('UpdateCostDto', () => {
   it('keeps null apart from a missing value', async () => {
     const dto = await pipe.transform(

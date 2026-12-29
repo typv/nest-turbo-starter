@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import type { CostCurrency, CostKind } from '../../data-access';
+import type { CostBilling, CostCurrency, CostKind } from '../../data-access';
 import { calendarDateInTimeZone } from '../cycles/cycle-settings';
 
 /** Calendar used to decide the month in which a project was deleted. */
@@ -19,8 +19,23 @@ export interface CostPriceValue extends CostAmount {
 
 export interface CostTimeline {
   kind: CostKind;
+  billing: CostBilling;
   prices: CostPriceValue[];
+  /** Null when only the first month is known. */
+  startDay: number | null;
   endMonth: string | null;
+  /** Null when the cost runs through the whole last month. */
+  endDay: number | null;
+}
+
+export interface MonthlyAmount {
+  month: string;
+  vnd: number;
+  priceMonth: string;
+  /** Day of the payment, when it is known. */
+  paidDay: number | null;
+  /** Days in use of an on-demand cost. */
+  usedDays: number | null;
 }
 
 export type PriceScope = 'month' | 'onward';
@@ -36,6 +51,16 @@ export function monthsBetween(from: string, to: string) {
   const months: string[] = [];
   for (let month = from; month <= to; month = nextMonth(month)) months.push(month);
   return months;
+}
+
+export function daysInMonth(month: string): number {
+  const [year, index] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, index, 0)).getUTCDate();
+}
+
+/** A day such as the 31st falls on the last day of a shorter month. */
+export function dayInMonth(day: number, month: string): number {
+  return Math.min(day, daysInMonth(month));
 }
 
 export function sortPrices(prices: CostPriceValue[]) {
@@ -57,16 +82,49 @@ function priceAt({ kind, prices, endMonth }: CostTimeline, month: string) {
   return sortPrices(prices).findLast((price) => price.month <= month);
 }
 
+function amountInMonth(
+  cost: CostTimeline,
+  price: CostPriceValue,
+  month: string,
+): MonthlyAmount | null {
+  const { kind, billing, startDay, endMonth, endDay } = cost;
+  const total = daysInMonth(month);
+  const lastDay = month === endMonth ? (endDay ?? total) : total;
+  const row = { month, priceMonth: price.month };
+
+  if (kind === 'monthly' && billing === 'on_demand') {
+    const isFirstMonth = month === sortPrices(cost.prices)[0].month;
+    const firstDay = isFirstMonth ? dayInMonth(startDay ?? 1, month) : 1;
+    const usedDays = lastDay - firstDay + 1;
+    const vnd = Math.round((price.amount * price.exchangeRate * usedDays) / total);
+    return { ...row, vnd, paidDay: null, usedDays };
+  }
+  const paidDay = startDay === null ? null : dayInMonth(startDay, month);
+  if (paidDay !== null && paidDay > lastDay) return null;
+  return { ...row, vnd: toVnd(price), paidDay, usedDays: null };
+}
+
 /** Months without a cost are left out. Nothing counts after `cutoff`. */
 export function monthlyAmounts(
   cost: CostTimeline,
   months: string[],
   cutoff?: string | null,
-) {
+): MonthlyAmount[] {
   return months.flatMap((month) => {
     const price = cutoff && month > cutoff ? undefined : priceAt(cost, month);
-    return price ? [{ month, vnd: toVnd(price), priceMonth: price.month }] : [];
+    return (price && amountInMonth(cost, price, month)) ?? [];
   });
+}
+
+/** Moves the first price, and with it the start of the cost, to another month. */
+export function moveStart(prices: CostPriceValue[], month: string): CostPriceValue[] {
+  const [first, ...later] = sortPrices(prices);
+  if (later.length > 0 && month >= later[0].month) {
+    throw new BadRequestException(
+      `The price changes in ${later[0].month}, so the cost must start before that month`,
+    );
+  }
+  return [{ ...first, month }, ...later];
 }
 
 /**

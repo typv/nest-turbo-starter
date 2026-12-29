@@ -1,18 +1,21 @@
+import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsNumber,
   IsOptional,
   IsPositive,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
   ValidateIf,
 } from 'class-validator';
-import type { CostCurrency, CostKind } from '../../../data-access';
+import type { CostBilling, CostCurrency, CostKind } from '../../../data-access';
 import type { PriceScope } from '../cost-timeline';
 
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -27,6 +30,10 @@ const Trim = () =>
  * Validating the value that was sent keeps an empty amount from being saved.
  */
 const AsSent = () => Transform(({ obj, key }) => obj[key]);
+
+/** A day of the month, or null when only the month is known. */
+const IsOptionalDay = () =>
+  applyDecorators(AsSent(), IsOptional(), IsInt(), Min(1), Max(31));
 
 /** Optional on PATCH, but never null. */
 const Present = () => ValidateIf((_, value) => value !== undefined);
@@ -77,10 +84,27 @@ export class CreateCostDto extends CostAmountDto {
   @IsMonth()
   month: string;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: 15,
+    description: 'First day, on which a prepaid cost is paid every month',
+  })
+  @IsOptionalDay()
+  startDay?: number | null;
+
+  @ApiPropertyOptional({ enum: ['prepaid', 'on_demand'], default: 'prepaid' })
+  @Present()
+  @IsIn(['prepaid', 'on_demand'])
+  billing?: CostBilling;
+
   @ApiPropertyOptional({ nullable: true, example: '2027-06' })
   @IsOptional()
   @IsMonth()
   endMonth?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Last day in use within endMonth' })
+  @IsOptionalDay()
+  endDay?: number | null;
 }
 
 export class UpdateCostDto {
@@ -98,10 +122,31 @@ export class UpdateCostDto {
   @IsNotEmpty()
   projectId?: string | null;
 
+  @ApiPropertyOptional({ example: '2026-12', description: 'Moves the first month' })
+  @Present()
+  @IsMonth()
+  month?: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptionalDay()
+  startDay?: number | null;
+
+  @ApiPropertyOptional({ enum: ['prepaid', 'on_demand'] })
+  @Present()
+  @IsIn(['prepaid', 'on_demand'])
+  billing?: CostBilling;
+
   @ApiPropertyOptional({ nullable: true, description: 'null keeps the cost running' })
   @IsOptional()
   @IsMonth()
   endMonth?: string | null;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    description: 'Last day in use within endMonth; read only together with endMonth',
+  })
+  @IsOptionalDay()
+  endDay?: number | null;
 }
 
 export class SetCostPriceDto extends CostAmountDto {
