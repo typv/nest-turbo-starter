@@ -3,7 +3,7 @@ export interface LarkIncomingMessage {
   messageType: string;
   /** JSON-encoded message body, as Lark sends it. */
   content: string;
-  mentions: { key: string; openId: string }[];
+  mentions: { key: string; openId: string; name?: string }[];
 }
 
 export type LarkCommand =
@@ -24,20 +24,28 @@ const MENTION = /@_user_\d+/g;
 const ASSIGNEE_MENTION = /(?:[^\S\n]+(?:giao\s+cho|giao|cho))?[^\S\n]*@_user_\d+/giu;
 const ISSUE_IDENTIFIER = /[\p{L}\p{N}_]+-\d+/u;
 
+/** Text of a message without its mentions of the bot; undefined when it has none. */
+export function readBotText(
+  message: LarkIncomingMessage,
+  botOpenId: string,
+): string | undefined {
+  const botKeys = new Set(
+    message.mentions.filter((m) => m.openId === botOpenId).map((m) => m.key),
+  );
+  if (botKeys.size === 0) return undefined;
+  return readText(message)
+    .normalize('NFC')
+    .replace(MENTION, (key) => (botKeys.has(key) ? ' ' : key))
+    .trim();
+}
+
 /** Reads a create or assign command out of a group message that mentions the bot. */
 export function parseLarkCommand(
   message: LarkIncomingMessage,
   botOpenId: string,
 ): LarkCommand {
-  const botKeys = new Set(
-    message.mentions.filter((m) => m.openId === botOpenId).map((m) => m.key),
-  );
-  if (botKeys.size === 0) return { kind: 'none' };
-
-  const text = readText(message)
-    .normalize('NFC')
-    .replace(MENTION, (key) => (botKeys.has(key) ? ' ' : key))
-    .trim();
+  const text = readBotText(message, botOpenId);
+  if (text === undefined) return { kind: 'none' };
   const [, word = '', rest = ''] = /^(\S+)\s*([\s\S]*)$/.exec(text) ?? [];
   const action = word.toLowerCase().replace(/:$/, '');
   const isCreate = CREATE_WORDS.has(action);

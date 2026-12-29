@@ -4,12 +4,12 @@ import { defer, lastValueFrom, retry, timer } from 'rxjs';
 
 const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
 
-type PostNode =
+export type PostNode =
   | { tag: 'text'; text: string }
   | { tag: 'at'; user_id: string }
   | { tag: 'a'; text: string; href: string };
 
-const REJECTIONS: Record<LarkCommandErrorCode, string> = {
+export const REJECTIONS: Record<LarkCommandErrorCode, string> = {
   integration_unavailable: 'Nhóm này chưa được nối với PM.',
   sender_not_linked:
     'Tài khoản Lark của bạn chưa được nối với PM. Nhờ quản trị viên thêm ở Workspace settings → Integrations.',
@@ -27,6 +27,10 @@ export const HELP_TEXT = [
   'Mình hiểu hai lệnh:',
   '• @bot tạo <tiêu đề> @người phụ trách (không tag ai cũng được)',
   '• @bot giao <mã issue> @người phụ trách',
+].join('\n');
+export const AGENT_HELP_TEXT = [
+  HELP_TEXT,
+  'Nếu workspace đã bật trợ lý AI, bạn cứ hỏi hoặc nhờ bằng câu tự nhiên, ví dụ: "@bot tuần này còn việc nào quá hạn?"',
 ].join('\n');
 export const TOO_MANY_ASSIGNEES_TEXT =
   'Mỗi issue chỉ có một người phụ trách, bạn tag một người thôi nhé.';
@@ -73,6 +77,7 @@ export async function sendReply(
   client: Client,
   messageId: string,
   content: PostNode[][],
+  uuid = messageId,
 ): Promise<void> {
   const send = async () => {
     const result = await client.im.v1.message.reply({
@@ -81,7 +86,7 @@ export async function sendReply(
         msg_type: 'post',
         content: JSON.stringify({ vi_vn: { content } }),
         // Lark drops a second reply with the same key, so a lost response is safe to retry.
-        uuid: messageId,
+        uuid,
       },
     });
     if (result.code) throw new Error(`code ${result.code}`);

@@ -10,7 +10,8 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
-import { SettingsSection, SettingsShell } from './shared';
+import { Switch } from '@/components/ui/switch';
+import { SettingsCard, SettingsRow, SettingsSection, SettingsShell } from './shared';
 import { larkIntegrationService } from '@/services/lark-integration.service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
@@ -38,6 +39,7 @@ export default function Integrations() {
    const [domain, setDomain] = useState<string>(LARK_DOMAINS[0].value);
    const [groupChatId, setGroupChatId] = useState('');
    const [enabled, setEnabled] = useState(false);
+   const [agentEnabled, setAgentEnabled] = useState(false);
    const [defaultTeamId, setDefaultTeamId] = useState('');
    const [openIds, setOpenIds] = useState<Record<string, string>>({});
    const [saveError, setSaveError] = useState('');
@@ -50,6 +52,7 @@ export default function Integrations() {
       setDomain(settings.domain);
       setGroupChatId(settings.groupChatId);
       setEnabled(settings.enabled);
+      setAgentEnabled(settings.agentEnabled ?? false);
       setDefaultTeamId(settings.defaultTeamId);
       setOpenIds(Object.fromEntries(settings.members.map((member) => [member.id, member.openId])));
    }, [query.data]);
@@ -62,6 +65,7 @@ export default function Integrations() {
             domain,
             groupChatId: groupChatId.trim(),
             enabled,
+            agentEnabled,
             defaultTeamId,
             memberMappings: (query.data?.members ?? []).map((member) => ({
                memberId: member.id,
@@ -170,6 +174,19 @@ export default function Integrations() {
                      autoComplete="off"
                   />
                </label>
+               <SettingsCard>
+                  <SettingsRow
+                     title={t('larkAgent')}
+                     description={t('larkAgentDescription')}
+                     trailing={
+                        <Switch
+                           aria-label={t('larkAgent')}
+                           checked={agentEnabled}
+                           onCheckedChange={setAgentEnabled}
+                        />
+                     }
+                  />
+               </SettingsCard>
             </SettingsSection>
 
             <SettingsSection title={t('larkCommands')} description={t('larkCommandsDescription')}>

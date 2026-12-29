@@ -24,6 +24,19 @@ export function registerProjectTools(server: McpServer, ctx: ToolContext): void 
   registerJsonTool(
     server,
     ctx,
+    'project_list_statuses',
+    {
+      description:
+        'GET /workspaces/:workspaceId/project-statuses — list the custom project statuses of a workspace, with their ids. These ids always exist: backlog, paused, in-progress, done, canceled.',
+      inputSchema: { workspaceId: z.string() },
+    },
+    (args, client) =>
+      client.get(`/workspaces/${encodeURIComponent(args.workspaceId)}/project-statuses`),
+  );
+
+  registerJsonTool(
+    server,
+    ctx,
     'project_get',
     {
       description:
@@ -105,8 +118,10 @@ export function registerProjectTools(server: McpServer, ctx: ToolContext): void 
           .optional()
           .describe('Additional teams sharing this project'),
         leadId: z.string().optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z
+          .string()
+          .optional()
+          .describe('A built-in id or one from project_list_statuses'),
         priorityId: z.string().optional(),
         healthId: z.string().optional(),
         percentComplete: z.number().optional(),
@@ -136,8 +151,10 @@ export function registerProjectTools(server: McpServer, ctx: ToolContext): void 
         teamId: z.string().optional(),
         teamIds: z.array(z.string()).optional(),
         leadId: z.string().optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z
+          .string()
+          .optional()
+          .describe('A built-in id or one from project_list_statuses'),
         priorityId: z.string().optional(),
         healthId: z.string().optional(),
         percentComplete: z.number().optional(),

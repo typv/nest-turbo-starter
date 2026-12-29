@@ -1,5 +1,6 @@
 import {
   AcknowledgeIssueAssignmentNotificationRequest,
+  BeginLarkAgentTurnRequest,
   ClaimIssueAssignmentNotificationsRequest,
   ExecuteLarkCommandRequest,
   FailIssueAssignmentNotificationRequest,
@@ -8,6 +9,7 @@ import {
 import { EntityManager, RequestContext } from '@mikro-orm/core';
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
+import { LarkAgentService } from './lark-agent.service';
 import { LarkCommandService } from './lark-command.service';
 import { LarkIntegrationService } from './lark-integration.service';
 
@@ -16,6 +18,7 @@ export class LarkIntegrationGrpcController {
   constructor(
     private readonly service: LarkIntegrationService,
     private readonly commands: LarkCommandService,
+    private readonly agent: LarkAgentService,
     private readonly em: EntityManager,
   ) {}
 
@@ -32,6 +35,11 @@ export class LarkIntegrationGrpcController {
   @GrpcMethod(PROJECT_GRPC_SERVICE, 'ExecuteLarkCommand')
   executeLarkCommand(request: ExecuteLarkCommandRequest) {
     return RequestContext.create(this.em, () => this.commands.execute(request));
+  }
+
+  @GrpcMethod(PROJECT_GRPC_SERVICE, 'BeginLarkAgentTurn')
+  beginLarkAgentTurn(request: BeginLarkAgentTurnRequest) {
+    return RequestContext.create(this.em, () => this.agent.beginTurn(request));
   }
 
   @GrpcMethod(PROJECT_GRPC_SERVICE, 'AcknowledgeIssueAssignmentNotification')

@@ -1,6 +1,6 @@
 # Circle Lark assignment bot
 
-Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. Members can also mention the bot in that group to create or reassign an issue. The bot reads only messages that mention it, and does not use an agent/LLM.
+Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. Members can also mention the bot in that group to create or reassign an issue. The bot reads only messages that mention it. Notifications and these two commands do not use AI; an optional [AI agent](#ask-the-ai-agent), off by default, answers questions and carries out requests in natural language.
 
 ## Create the Lark app
 
@@ -85,6 +85,78 @@ Setup, on the same Lark app:
 Commands run as the Circle member mapped to the sender's `open_id`, with that member's access. Unmapped senders and assignees are refused, and a group can only reach issues of its own workspace. Lark can deliver an event more than once; executed message ids are stored in `lark_command_receipts` so each message runs once.
 
 Lark sends each event to only **one** of an app's open connections. Do not run a local `lark-bot-service` against the app that production uses: use a separate test app, or commands will be split between the two.
+
+## Ask the AI agent
+
+With the agent on, members mention the bot in the configured group and write naturally, in Vietnamese or English:
+
+| Message | Result |
+|---|---|
+| `@bot tuần này team Core còn việc nào quá hạn?` | Answers from the workspace's current data. |
+| `@bot dự án Website đang tới đâu rồi?` | Summarizes the project. |
+| `@bot tạo issue "Sửa lỗi đăng nhập", giao cho @Khôi, hạn thứ Sáu` | Creates the issue and replies with its link. |
+| `@bot chuyển CAP-12 sang Done và để ưu tiên cao cho CAP-15` | Changes both issues and lists the changes. |
+| `@bot xoá CAP-20` | Lists the action and waits for confirmation. |
+
+The agent works with issues, projects, teams, cycles, labels, views and initiatives. It cannot create or join workspaces, invite or edit workspace members, or read costs, targets and documents. It does not answer private chats.
+
+### Turn it on
+
+The Lark app needs the setup from [Create and assign issues from Lark](#create-and-assign-issues-from-lark); no other Lark permission is required.
+
+1. Set the provider in the server's `.env` and recreate the bot with `docker compose up -d lark-bot-service` (`docker compose restart` does not reload `.env`). In production, pass both files as `deploy.sh` does: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d lark-bot-service`.
+
+   | Variable | Default | Purpose |
+   |---|---|---|
+   | `AI_API_KEY` | empty | Provider key. Empty turns the agent off for every workspace. |
+   | `AI_BASE_URL` | `https://api.deepseek.com` | OpenAI-compatible endpoint. |
+   | `AI_MODEL` | `deepseek-flash` | Model name; it must support tool calling. |
+   | `AI_DAILY_TURN_LIMIT` | `200` | Messages each workspace may send to the bot in any 24 hours. |
+   | `MCP_SERVER_URL` | set by Compose | `mcp-server` endpoint; outside Compose use `http://localhost:3307/mcp`. |
+
+2. As the workspace's owner or admin, open **Workspace settings → Integrations**, turn on **AI assistant in the Lark group** (**Trợ lý AI trong nhóm Lark**) and save. It is off by default in every workspace, and needs **Enable assignment notifications** to be on.
+
+### Data and access
+
+- **Sent to the AI provider:** the message that mentions the bot, the sender's recent conversation with it, the names of linked members, and the PM data the agent reads to answer. App secrets and access tokens are not sent. Check the provider's data policy before turning the agent on.
+- **Access:** the agent acts as the Circle member mapped to the sender, with that member's access, and only within that group's workspace. Unmapped senders are refused.
+- **Visibility:** everyone in the group can read the answers, including data that only the sender can open in Circle.
+
+### Confirmation
+
+Deletions, other actions that Circle marks as needing confirmation, and changes to team or project members do not run at once. The bot lists them and waits for the **same sender** to reply within 10 minutes:
+
+- `@bot đồng ý` runs the listed actions.
+- `@bot huỷ` drops them.
+
+One message can make at most 5 changes without confirmation; beyond that, the changes wait for confirmation too.
+
+### Limits
+
+- 8 model calls and 90 seconds per message, one message at a time per sender.
+- `AI_DAILY_TURN_LIMIT` messages per workspace in any 24 hours. `tạo` and `giao` commands count too, but keep working after the limit.
+- The bot remembers each sender's last 10 turns for 30 minutes. This memory and pending confirmations are kept in process and lost when `lark-bot-service` restarts; ask again after a restart.
+
+### When the AI is off or down
+
+If `AI_API_KEY` is empty, the workspace switch is off, the daily limit is reached, or the provider cannot be reached, `@bot tạo …` and `@bot giao …` still work as described above. If the provider fails after a change was made, the bot reports what was done instead of running the message again. Assignment notifications never depend on the AI.
+
+### Change the provider
+
+Any provider with an OpenAI-compatible Chat Completions API and a model that supports tool calling works. Set `AI_BASE_URL`, `AI_MODEL` and `AI_API_KEY`, then recreate `lark-bot-service`. Try a question, a change and a deletion in a test group first: models differ in how well they use tools.
+
+### Troubleshooting
+
+| Symptom | Check |
+|---|---|
+| The bot only understands `tạo` and `giao` | `AI_API_KEY` is set in the running container, the workspace switch is on and saved, and the provider is reachable with a valid key, model name and credit. |
+| The bot says the sender is not linked | Add the sender's `open_id` under **Member mentions**. |
+| The bot cannot find an issue or project | The sender has access to it in Circle, and it belongs to this group's workspace. |
+| The agent stops answering for the whole workspace | It reached `AI_DAILY_TURN_LIMIT` for the last 24 hours. |
+| `đồng ý` does nothing | It came from another member, after 10 minutes, or after a restart. Send the request again. |
+| Questions fail while the provider works | `mcp-server` is running and `MCP_SERVER_URL` is reachable from `lark-bot-service`. |
+
+`lark-bot-service` logs tool names, durations and token counts, never message text or keys.
 
 ## Read group history → create issues ("Tạo task từ Lark")
 

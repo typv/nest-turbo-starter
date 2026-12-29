@@ -58,6 +58,13 @@ export class UpdateLarkIntegrationDto {
   enabled?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Lets the AI agent answer in the group; sends data to the AI provider',
+  })
+  @IsOptional()
+  @IsBoolean()
+  agentEnabled?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Team that receives issues created from Lark, or empty to clear it',
   })
   @IsOptional()

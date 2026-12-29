@@ -40,6 +40,19 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
   registerJsonTool(
     server,
     ctx,
+    'issue_list_statuses',
+    {
+      description:
+        'GET /teams/:teamId/issue-statuses — list the statuses of a team, with the ids issue_create and issue_update need.',
+      inputSchema: { teamId: z.string() },
+    },
+    (args, client) =>
+      client.get(`/teams/${encodeURIComponent(args.teamId)}/issue-statuses`),
+  );
+
+  registerJsonTool(
+    server,
+    ctx,
     'issue_get_facets',
     {
       description: 'GET /issues/facets — get scoped issue filter facet counts.',
@@ -130,8 +143,7 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
         title: z.string(),
         description: z.string().optional(),
         descriptionBlocks: z.array(z.unknown()).optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z.string().optional().describe('From issue_list_statuses'),
         priorityId: z.string().optional(),
         estimate: z.number().int().min(0).nullable().optional(),
         assigneeId: z.string().optional(),
@@ -159,8 +171,7 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().optional(),
         description: z.string().optional(),
         descriptionBlocks: z.array(z.unknown()).optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z.string().optional().describe('From issue_list_statuses'),
         priorityId: z.string().optional(),
         estimate: z.number().int().min(0).nullable().optional(),
         assigneeId: z.string().nullable().optional(),

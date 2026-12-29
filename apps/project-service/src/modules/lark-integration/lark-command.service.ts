@@ -6,6 +6,7 @@ import {
 } from '@app/common';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { HttpException, Injectable } from '@nestjs/common';
+import { workspaceWebUrl } from './workspace-web-url';
 import {
   Issue,
   LarkCommandReceipt,
@@ -180,12 +181,11 @@ export class LarkCommandService {
           em.findOne(WorkspaceLarkMember, { workspaceId, memberId: issue.assigneeId }),
         ])
       : [null, null];
-    const frontendUrl = process.env.FRONTEND_URL?.trim().replace(/\/+$/, '') ?? '';
     return {
       status: 'ok',
       issueIdentifier: issue.identifier,
       issueTitle: issue.title,
-      issueUrl: `${frontendUrl}/${encodeURIComponent(workspace.slug)}/issue/${encodeURIComponent(issue.identifier)}`,
+      issueUrl: `${workspaceWebUrl(workspace)}/issue/${encodeURIComponent(issue.identifier)}`,
       assigneeName: assignee?.name,
       assigneeOpenId: mapping?.openId,
     };

@@ -31,6 +31,10 @@ export class WorkspaceLarkIntegration {
   @Property({ type: 'boolean', default: false })
   enabled = false;
 
+  /** Whether messages to the bot may go to the AI provider. */
+  @Property({ type: 'boolean', default: false })
+  agentEnabled = false;
+
   /** Team that receives issues created from the Lark group. */
   @Property({ type: 'string', nullable: true })
   defaultTeamId?: string | null;

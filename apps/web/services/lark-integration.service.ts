@@ -14,6 +14,8 @@ export interface LarkIntegrationSettings {
    domain: string;
    groupChatId: string;
    appSecretConfigured: boolean;
+   /** Whether the bot answers with the AI provider; absent means off. */
+   agentEnabled?: boolean;
    /** Team that receives issues created from Lark; empty when not chosen. */
    defaultTeamId: string;
    teams: Array<{ id: string; name: string }>;
@@ -45,6 +47,7 @@ export interface UpdateLarkIntegrationPayload {
    domain: string;
    groupChatId: string;
    enabled: boolean;
+   agentEnabled: boolean;
    defaultTeamId: string;
    memberMappings: Array<{ memberId: string; openId: string }>;
 }

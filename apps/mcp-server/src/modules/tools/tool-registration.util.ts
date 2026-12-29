@@ -4,6 +4,8 @@ import type {
   ZodRawShapeCompat,
 } from '@modelcontextprotocol/sdk/server/zod-compat.js';
 import { Logger } from 'winston';
+import { z } from 'zod';
+import { describeInputError, toPublishedSchema } from './union-input.util';
 import { ProjectServiceHttpClient } from '../project-service-client/project-service-http.client';
 
 export interface ToolContext {
@@ -35,6 +37,7 @@ function summarizeForAudit(args: unknown): Record<string, unknown> {
  * the token or full request/response bodies), gates destructive actions behind
  * `confirm: true`, and converts thrown errors into MCP tool-error content
  * instead of an unhandled exception that would kill the stdio process.
+ * A discriminated-union input is published as one flat object and validated here.
  */
 export function registerJsonTool(
   server: McpServer,
@@ -43,14 +46,26 @@ export function registerJsonTool(
   config: ToolConfig,
   handler: (args: any, client: ProjectServiceHttpClient) => Promise<unknown>,
 ): void {
+  const union =
+    config.inputSchema instanceof z.ZodDiscriminatedUnion
+      ? config.inputSchema
+      : undefined;
+
   server.registerTool(
     name,
     {
       description: config.description,
-      inputSchema: config.inputSchema,
+      inputSchema: union ? toPublishedSchema(union) : config.inputSchema,
       annotations: config.destructive ? { destructiveHint: true } : undefined,
     },
-    async (args: any) => {
+    async (input: any) => {
+      const parsed = union?.safeParse(input);
+      if (parsed?.error) {
+        const text = describeInputError(name, input, parsed.error);
+        return { content: [{ type: 'text' as const, text }], isError: true };
+      }
+      const args: any = parsed ? parsed.data : input;
+
       if (config.destructive && args?.confirm !== true) {
         return {
           content: [
