@@ -39,9 +39,13 @@ function CostMenu({ item, actions }: { item: CostItem; actions: CostActions }) {
    return (
       <DropdownMenu modal={false}>
          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="size-7 shrink-0">
+            <Button
+               variant="ghost"
+               size="icon"
+               className="size-7 shrink-0"
+               aria-label={t('actionsForName', { name: item.name })}
+            >
                <MoreHorizontal className="size-4" />
-               <span className="sr-only">{t('actionsForName', { name: item.name })}</span>
             </Button>
          </DropdownMenuTrigger>
          <DropdownMenuContent align="end">
