@@ -75,6 +75,8 @@
    "appSecret": "App Secret",
    "savedLeaveBlankToKeep": "(đã lưu; để trống nếu muốn giữ nguyên)",
    "groupChatId": "ID nhóm chat",
+   "larkAgent": "Trợ lý AI trong nhóm Lark",
+   "larkAgentDescription": "Khi bật, tin nhắn tag bot và dữ liệu PM cần để trả lời sẽ được gửi tới nhà cung cấp AI đã cấu hình. Mọi người trong nhóm đều thấy câu trả lời. Bot thao tác bằng quyền của chính người gửi.",
    "larkCommands": "Tạo issue từ Lark",
    "larkCommandsDescription": "Tag bot trong nhóm: “@bot tạo tiêu đề @người phụ trách” để tạo issue, “@bot giao CAP-12 @người phụ trách” để giao lại. Chỉ thành viên đã nối tài khoản Lark bên dưới mới dùng được.",
    "larkDefaultTeam": "Team nhận issue mới",

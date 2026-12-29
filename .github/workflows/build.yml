@@ -166,6 +166,9 @@ jobs:
       - name: Run Lark command regression
         run: pnpm --filter project-service test:lark-commands
 
+      - name: Run Lark agent access regression
+        run: pnpm --filter project-service test:agent-access
+
       - name: Run documents API regression
         run: pnpm --filter project-service test:drive-persistence
 

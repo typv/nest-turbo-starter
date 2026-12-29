@@ -515,14 +515,16 @@ export class IssuesService {
       ];
     }
 
+    // These filters run on the loaded issues, so a page can only be cut after them.
+    const filtersLoadedIssues = advancedFilters.length > 0 || Boolean(query?.labelIds);
     const issues = await this.em.find(Issue, where, {
       orderBy: { rank: 'ASC', createdAt: 'DESC' },
       // Evaluate saved-view and project filters before applying the default
       // list cap so project pages and valid saved views include every match.
-      limit:
-        query?.limit ??
-        (query?.projectId || advancedFilters.length > 0 ? undefined : 200),
-      offset: query?.offset,
+      ...(!filtersLoadedIssues && {
+        limit: query?.limit ?? (query?.projectId ? undefined : 200),
+        offset: query?.offset,
+      }),
     });
 
     const issueIds = issues.flatMap((issue) => [issue.id, issue.identifier]);
@@ -691,6 +693,11 @@ export class IssuesService {
           advancedFilters,
         ),
       );
+    }
+
+    if (filtersLoadedIssues) {
+      const start = query?.offset ?? 0;
+      results = results.slice(start, query?.limit ? start + query.limit : undefined);
     }
 
     const workflowStatuses = await this.getWorkflowStatusMaps(

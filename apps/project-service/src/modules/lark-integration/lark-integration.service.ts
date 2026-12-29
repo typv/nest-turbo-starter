@@ -83,6 +83,7 @@ export class LarkIntegrationService {
     return {
       configured: Boolean(integration),
       enabled: integration?.enabled ?? false,
+      agentEnabled: integration?.agentEnabled ?? false,
       appId: integration?.appId ?? '',
       domain: integration?.domain ?? DEFAULT_LARK_DOMAIN,
       groupChatId: integration?.groupChatId ?? '',
@@ -157,6 +158,7 @@ export class LarkIntegrationService {
         }
       }
       if (dto.enabled !== undefined) integration.enabled = dto.enabled;
+      if (dto.agentEnabled !== undefined) integration.agentEnabled = dto.agentEnabled;
       if (dto.defaultTeamId !== undefined) {
         integration.defaultTeamId = dto.defaultTeamId || null;
       }

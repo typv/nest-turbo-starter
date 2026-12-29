@@ -195,8 +195,10 @@ services:
       GRPC_PROJECT_SERVICE_HOST: project-service
       GRPC_PROJECT_SERVICE_PORT: ${GRPC_PROJECT_SERVICE_PORT:-3314}
       LARK_INTEGRATION_ENCRYPTION_KEY: ${LARK_INTEGRATION_ENCRYPTION_KEY:-}
+      MCP_SERVER_URL: http://mcp-server:${MCP_HTTP_PORT:-3307}/mcp
     depends_on:
       - project-service
+      - mcp-server
     networks:
       - nest-turbo-network
 

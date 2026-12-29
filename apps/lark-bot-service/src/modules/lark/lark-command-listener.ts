@@ -15,16 +15,24 @@ import {
 } from '@nestjs/common';
 import { Transport } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
-import { LarkCommand, parseLarkCommand } from './lark-command';
 import {
+  LarkCommand,
+  LarkIncomingMessage,
+  parseLarkCommand,
+  readBotText,
+} from './lark-command';
+import {
+  AGENT_HELP_TEXT,
   AMBIGUOUS_GROUP_TEXT,
   buildCommandReply,
   HELP_TEXT,
   MISSING_TITLE_TEXT,
+  PostNode,
   sendReply,
   textReply,
   TOO_MANY_ASSIGNEES_TEXT,
 } from './lark-command-reply';
+import { AgentTurnService } from '../agent/agent-turn.service';
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -50,8 +58,17 @@ interface MessageEvent {
     chat_id: string;
     message_type: string;
     content: string;
-    mentions?: { key: string; id: { open_id?: string } }[];
+    mentions?: { key: string; id: { open_id?: string }; name?: string }[];
   };
+}
+
+interface CommandRequest {
+  connection: LarkConnection;
+  command: LarkCommand;
+  workspaceIds: string[];
+  senderOpenId: string;
+  messageId: string;
+  chatId: string;
 }
 
 /** Holds one long connection per configured Lark app and runs the commands sent to its bot. */
@@ -65,6 +82,7 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(MS_INJECTION_TOKEN(MicroserviceName.ProjectService, Transport.GRPC))
     private readonly projectService: ProjectGrpcService,
+    private readonly agent: AgentTurnService,
   ) {}
 
   onModuleInit() {
@@ -80,6 +98,7 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
 
   getHealth() {
     return {
+      agentConfigured: this.agent.isConfigured(),
       commandConnections: [...this.connections.values()].map(
         ({ socket }) => socket.getConnectionStatus().state,
       ),
@@ -200,24 +219,81 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const command = parseLarkCommand(
-      {
-        messageType: message.message_type,
-        content: message.content,
-        mentions: (message.mentions ?? []).map((mention) => ({
-          key: mention.key,
-          openId: mention.id.open_id ?? '',
-        })),
-      },
-      connection.botOpenId,
-    );
+    const incoming: LarkIncomingMessage = {
+      messageType: message.message_type,
+      content: message.content,
+      mentions: (message.mentions ?? []).map((mention) => ({
+        key: mention.key,
+        openId: mention.id.open_id ?? '',
+        name: mention.name,
+      })),
+    };
+    const command = parseLarkCommand(incoming, connection.botOpenId);
     if (command.kind === 'none') return;
+    const request: CommandRequest = {
+      connection,
+      command,
+      workspaceIds,
+      senderOpenId,
+      messageId: message.message_id,
+      chatId: message.chat_id,
+    };
+    // With several workspaces in one group, the agent could not know which one is meant.
+    const handled =
+      this.agent.isConfigured() &&
+      workspaceIds.length === 1 &&
+      (await this.runAgent(request, incoming));
+    if (!handled) await this.runCommand(request, request.messageId);
+  }
+
+  /** Resolves to false when the workspace has the agent off. */
+  private async runAgent(
+    request: CommandRequest,
+    incoming: LarkIncomingMessage,
+  ): Promise<boolean> {
+    const { connection, command, messageId } = request;
+    const text = readBotText(incoming, connection.botOpenId);
+    if (!text) {
+      this.reply(connection, messageId, textReply(AGENT_HELP_TEXT));
+      return true;
+    }
+    return this.agent.start({
+      workspaceId: request.workspaceIds[0],
+      groupChatId: request.chatId,
+      messageId,
+      senderOpenId: request.senderOpenId,
+      text,
+      mentions: incoming.mentions,
+      reply: (content, uuid) => this.reply(connection, messageId, content, uuid),
+      runCommand: async (reason) => {
+        if (command.kind === 'help') {
+          this.reply(connection, messageId, textReply(`${reason}\n${HELP_TEXT}`));
+          return;
+        }
+        // The agent has used up the message id, so the command needs its own.
+        await this.runCommand(request, `${messageId}:command`);
+      },
+    });
+  }
+
+  /** `receiptId` identifies the command, which runs once however often it is delivered. */
+  private async runCommand(
+    {
+      connection,
+      command,
+      workspaceIds,
+      senderOpenId,
+      messageId,
+      chatId,
+    }: CommandRequest,
+    receiptId: string,
+  ) {
     if (command.kind !== 'create' && command.kind !== 'assign') {
-      this.reply(connection, message.message_id, textReply(usageText(command)));
+      this.reply(connection, messageId, textReply(usageText(command)));
       return;
     }
     if (workspaceIds.length > 1) {
-      this.reply(connection, message.message_id, textReply(AMBIGUOUS_GROUP_TEXT));
+      this.reply(connection, messageId, textReply(AMBIGUOUS_GROUP_TEXT));
       return;
     }
 
@@ -226,8 +302,8 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
       this.projectService
         .executeLarkCommand({
           workspaceId: workspaceIds[0],
-          groupChatId: message.chat_id,
-          messageId: message.message_id,
+          groupChatId: chatId,
+          messageId: receiptId,
           senderOpenId,
           action: kind,
           ...details,
@@ -238,16 +314,17 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
     this.logger.log(
       `Lark ${kind} command in workspace ${workspaceIds[0]}: ${response.errorCode || response.issueIdentifier}`,
     );
-    this.reply(connection, message.message_id, buildCommandReply(kind, response));
+    this.reply(connection, messageId, buildCommandReply(kind, response));
   }
 
   /** Not awaited by the handler: Lark sends the message again unless it is acknowledged quickly. */
   private reply(
     { client }: LarkConnection,
     messageId: string,
-    content: ReturnType<typeof textReply>,
+    content: PostNode[][],
+    uuid?: string,
   ) {
-    sendReply(client, messageId, content).catch((error) =>
+    sendReply(client, messageId, content, uuid).catch((error) =>
       this.logger.warn(`Lark reply to ${messageId} failed: ${describe(error)}`),
     );
   }

@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- Nest decorators require reflect metadata.
 import 'reflect-metadata';
+import { LarkAgentService } from './lark-agent.service';
 import { LarkCommandService } from './lark-command.service';
 import {
   Issue,
@@ -18,6 +19,7 @@ import {
   WorkspaceMember,
 } from '../../data-access';
 import { ALL_ENTITIES } from '../../data-access/all.entity';
+import { verifyAgentToken } from '../auth/agent-token';
 import { IssuesService } from '../issues/issues.service';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
@@ -213,5 +215,80 @@ describe('Lark commands', () => {
     const noTeam = await execute({ workspaceId: 'two', groupChatId: 'oc_two' });
     assert.equal(noTeam.errorCode, 'default_team_missing');
     assert.equal((await execute({ title: 'x'.repeat(256) })).errorCode, 'invalid_title');
+  });
+
+  describe('agent turns', () => {
+    const begin = (
+      overrides: Partial<Parameters<LarkAgentService['beginTurn']>[0]> = {},
+    ) =>
+      new LarkAgentService(orm!.em.fork({ useContext: true })).beginTurn({
+        workspaceId: 'one',
+        groupChatId: 'oc_one',
+        messageId: randomUUID(),
+        senderOpenId: 'ou_tuan',
+        dailyLimit: 1000,
+        ...overrides,
+      });
+    const setAgent = (agentEnabled: boolean) =>
+      orm!.em
+        .fork()
+        .nativeUpdate(WorkspaceLarkIntegration, { workspaceId: 'one' }, { agentEnabled });
+
+    before(() => {
+      process.env.JWT_SECRET = 'lark-agent-test-secret';
+    });
+
+    it('is off by default and leaves the message free to run as a command', async () => {
+      const messageId = randomUUID();
+      const refused = await begin({ messageId });
+      assert.deepEqual(refused, { status: 'rejected', errorCode: 'agent_disabled' });
+      assert.equal((await execute({ messageId, title: 'Lệnh thường' })).status, 'ok');
+    });
+
+    it('gives the sender a token for the workspace of the group only', async () => {
+      await setAgent(true);
+      const turn = await begin({ senderOpenId: 'ou_khoi' });
+      assert.equal(turn.status, 'ok');
+      assert.equal(turn.memberName, 'khoi');
+      assert.equal(turn.defaultTeamId, 'ONE');
+      assert.match(turn.workspaceUrl!, /\/one$/);
+      assert.deepEqual(verifyAgentToken(turn.accessToken!), {
+        memberId: 'khoi',
+        workspaceId: 'one',
+      });
+      assert.deepEqual(
+        turn.members!.map((member) => [member.memberId, member.openId]).toSorted(),
+        [
+          ['khoi', 'ou_khoi'],
+          ['tuan', 'ou_tuan'],
+        ],
+      );
+    });
+
+    it('starts a redelivered message once, even at the same moment', async () => {
+      const messageId = randomUUID();
+      const turns = await Promise.all([begin({ messageId }), begin({ messageId })]);
+      assert.deepEqual(turns.map((turn) => turn.status).toSorted(), ['duplicate', 'ok']);
+    });
+
+    it('refuses other groups, unknown senders and a used-up day', async () => {
+      const code = async (overrides: Parameters<typeof begin>[0]) =>
+        (await begin(overrides)).errorCode;
+      assert.equal(await code({ groupChatId: 'oc_two' }), 'integration_unavailable');
+      assert.equal(await code({ senderOpenId: 'ou_stranger' }), 'sender_not_linked');
+      assert.equal(await code({ dailyLimit: 1 }), 'agent_daily_limit');
+    });
+
+    it('refuses a linked sender who has left the workspace', async () => {
+      const em = orm!.em.fork();
+      await em.nativeDelete(WorkspaceMember, { id: 'one-khoi' });
+      const turn = await begin({ senderOpenId: 'ou_khoi' });
+      assert.equal(turn.errorCode, 'not_allowed');
+      const remaining = await begin();
+      assert.deepEqual(
+        remaining.members!.map((member) => member.memberId),
+        ['tuan'],
+      );
+    });
   });
 });

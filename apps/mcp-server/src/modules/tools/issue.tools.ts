@@ -4,6 +4,13 @@ import { registerJsonTool, ToolContext } from './tool-registration.util';
 
 const RELATION_TYPES = ['blocks', 'blocked_by', 'relates_to', 'duplicate_of'] as const;
 
+const ADVANCED_FILTERS_HELP = `JSON array of conditions that must all match, each {"columnId","type","operator","values"}.
+- type "date", columnId dueDate, createdAt or updatedAt; operator "is", "is before", "is on or before", "is after", "is on or after" or "is between"; values YYYY-MM-DD.
+- type "option", columnId assignee, priority, status, statusType, project, cycle or milestone; operator "is any of" or "is none of"; values are ids. Without a value: "unassigned", "no-cycle", "no-milestone", and "" for project.
+- type "multiOption", columnId labels; operator "include any of" or "exclude if any of"; values are label ids.
+Overdue issues: statusCategories "backlog,unstarted,started" with [{"columnId":"dueDate","type":"date","operator":"is before","values":["<today>"]}].
+Finished since a day: statusCategories "completed" with updatedAt "is on or after" that day, then check statusChangedAt.`;
+
 export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
   registerJsonTool(
     server,
@@ -11,7 +18,7 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
     'issue_list',
     {
       description:
-        'GET /issues — list issues with multi-dimensional filtering and pagination.',
+        'GET /issues — list issues, at most 200 unless projectId or advancedFilters is given. Use advancedFilters for due dates, unassigned issues and recent changes.',
       inputSchema: {
         teamId: z.string().optional(),
         workspaceId: z.string().optional(),
@@ -20,21 +27,33 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
         statusCategories: z
           .string()
           .optional()
-          .describe('Comma-separated status categories'),
+          .describe(
+            'Comma-separated: backlog, unstarted, started, completed, canceled. The first three are the open issues.',
+          ),
         statusIds: z.string().optional().describe('Comma-separated status ids'),
         priorityIds: z.string().optional().describe('Comma-separated priority ids'),
         assigneeId: z.string().optional(),
         labelIds: z.string().optional().describe('Comma-separated label ids'),
         search: z.string().optional(),
-        advancedFilters: z
-          .string()
-          .optional()
-          .describe('JSON array of validated issue filter conditions/groups'),
+        advancedFilters: z.string().optional().describe(ADVANCED_FILTERS_HELP),
         limit: z.number().int().min(1).optional(),
         offset: z.number().int().min(0).optional(),
       },
     },
     (args, client) => client.get('/issues', args),
+  );
+
+  registerJsonTool(
+    server,
+    ctx,
+    'issue_list_statuses',
+    {
+      description:
+        'GET /teams/:teamId/issue-statuses — list the statuses of a team, with the ids issue_create and issue_update need.',
+      inputSchema: { teamId: z.string() },
+    },
+    (args, client) =>
+      client.get(`/teams/${encodeURIComponent(args.teamId)}/issue-statuses`),
   );
 
   registerJsonTool(
@@ -130,8 +149,7 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
         title: z.string(),
         description: z.string().optional(),
         descriptionBlocks: z.array(z.unknown()).optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z.string().optional().describe('From issue_list_statuses'),
         priorityId: z.string().optional(),
         estimate: z.number().int().min(0).nullable().optional(),
         assigneeId: z.string().optional(),
@@ -159,8 +177,7 @@ export function registerIssueTools(server: McpServer, ctx: ToolContext): void {
         title: z.string().optional(),
         description: z.string().optional(),
         descriptionBlocks: z.array(z.unknown()).optional(),
-        statusId: z.string().optional(),
-        statusCategory: z.string().optional(),
+        statusId: z.string().optional().describe('From issue_list_statuses'),
         priorityId: z.string().optional(),
         estimate: z.number().int().min(0).nullable().optional(),
         assigneeId: z.string().nullable().optional(),

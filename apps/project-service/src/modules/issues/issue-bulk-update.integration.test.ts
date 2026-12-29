@@ -488,6 +488,17 @@ describe('Issue bulk update persistence and authorization', () => {
       [['FLT-205', 8]],
     );
 
+    // A page is cut from the matches, not from the issues before filtering.
+    const firstMatch = await request(server)
+      .get('/issues')
+      .query({ teamId: 'team-filter', advancedFilters: filters, limit: 1 })
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+    assert.deepEqual(
+      firstMatch.body.map((issue: { identifier: string }) => issue.identifier),
+      ['FLT-205'],
+    );
+
     const zeroFiltered = await request(server)
       .get('/issues')
       .query({

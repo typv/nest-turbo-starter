@@ -2,7 +2,7 @@
 
 Standalone MCP (Model Context Protocol) server exposing `project-service`'s
 project-management data (Workspaces, Teams, Issues, Projects, Cycles, Labels,
-Members, Initiatives, Views — 69 tools total) to MCP clients such as Claude
+Members, Initiatives, Views — 71 tools total) to MCP clients such as Claude
 Desktop, Claude Code, and Cursor. Every call is forwarded to
 `project-service` with the caller's own credential, so permissions are the
 same as in the web app.
@@ -127,7 +127,7 @@ pnpm --filter mcp-server exec node -e "
 ```
 
 This is a real, validly-signed token verified by `project-service`'s actual
-`JwtStrategy` against real data — it substitutes only for the login *call*,
+`JwtStrategy` against real data — it substitutes only for the login _call_,
 not for any part of `project-service`'s own auth enforcement. Treat it with
 the same care as a token obtained via login (see security note above). Note
 the `issuer: 'ai-agent'` claim — mcp-server's own startup check
@@ -146,7 +146,7 @@ PROJECT_ACCESS_TOKEN=<jwt> PROJECT_SERVICE_APP_URL=http://localhost:3304/circle/
 npx @modelcontextprotocol/inspector node apps/mcp-server/dist/main.js
 ```
 
-Open the Inspector UI, run `tools/list` (69 tools should appear), then call
+Open the Inspector UI, run `tools/list` (71 tools should appear), then call
 any tool with real arguments to see project-service's actual JSON response.
 
 For scripted/non-interactive checks, the Inspector's `--cli` mode works too

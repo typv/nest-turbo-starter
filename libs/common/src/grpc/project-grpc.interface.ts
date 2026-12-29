@@ -84,6 +84,42 @@ export interface ExecuteLarkCommandResponse {
   assigneeOpenId?: string;
 }
 
+export type LarkAgentErrorCode =
+  | 'integration_unavailable'
+  | 'sender_not_linked'
+  | 'not_allowed'
+  | 'agent_disabled'
+  | 'agent_daily_limit';
+
+export interface BeginLarkAgentTurnRequest {
+  workspaceId: string;
+  groupChatId: string;
+  messageId: string;
+  senderOpenId: string;
+  dailyLimit: number;
+}
+
+export interface LarkAgentMember {
+  memberId: string;
+  name: string;
+  openId: string;
+}
+
+export interface BeginLarkAgentTurnResponse {
+  status: 'ok' | 'duplicate' | 'rejected';
+  errorCode?: LarkAgentErrorCode;
+  /** Bearer token for mcp-server; never log it. */
+  accessToken?: string;
+  memberId?: string;
+  memberName?: string;
+  /** Base URL of this workspace in the web app, without a trailing slash. */
+  workspaceUrl?: string;
+  defaultTeamId?: string;
+  defaultTeamName?: string;
+  /** gRPC omits an empty list. */
+  members?: LarkAgentMember[];
+}
+
 export interface ClaimIntegrationDeliveriesRequest {
   channel: string;
   workerId: string;
@@ -174,6 +210,9 @@ export interface ProjectGrpcService {
   executeLarkCommand(
     request: ExecuteLarkCommandRequest,
   ): Observable<ExecuteLarkCommandResponse>;
+  beginLarkAgentTurn(
+    request: BeginLarkAgentTurnRequest,
+  ): Observable<BeginLarkAgentTurnResponse>;
   claimIntegrationDeliveries(
     request: ClaimIntegrationDeliveriesRequest,
   ): Observable<ClaimIntegrationDeliveriesResponse>;

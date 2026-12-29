@@ -75,6 +75,8 @@
    "appSecret": "App Secret",
    "savedLeaveBlankToKeep": "(saved; leave blank to keep it)",
    "groupChatId": "Group chat ID",
+   "larkAgent": "AI assistant in the Lark group",
+   "larkAgentDescription": "When this is on, messages that mention the bot, and the project data needed to answer them, are sent to the configured AI provider. Everyone in the group can see the answers. The bot acts with the sender’s own access.",
    "larkCommands": "Create issues from Lark",
    "larkCommandsDescription": "Mention the bot in the group: “@bot tạo title @assignee” creates an issue, “@bot giao CAP-12 @assignee” reassigns one. Only members linked below can use it.",
    "larkDefaultTeam": "Team for new issues",
