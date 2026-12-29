@@ -118,7 +118,9 @@ describe('ProjectsService update mutations', () => {
 
     await expect(
       service.updateUpdate(project.id, update.id, { health: 'off-track' }, otherMemberId),
-    ).rejects.toThrow('Only the update author can change this project update');
+    ).rejects.toThrow(
+      'Only the author and workspace admins can change this project update',
+    );
 
     expect(em.flush).not.toHaveBeenCalled();
   });

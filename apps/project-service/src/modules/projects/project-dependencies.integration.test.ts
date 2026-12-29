@@ -674,7 +674,11 @@ describe('Project dependency API persistence and authorization', () => {
     const url = '/circle/api/projects/people-project';
     const tokenFor = (id: string) =>
       app!.get(JwtService).sign({ sub: id, email: `${id}@example.test` });
-    const send = (method: 'get' | 'put' | 'patch', path: string, id: string) => {
+    const send = (
+      method: 'get' | 'post' | 'put' | 'patch' | 'delete',
+      path: string,
+      id: string,
+    ) => {
       const agent = request(app!.getHttpServer());
       return agent[method](path).set('Authorization', `Bearer ${tokenFor(id)}`);
     };
@@ -830,6 +834,36 @@ describe('Project dependency API persistence and authorization', () => {
         teamId: 'team-one-b',
       });
       assert.equal(sameWorkspace.status, 200, JSON.stringify(sameWorkspace.body));
+    });
+
+    it('lets admins change an update that someone else posted, and nobody else', async () => {
+      const posted = await send('post', `${url}/updates`, 'people-teammate').send({
+        health: 'on-track',
+        blocks: [{ type: 'paragraph', text: 'Original' }],
+      });
+      assert.equal(posted.status, 201, JSON.stringify(posted.body));
+      const updateUrl = `${url}/updates/${posted.body.updates[0].id}`;
+
+      const refused = await Promise.all([
+        send('patch', updateUrl, 'people-colleague').send({ health: 'off-track' }),
+        send('delete', updateUrl, 'people-colleague'),
+        send('patch', updateUrl, 'people-lead').send({ health: 'off-track' }),
+      ]);
+      assert.deepEqual(
+        refused.map((response) => response.status),
+        [403, 403, 403],
+      );
+
+      const edited = await send('patch', updateUrl, 'people-admin').send({
+        health: 'at-risk',
+      });
+      assert.equal(edited.status, 200, JSON.stringify(edited.body));
+      assert.equal(edited.body.updates[0].health, 'at-risk');
+      assert.equal(edited.body.updates[0].authorId, 'people-teammate');
+
+      const deleted = await send('delete', updateUrl, 'project-owner');
+      assert.equal(deleted.status, 200, JSON.stringify(deleted.body));
+      assert.deepEqual(deleted.body.updates, []);
     });
   });
 });

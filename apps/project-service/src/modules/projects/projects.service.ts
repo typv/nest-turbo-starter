@@ -235,14 +235,17 @@ export class ProjectsService {
     ]);
   }
 
+  private async isWorkspaceAdmin(memberId: string, project: Project) {
+    const team = await this.em.findOne(Team, { id: project.teamId });
+    if (!team?.workspaceId) return false;
+    const managed = await this.findManagedWorkspaceIds(memberId, [team.workspaceId]);
+    return managed.has(team.workspaceId);
+  }
+
   /** Project members and the lead decide who can open the project's private documents. */
   private async assertCanManageMembers(memberId: string, project: Project) {
     if (project.leadId === memberId) return;
-    const team = await this.em.findOne(Team, { id: project.teamId });
-    if (team?.workspaceId) {
-      const managed = await this.findManagedWorkspaceIds(memberId, [team.workspaceId]);
-      if (managed.has(team.workspaceId)) return;
-    }
+    if (await this.isWorkspaceAdmin(memberId, project)) return;
     throw new ForbiddenException(
       'Only the project lead and workspace admins can change who belongs to this project',
     );
@@ -1423,7 +1426,11 @@ export class ProjectsService {
     return this.findDetail(projectId, memberId);
   }
 
-  private async assertOwnUpdate(projectId: string, updateId: string, memberId: string) {
+  private async assertCanChangeUpdate(
+    projectId: string,
+    updateId: string,
+    memberId: string,
+  ) {
     const project = await this.em.findOne(Project, { id: projectId });
     if (!project) throw new NotFoundException(`Project ${projectId} not found`);
     await this.assertProjectAccess(memberId, project);
@@ -1433,9 +1440,12 @@ export class ProjectsService {
       projectId,
     });
     if (!update) throw new NotFoundException(`Project update ${updateId} not found`);
-    if (update.authorId !== memberId) {
+    if (
+      update.authorId !== memberId &&
+      !(await this.isWorkspaceAdmin(memberId, project))
+    ) {
       throw new ForbiddenException(
-        'Only the update author can change this project update',
+        'Only the author and workspace admins can change this project update',
       );
     }
     return { project, update };
@@ -1460,7 +1470,11 @@ export class ProjectsService {
     dto: UpdateProjectUpdateDto,
     memberId: string,
   ) {
-    const { project, update } = await this.assertOwnUpdate(projectId, updateId, memberId);
+    const { project, update } = await this.assertCanChangeUpdate(
+      projectId,
+      updateId,
+      memberId,
+    );
     if (dto.health !== undefined) update.health = dto.health;
     if (dto.blocks !== undefined) update.blocks = dto.blocks;
 
@@ -1479,7 +1493,11 @@ export class ProjectsService {
   }
 
   async deleteUpdate(projectId: string, updateId: string, memberId: string) {
-    const { project, update } = await this.assertOwnUpdate(projectId, updateId, memberId);
+    const { project, update } = await this.assertCanChangeUpdate(
+      projectId,
+      updateId,
+      memberId,
+    );
     this.em.remove(update);
     await this.syncHealthFromLatestUpdate(project, update.id);
     await this.recordActivity(projectId, memberId, 'health_update_deleted', { updateId });
