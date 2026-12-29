@@ -25,7 +25,7 @@ const IGNORED_TEXT = new Set(
       ['Circle', 'Circle API key', 'Claude Code', 'Cursor', 'Codex'],
       ['English', 'Tiếng Việt'],
       // Values stored by the API.
-      ['Guest', 'Member', 'Admin', 'Application', 'Joined', 'Not-Joined', '{} (copy)'],
+      ['Guest', 'Member', 'Admin', 'Owner', 'Application', 'Joined', 'Not-Joined', '{} (copy)'],
       // Icon ids of projects.
       ['Vault', 'Boxes', 'Layers', 'Shield', 'Folder', 'Layout', 'Code', 'Cpu', 'Zap', 'Globe'],
       ['Database', 'Sparkles', 'Compass'],

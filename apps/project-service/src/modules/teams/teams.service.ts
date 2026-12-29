@@ -27,7 +27,7 @@ export interface PublicMember {
   name: string;
   avatarUrl: string;
   status: 'online' | 'offline' | 'away';
-  role: 'Member' | 'Admin' | 'Guest' | 'Application';
+  role: Member['role'] | WorkspaceMember['role'];
   timezone: string;
   joinedDate: Date;
   createdAt: Date;
@@ -111,14 +111,18 @@ export class TeamsService {
     return team;
   }
 
-  private toPublicMember(member: Member): PublicMember {
+  private toPublicMember(
+    member: Member,
+    workspaceMembers: WorkspaceMember[],
+  ): PublicMember {
+    const membership = workspaceMembers.find((wm) => wm.memberId === member.id);
     return {
       id: member.id,
       email: member.email,
       name: member.name,
       avatarUrl: member.avatarUrl,
       status: member.status,
-      role: member.role,
+      role: membership?.role ?? member.role,
       timezone: member.timezone,
       joinedDate: member.joinedDate,
       createdAt: member.createdAt,
@@ -167,6 +171,9 @@ export class TeamsService {
     const membersMap = new Map(members.map((m) => [m.id, toSafeMember(m)]));
 
     return teams.map((team) => {
+      const teamWorkspaceMembers = workspaceMembers.filter(
+        (wm) => wm.workspaceId === team.workspaceId,
+      );
       const teamUserIds = teamMembers
         .filter((tm) => tm.teamId === team.id)
         .map((tm) => tm.memberId);
@@ -174,7 +181,7 @@ export class TeamsService {
         .filter((id) => visibleMemberIds.has(id))
         .map((id) => membersMap.get(id))
         .filter((m): m is Member => Boolean(m))
-        .map((m) => this.toPublicMember(m));
+        .map((m) => this.toPublicMember(m, teamWorkspaceMembers));
       const teamProjects = projects.filter((p) => p.teamId === team.id);
 
       const isJoined = memberId ? teamUserIds.includes(memberId) : team.joined;
@@ -257,7 +264,7 @@ export class TeamsService {
       createdAt: team.createdAt?.toISOString(),
       updatedAt: team.updatedAt?.toISOString(),
       canManageMembers,
-      members: members.map((m) => this.toPublicMember(m)),
+      members: members.map((m) => this.toPublicMember(m, workspaceMembers)),
       projects,
     };
   }
@@ -435,7 +442,7 @@ export class TeamsService {
       .map((tm) => tm.memberId)
       .filter((teamMemberId) => workspaceMemberIds.has(teamMemberId));
     const members = await this.em.find(Member, { id: { $in: memberIds } });
-    return members.map((m) => this.toPublicMember(m));
+    return members.map((m) => this.toPublicMember(m, workspaceMembers));
   }
 
   async delete(id: string, actorId: string) {

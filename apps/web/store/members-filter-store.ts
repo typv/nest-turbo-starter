@@ -21,13 +21,13 @@ const SORTS: MembersSort[] = [
 
 export interface MembersFilterState {
    filters: {
-      role: ('Guest' | 'Member' | 'Admin' | 'Application')[];
+      role: ('Guest' | 'Member' | 'Admin' | 'Owner' | 'Application')[];
    };
    sort: MembersSort;
 
    setSort: (sort: MembersSort) => void;
    setFilter: (type: 'role', ids: string[]) => void;
-   toggleFilter: (type: 'role', id: 'Guest' | 'Member' | 'Admin' | 'Application') => void;
+   toggleFilter: (type: 'role', id: 'Guest' | 'Member' | 'Admin' | 'Owner' | 'Application') => void;
    clearFilters: () => void;
    clearFilterType: (type: 'role') => void;
 
@@ -44,7 +44,9 @@ const parsers = {
 export function useMembersFilterStore(): MembersFilterState {
    const [state, setState] = useQueryStates(parsers, { history: 'replace' });
 
-   const filters = { role: state.role as ('Guest' | 'Member' | 'Admin' | 'Application')[] };
+   const filters = {
+      role: state.role as ('Guest' | 'Member' | 'Admin' | 'Owner' | 'Application')[],
+   };
 
    return {
       filters,

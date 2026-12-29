@@ -61,7 +61,7 @@ export default function MemberLine({ user }: MemberLineProps) {
                <span
                   className={cn(
                      'inline-flex items-center text-xs border rounded-md px-1.5 py-0.5',
-                     user.role === 'Admin'
+                     user.role === 'Owner' || user.role === 'Admin'
                         ? 'text-indigo-500 dark:text-indigo-400 border-indigo-500/30 bg-indigo-500/5'
                         : 'text-muted-foreground'
                   )}

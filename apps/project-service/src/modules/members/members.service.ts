@@ -72,6 +72,7 @@ export class MembersService {
 
   async findAll(memberId?: string, workspaceId?: string): Promise<any[]> {
     let members: Member[];
+    let workspaceRoles = new Map<string, WorkspaceMember['role']>();
     const visibleTeamIds = memberId
       ? await this.getVisibleTeamIds(memberId, workspaceId)
       : new Set<string>();
@@ -80,6 +81,7 @@ export class MembersService {
       const workspaceMembers = await this.em.find(WorkspaceMember, {
         workspaceId: resolvedWorkspaceId,
       });
+      workspaceRoles = new Map(workspaceMembers.map((wm) => [wm.memberId, wm.role]));
       const memberIds = workspaceMembers.map((wm) => wm.memberId);
       members = await this.em.find(Member, { id: { $in: memberIds } });
     } else if (memberId) {
@@ -111,7 +113,8 @@ export class MembersService {
         email: member.email,
         avatarUrl: member.avatarUrl,
         status: presenceMap[member.id] || 'offline',
-        role: member.role,
+        // The account role says nothing about this workspace: self-registered accounts are all Admin.
+        role: workspaceRoles.get(member.id) ?? member.role,
         timezone: member.timezone,
         teamIds,
         joinedDate: member.joinedDate
@@ -121,7 +124,7 @@ export class MembersService {
     });
   }
 
-  async findOne(id: string, requesterId: string): Promise<any> {
+  async findOne(id: string, requesterId: string, workspaceId?: string): Promise<any> {
     const member = await this.em.findOne(Member, { id });
     if (!member) throw new NotFoundException(`Member ${id} not found`);
 
@@ -136,6 +139,12 @@ export class MembersService {
     ) {
       throw new NotFoundException(`Member ${id} not found`);
     }
+    const resolvedWorkspaceId = workspaceId
+      ? await this.resolveWorkspaceId(requesterId, workspaceId)
+      : undefined;
+    const workspaceMembership = targetWorkspaceMemberships.find(
+      (membership) => membership.workspaceId === resolvedWorkspaceId,
+    );
 
     const [visibleTeamIds, teamMembers, presenceMap] = await Promise.all([
       this.getVisibleTeamIds(requesterId),
@@ -148,7 +157,7 @@ export class MembersService {
       email: member.email,
       avatarUrl: member.avatarUrl,
       status: presenceMap[member.id] || 'offline',
-      role: member.role,
+      role: workspaceMembership?.role ?? member.role,
       timezone: member.timezone,
       teamIds: filterVisibleTeamIds(teamMembers, visibleTeamIds),
       joinedDate: member.joinedDate
@@ -291,7 +300,7 @@ export class MembersService {
     if (dto.timezone) member.timezone = dto.timezone;
 
     await this.em.flush();
-    return this.findOne(member.id, actorId);
+    return this.findOne(member.id, actorId, dto.workspaceId);
   }
 
   async getMemberTeams(id: string, requesterId: string): Promise<any[]> {
