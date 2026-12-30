@@ -57,7 +57,11 @@
       "label": "Labels",
       "member": "Members",
       "initiative": "Initiatives",
-      "view": "Views"
+      "view": "Views",
+      "cost": "Costs",
+      "target": "Targets",
+      "document": "Documents",
+      "uptime": "Uptime"
    },
    "fields": {
       "description": "Description",
@@ -154,6 +158,28 @@
       "view_get": "Open a view",
       "view_create": "Create a view",
       "view_update": "Edit a view",
-      "view_delete": "Delete a view"
+      "view_delete": "Delete a view",
+      "cost_list_bills": "List bills and exchange rates",
+      "cost_create_bills": "Record bills",
+      "cost_update_bill": "Edit a bill",
+      "cost_delete_bill": "Delete a bill",
+      "cost_set_exchange_rate": "Set the USD exchange rate",
+      "cost_delete_exchange_rate": "Delete a USD exchange rate",
+      "target_list": "List targets",
+      "target_list_entries": "List the progress of a target",
+      "target_create": "Create a target",
+      "target_update": "Edit a target",
+      "target_manage_entry:record": "Record progress towards a target",
+      "target_manage_entry:delete": "Delete progress of a target",
+      "document_browse": "Browse documents",
+      "document_list_projects": "List projects with open documents",
+      "document_search": "Search documents",
+      "document_get": "Read a document",
+      "document_create": "Create a document",
+      "document_update": "Rename or move a document",
+      "document_manage_folder:create": "Create a document folder",
+      "document_manage_folder:update": "Edit a document folder",
+      "uptime_list": "See the uptime of every project",
+      "uptime_get_project": "See the uptime of a project"
    }
 }

@@ -233,7 +233,13 @@ function readCall(
 
 function isSameChange(a: AgentCall, b: AgentCall): boolean {
   const target = ({ args }: AgentCall) =>
-    args.identifier ?? args.id ?? args.title ?? args.name;
+    args.identifier ??
+    args.id ??
+    args.title ??
+    args.name ??
+    args.label ??
+    // Bills recorded together have no name of their own.
+    JSON.stringify([args.projectId, args.month, args.bills]);
   return a.tool === b.tool && a.args.action === b.args.action && target(a) === target(b);
 }
 

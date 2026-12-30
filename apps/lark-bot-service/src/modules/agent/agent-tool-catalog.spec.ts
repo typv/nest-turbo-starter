@@ -10,6 +10,11 @@ describe('EXPOSED_TOOLS', () => {
       'member_list_teams',
     ]);
     expect(exposed).not.toContain('cycle_manage_calendar_subscription');
-    expect(exposed).toHaveLength(63);
+    expect(exposed).toHaveLength(83);
+  });
+
+  it('leaves out replacing a page, which the model may have read only in part', () => {
+    expect(EXPOSED_TOOLS.has('document_get')).toBe(true);
+    expect(EXPOSED_TOOLS.has('document_update_content')).toBe(false);
   });
 });

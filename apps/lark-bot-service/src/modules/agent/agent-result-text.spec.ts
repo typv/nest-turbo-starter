@@ -65,6 +65,43 @@ describe('resultText', () => {
   });
 });
 
+describe('resultText of a list with details next to it', () => {
+  const bill = (index: number) => ({
+    id: `b${index}`,
+    month: index % 2 ? '2026-11' : '2026-12',
+    name: 'VPS',
+    note: 'ệ'.repeat(200),
+    project: index % 3 ? { id: 'p1', name: 'Website', deleted: false } : null,
+    vnd: 1_000,
+  });
+
+  it('adds up every bill, also those that do not fit', () => {
+    const items = Array.from({ length: 300 }, (_, index) => bill(index));
+    const text = resultText({ workspaceId: 'w1', canManageShared: true, items });
+    const result = JSON.parse(text);
+    expect(result).toMatchObject({
+      workspaceId: 'w1',
+      count: 300,
+      totalVnd: 300_000,
+      vndByProject: { shared: 100_000, Website: 200_000 },
+      vndByMonth: { '2026-11': 150_000, '2026-12': 150_000 },
+      shown: result.items.length,
+    });
+    expect(result.shown).toBeLessThan(300);
+    expect(cutResult(text)).toBe(text);
+  });
+
+  it('keeps the folders next to the documents', () => {
+    const folders = [{ id: 'f1', name: 'Specs' }];
+    expect(JSON.parse(resultText({ folders, items: [] }))).toEqual({
+      folders,
+      count: 0,
+      shown: 0,
+      items: [],
+    });
+  });
+});
+
 describe('cutResult', () => {
   it('cuts long results between characters and says so', () => {
     expect(cutResult('ngắn')).toBe('ngắn');

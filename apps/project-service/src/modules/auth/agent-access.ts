@@ -6,10 +6,28 @@ const READ_WRITE =
 /** mcp-server lists workspaces to check a token; the limit below leaves only one in it. */
 const READ_ONLY =
   /^\/circle\/api\/(members(\/|$)|workspaces$|workspaces\/[^/]+\/project-statuses$)/;
+/** Parts where only some routes have a tool: no files, trash, deleted documents or reminders. */
+const SINGLE_ROUTES: readonly [methods: string[], path: RegExp][] = [
+  [['GET', 'POST'], /^\/circle\/api\/costs\/bills$/],
+  [['PUT', 'DELETE'], /^\/circle\/api\/costs\/(bills|rates)\/[^/]+$/],
+  [['GET', 'POST'], /^\/circle\/api\/targets(\/[^/]+\/entries)?$/],
+  [['PATCH'], /^\/circle\/api\/targets\/[^/]+$/],
+  [['DELETE'], /^\/circle\/api\/targets\/[^/]+\/entries\/[^/]+$/],
+  [['GET'], /^\/circle\/api\/documents\/(?!trash$)[^/]+$/i],
+  [['POST'], /^\/circle\/api\/documents(\/folders)?$/],
+  [['PATCH'], /^\/circle\/api\/documents\/(folders\/)?[^/]+$/],
+  [['GET'], /^\/circle\/api\/monitors$/],
+];
 
 /** The routes behind the tools given to the agent; nothing about accounts, keys or invitations. */
 export function isAgentRoute(method: string, path: string): boolean {
-  return READ_WRITE.test(path) || (method === 'GET' && READ_ONLY.test(path));
+  return (
+    READ_WRITE.test(path) ||
+    (method === 'GET' && READ_ONLY.test(path)) ||
+    SINGLE_ROUTES.some(
+      ([methods, pattern]) => methods.includes(method) && pattern.test(path),
+    )
+  );
 }
 
 /**

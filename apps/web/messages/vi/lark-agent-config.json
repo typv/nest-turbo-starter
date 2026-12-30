@@ -57,7 +57,11 @@
       "label": "Nhãn",
       "member": "Thành viên",
       "initiative": "Initiative",
-      "view": "View"
+      "view": "View",
+      "cost": "Chi phí",
+      "target": "Target",
+      "document": "Tài liệu",
+      "uptime": "Uptime"
    },
    "fields": {
       "description": "Mô tả",
@@ -154,6 +158,28 @@
       "view_get": "Xem chi tiết view",
       "view_create": "Tạo view",
       "view_update": "Sửa view",
-      "view_delete": "Xoá view"
+      "view_delete": "Xoá view",
+      "cost_list_bills": "Xem hoá đơn và tỷ giá",
+      "cost_create_bills": "Ghi hoá đơn",
+      "cost_update_bill": "Sửa hoá đơn",
+      "cost_delete_bill": "Xoá hoá đơn",
+      "cost_set_exchange_rate": "Đặt tỷ giá USD",
+      "cost_delete_exchange_rate": "Xoá tỷ giá USD",
+      "target_list": "Xem danh sách target",
+      "target_list_entries": "Xem tiến độ đã ghi của target",
+      "target_create": "Tạo target",
+      "target_update": "Sửa target",
+      "target_manage_entry:record": "Ghi tiến độ cho target",
+      "target_manage_entry:delete": "Xoá tiến độ của target",
+      "document_browse": "Xem thư mục tài liệu",
+      "document_list_projects": "Xem project có tài liệu mở được",
+      "document_search": "Tìm tài liệu",
+      "document_get": "Đọc tài liệu",
+      "document_create": "Tạo tài liệu",
+      "document_update": "Sửa tên, vị trí của tài liệu",
+      "document_manage_folder:create": "Tạo thư mục tài liệu",
+      "document_manage_folder:update": "Sửa thư mục tài liệu",
+      "uptime_list": "Xem uptime của mọi project",
+      "uptime_get_project": "Xem uptime của một project"
    }
 }

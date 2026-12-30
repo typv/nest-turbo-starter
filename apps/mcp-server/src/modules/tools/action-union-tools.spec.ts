@@ -190,6 +190,41 @@ const VALID_CALLS: [tool: string, args: Args, call: ApiCall][] = [
     { action: 'remove', id: 'i1', updateId: 'u1', emoji: 'ok', confirm: true },
     ['delete', '/initiatives/i1/updates/u1/reactions/ok'],
   ],
+  [
+    'target_manage_entry',
+    {
+      action: 'record',
+      id: 't/1',
+      amount: 5,
+      reason: 'Acme',
+      occurredAt: '2026-12-29T08:30:00Z',
+    },
+    [
+      'post',
+      '/targets/t%2F1/entries',
+      {
+        id: expect.stringMatching(/^[\da-f-]{36}$/),
+        amount: 5,
+        reason: 'Acme',
+        occurredAt: '2026-12-29T08:30:00Z',
+      },
+    ],
+  ],
+  [
+    'target_manage_entry',
+    { action: 'delete', id: 't1', entryId: 'e1', confirm: true },
+    ['delete', '/targets/t1/entries/e1'],
+  ],
+  [
+    'document_manage_folder',
+    { action: 'create', workspaceId: 'w1', projectId: 'p1', name: 'Specs' },
+    ['post', '/documents/folders', { workspaceId: 'w1', projectId: 'p1', name: 'Specs' }],
+  ],
+  [
+    'document_manage_folder',
+    { action: 'update', id: 'f1', parentId: null, name: 'Specs' },
+    ['patch', '/documents/folders/f1', { parentId: null, name: 'Specs' }],
+  ],
 ];
 
 const UNION_TOOLS = [...new Set(VALID_CALLS.map(([tool]) => tool))];
@@ -230,7 +265,7 @@ describe('tools with one input shape per action', () => {
   };
 
   it('publishes the parameters of every tool that takes any', () => {
-    expect(Object.keys(schemas)).toHaveLength(71);
+    expect(Object.keys(schemas)).toHaveLength(92);
     const withoutParameters = Object.keys(schemas).filter(
       (name) => !Object.keys(schemas[name].properties ?? {}).length,
     );
