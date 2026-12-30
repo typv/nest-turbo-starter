@@ -134,10 +134,19 @@ test('an owner links a Telegram group and reminds it of one target', async ({ pa
    await createTarget(page, 'Sales', '100', 'deals');
    await expect(notifications(page, 'Sales')).toContainText('No notifications');
    const form = await openNotifications(page, 'Sales');
+   // Nothing can be set up before a group is connected.
    await expect(form.getByText('No groups are linked yet.')).toBeVisible();
+   await expect(form.getByRole('switch', { name: 'Remind every day' })).toHaveCount(0);
+   await expect(form.getByRole('button', { name: 'Save' })).toHaveCount(0);
+   await form.getByRole('button', { name: 'Connect group' }).click();
+   await expect(form).toBeHidden();
+   const sheet = page.getByRole('dialog', { name: 'Chat groups' });
+   await expect(sheet).toBeVisible();
    await page.keyboard.press('Escape');
+   await expect(sheet).toBeHidden();
+   await expect(notifications(page, 'Sales')).toBeFocused();
 
-   const sheet = await openGroups(page);
+   await openGroups(page);
    await expect(sheet.getByText('No Telegram groups connected yet.')).toBeVisible();
    const timeZone = sheet.getByRole('combobox', { name: 'Time zone' });
    await timeZone.click();
@@ -159,6 +168,7 @@ test('an owner links a Telegram group and reminds it of one target', async ({ pa
    await openNotifications(page, 'Sales');
    const save = form.getByRole('button', { name: 'Save' });
    await expect(form.getByText('this target sends nothing')).toBeVisible();
+   await expect(form.getByRole('switch', { name: 'Remind every day' })).toHaveCount(0);
    await form.getByRole('checkbox', { name: 'Sales room' }).click();
    await expect(form.getByText('this target sends nothing')).toBeHidden();
    await expect(form.getByText('Time zone: Asia/Tokyo')).toBeVisible();

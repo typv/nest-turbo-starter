@@ -46,7 +46,7 @@ A code works once and only for the project or workspace it was created for. `/li
 Only workspace owners and admins manage this. Lark groups can follow targets too: see [lark-bot-setup.md](./lark-bot-setup.md#workspace-targets).
 
 1. **Targets** → **Chat groups** → **Connect group**, then send the `/link` command as above (at most 10 codes per workspace per hour). The bot confirms in Vietnamese, the language of all target messages.
-2. On each target, click the bell line and choose its groups. Turn on **Remind every day** to add times and people to tag (tagged on Lark only).
+2. On each target, click the bell line and choose its groups. Once a group is chosen, turn on **Remind every day** to add times and people to tag (tagged on Lark only).
 
 A target sends messages only to its own groups. A new target has none, and a newly linked group is in no target until it is chosen there.
 

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Bell, BellOff, RotateCw, TriangleAlert } from 'lucide-react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
    useTargetGroups,
@@ -12,6 +13,7 @@ import {
 } from '@/hooks/queries/use-target-notifications-query';
 import { NO_NOTIFICATIONS, reachedGroups, summarize } from '@/lib/target-reminders';
 import type { Target } from '@/services/targets.service';
+import { TargetGroupsContent } from './target-groups-sheet';
 import { TargetNotificationsDialog } from './target-notifications-dialog';
 
 /** Says where and when the target is announced, and opens its settings. */
@@ -19,7 +21,8 @@ export function TargetNotificationsButton({ target }: { target: Target }) {
    const t = useTranslations('targets');
    const tProjects = useTranslations('projects');
    const { orgId } = useParams<{ orgId: string }>();
-   const [isOpen, setIsOpen] = useState(false);
+   const [opened, setOpened] = useState<'settings' | 'groups' | null>(null);
+   const buttonRef = useRef<HTMLButtonElement>(null);
    const { data, isPending, refetch } = useTargetNotifications(orgId);
    const { groups, isLarkEnabled, isReady } = useTargetGroups(orgId);
 
@@ -61,10 +64,11 @@ export function TargetNotificationsButton({ target }: { target: Target }) {
    return (
       <>
          <Button
+            ref={buttonRef}
             variant="ghost"
             size="xs"
             className="-ml-2 h-auto min-h-7 max-w-full flex-wrap justify-start py-1 text-left whitespace-normal text-muted-foreground"
-            onClick={() => setIsOpen(true)}
+            onClick={() => setOpened('settings')}
          >
             <Icon className="size-4" />
             <span className="sr-only">{t('notificationsFor', { name: target.label })}</span>
@@ -76,14 +80,26 @@ export function TargetNotificationsButton({ target }: { target: Target }) {
                </span>
             )}
          </Button>
-         {isOpen && (
+         {opened === 'settings' && (
             <TargetNotificationsDialog
                workspaceId={orgId}
                target={target}
                saved={notifications}
                timezone={data.timezone}
-               onClose={() => setIsOpen(false)}
+               onConnectGroup={() => setOpened('groups')}
+               onClose={() => setOpened(null)}
             />
+         )}
+         {opened === 'groups' && (
+            <Sheet open onOpenChange={(open) => !open && setOpened(null)}>
+               <TargetGroupsContent
+                  workspaceId={orgId}
+                  onCloseAutoFocus={(event) => {
+                     event.preventDefault();
+                     buttonRef.current?.focus();
+                  }}
+               />
+            </Sheet>
          )}
       </>
    );
