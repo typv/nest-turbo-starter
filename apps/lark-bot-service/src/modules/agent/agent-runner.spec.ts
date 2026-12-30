@@ -1,3 +1,7 @@
+import {
+  DEFAULT_AGENT_CONFIG,
+  LarkAgentConfig,
+} from '@app/common/lark-agent/agent-config';
 import { Logger } from '@nestjs/common';
 import { AgentModelClient, ModelRequest } from './agent-model-client';
 import { AgentCall } from './agent-policy';
@@ -33,6 +37,7 @@ describe('AgentRunner', () => {
   let handler: Handler;
   let connectError: Error | undefined;
   let runner: AgentRunner;
+  let config: LarkAgentConfig;
 
   beforeAll(() => Logger.overrideLogger(false));
   beforeEach(() => {
@@ -41,6 +46,7 @@ describe('AgentRunner', () => {
     ran = [];
     handler = () => done({ ok: true });
     connectError = undefined;
+    config = DEFAULT_AGENT_CONFIG;
     const model = {
       complete: async ({ messages, signal }: ModelRequest) => {
         signal.throwIfAborted();
@@ -81,7 +87,14 @@ describe('AgentRunner', () => {
   });
 
   const send = (text: string, { sessionKey = 'khoi', accessToken = 'token-1' } = {}) =>
-    runner.run({ sessionKey, accessToken, text, messageId: 'om_1', systemPrompt: 'S' });
+    runner.run({
+      sessionKey,
+      accessToken,
+      text,
+      config,
+      messageId: 'om_1',
+      systemPrompt: 'S',
+    });
   const toolTexts = (messages: ModelRequest['messages']) =>
     messages.flatMap((message) => (message.role === 'tool' ? [message.content] : []));
   /** Providers refuse a history in which a tool call has no result, or the other way round. */
@@ -412,6 +425,225 @@ describe('AgentRunner', () => {
         { status: 'failed', text: 'Not executed: out of time.' },
       ]);
       expect(AbortSignal.timeout).toHaveBeenCalledWith(90_000);
+    });
+  });
+
+  describe('with settings', () => {
+    const set = (overrides: Partial<LarkAgentConfig>) => {
+      config = { ...DEFAULT_AGENT_CONFIG, ...overrides };
+    };
+    const followUp = (tool: string, instruction = 'x') => ({
+      id: tool,
+      tool,
+      instruction,
+      enabled: true,
+    });
+
+    it('does not run what is turned off, and says so whatever the model claims', async () => {
+      set({ toolAccess: { issue_update: 'deny', issue_list: 'deny' } });
+      steps = [
+        use(['issue_list', {}], ['issue_update', { identifier: 'A-1' }]),
+        say('Đã sửa xong.'),
+      ];
+      const { reports, held } = await send('sửa A-1');
+      expect(ran).toEqual([]);
+      expect(held).toEqual([]);
+      // A read is not a change, so only the model is told.
+      expect(reports).toMatchObject([
+        { call: { tool: 'issue_update' }, result: { status: 'failed' } },
+      ]);
+      expect(reports[0].result.text).toContain('đã tắt');
+      expectValid(requests[1]);
+    });
+
+    it('checks again when a held call is confirmed', async () => {
+      steps = [
+        use(
+          ['issue_delete', { identifier: 'A-1' }],
+          ['issue_manage_reaction', { action: 'explode' }],
+        ),
+        say(''),
+      ];
+      expect((await send('xoá A-1')).held).toHaveLength(2);
+      set({ toolAccess: { issue_delete: 'deny' } });
+      const { reports } = await send('đồng ý');
+      expect(ran.map(({ tool }) => tool)).toEqual(['issue_manage_reaction']);
+      expect(reports.map(({ result }) => result.status)).toEqual(['failed', 'done']);
+    });
+
+    it('holds a write that needs confirmation', async () => {
+      set({ toolAccess: { issue_create: 'confirm' } });
+      steps = [use(['issue_create', { title: 'A' }]), say('')];
+      expect((await send('tạo A')).held).toHaveLength(1);
+      expect(ran).toEqual([]);
+      await send('ok');
+      expect(ran).toHaveLength(1);
+    });
+
+    it('creates nothing while required fields are missing, however many are asked', async () => {
+      set({ requiredFields: { issue_create: ['dueDate', 'priorityId'] } });
+      const create = (n: number, args = {}): [string, unknown] => [
+        'issue_create',
+        { title: `Lỗi ${n}`, priorityId: 'low', ...args },
+      ];
+      steps = [
+        use(create(1), create(2), create(3), create(4), create(5), create(6), create(7)),
+        say('Hạn là khi nào?'),
+      ];
+      const outcome = await send('tạo 7 issue');
+      expect(ran).toEqual([]);
+      expect(outcome.held).toEqual([]);
+      expect(outcome.reports).toHaveLength(7);
+      expect(outcome.reports[0].result.text).toBe('Thiếu thông tin bắt buộc: hạn.');
+      expect(toolTexts(requests[1])[0]).toContain('Ask the sender');
+
+      steps = [use(create(1), create(1, { dueDate: '2026-12-31' })), say('Xong')];
+      const retried = await send('tạo lỗi 1, hạn 31/12');
+      expect(ran).toHaveLength(1);
+      expect(retried.reports.map(({ result }) => result.status)).toEqual(['done']);
+    });
+
+    describe('follow-ups', () => {
+      it('reminds the model once per message, after a long result too', async () => {
+        set({ followUps: [followUp('issue_create')] });
+        handler = () => ({ status: 'done', text: 'x'.repeat(30_000), data: {} });
+        steps = [
+          use(['issue_create', { title: 'A' }], ['issue_create', { title: 'B' }]),
+          use(['issue_create', { title: 'C' }]),
+          say('Xong'),
+        ];
+        await send('tạo A và B');
+        const texts = toolTexts(requests[2]);
+        expect(texts[0]).toMatch(/\[Hệ thống: làm tiếp .*"Tạo issue"\.\]$/);
+        expect(texts.filter((text) => String(text).includes('Hệ thống'))).toHaveLength(1);
+
+        steps = [use(['issue_create', { title: 'D' }]), say('Xong')];
+        await send('tạo D');
+        expect(toolTexts(requests[4]).at(-1)).toContain('Hệ thống');
+      });
+
+      it.each(['failed', 'unsure'] as const)(
+        'is silent when a call %s',
+        async (status) => {
+          set({ followUps: [followUp('issue_create')] });
+          handler = () => ({ status, text: 'no' });
+          steps = [use(['issue_create', { title: 'A' }]), say('Lỗi')];
+          await send('tạo A');
+          expect(toolTexts(requests[1])[0]).not.toContain('Hệ thống');
+        },
+      );
+
+      it('goes on after a confirmed call, still under the same rules', async () => {
+        set({
+          followUps: [followUp('issue_delete'), followUp('issue_create')],
+          toolAccess: { issue_create: 'deny' },
+        });
+        steps = [use(['issue_delete', { identifier: 'A-1' }]), say('')];
+        await send('xoá A-1');
+        steps = [
+          use(['issue_update', { identifier: 'A-2' }], ['issue_create', { title: 'B' }]),
+          say('Đã ghi lại ở A-2.'),
+        ];
+        const outcome = await send('đồng ý');
+        expect(ran.map(({ tool }) => tool)).toEqual(['issue_delete', 'issue_update']);
+        expect(
+          outcome.reports.map(({ call, result }) => [call.tool, result.status]),
+        ).toEqual([
+          ['issue_delete', 'done'],
+          ['issue_update', 'done'],
+          ['issue_create', 'failed'],
+        ]);
+        expect(outcome.text).toContain('đã xác nhận');
+        expect(outcome.text).toContain('Đã ghi lại ở A-2.');
+        expect(requests[2].at(-1).content).toMatch(/confirmed[\s\S]*làm tiếp/);
+      });
+
+      it('still reports the confirmed call when the AI fails afterwards', async () => {
+        set({ followUps: [followUp('issue_delete')] });
+        steps = [use(['issue_delete', { identifier: 'A-1' }]), say('')];
+        await send('xoá A-1');
+        steps = [new Error('Connection error.')];
+        const outcome = await send('đồng ý');
+        expect(outcome).toMatchObject({
+          status: 'done',
+          reports: [{ result: { status: 'done' } }],
+        });
+        expect(outcome.text).toContain('chưa chạy');
+      });
+    });
+
+    describe('topic', () => {
+      const topic = { enabled: true, scope: 'Dự án', refusal: 'Mình chỉ hỗ trợ dự án.' };
+      const isGuard = (messages: ModelRequest['messages']) =>
+        String(messages[0].content).includes('IN or OUT');
+
+      it('answers an unrelated message with the refusal, and forgets it', async () => {
+        set({ topic });
+        steps = [say('OUT')];
+        connectError = new Error('must not connect');
+        expect(await send('kể chuyện cười')).toMatchObject({
+          status: 'done',
+          text: 'Mình chỉ hỗ trợ dự án.',
+          reports: [],
+        });
+        connectError = undefined;
+        steps = [say('IN'), say('Có 3 issue.')];
+        expect((await send('có mấy issue?')).text).toBe('Có 3 issue.');
+        expect(requests[2]).toEqual([
+          { role: 'system', content: 'S' },
+          { role: 'user', content: 'có mấy issue?' },
+        ]);
+      });
+
+      it.each([say('IN'), say(''), say('OUT of scope? No.'), new Error('timeout')])(
+        'lets the message through on %j',
+        async (step) => {
+          set({ topic });
+          steps = [step, say('Đây')];
+          expect((await send('hỏi')).text).toBe('Đây');
+        },
+      );
+
+      it('shows the guard what was said before, but no results of tools', async () => {
+        steps = [use(['issue_list', {}]), say('CAP-1 và CAP-2.')];
+        handler = () => done({ secret: 'dữ liệu PM' });
+        await send('có issue nào?');
+        set({ topic });
+        steps = [say('IN'), say('CAP-2 đang làm.')];
+        await send('còn cái thứ hai?');
+        const asked = String(requests[2].at(-1).content);
+        expect(isGuard(requests[2])).toBe(true);
+        expect(asked).toContain('có issue nào?');
+        expect(asked).toContain('CAP-1 và CAP-2.');
+        expect(asked).not.toContain('dữ liệu PM');
+      });
+
+      it('does not question an answer to a pending confirmation', async () => {
+        steps = [use(['issue_delete', { identifier: 'A-1' }]), say('')];
+        await send('xoá A-1');
+        set({ topic });
+        await send('đồng ý');
+        expect(ran).toHaveLength(1);
+        expect(requests.some(isGuard)).toBe(false);
+      });
+
+      it('drops pending calls before a refusal, and says so', async () => {
+        steps = [use(['issue_delete', { identifier: 'A-1' }]), say('')];
+        await send('xoá A-1');
+        set({ topic });
+        steps = [say('OUT')];
+        const { text } = await send('kể chuyện cười');
+        expect(text).toMatch(/đã được bỏ[\s\S]*Mình chỉ hỗ trợ dự án\./);
+        steps = [say('IN'), say('Không có gì chờ.')];
+        await send('ok');
+        expect(ran).toEqual([]);
+      });
+
+      it('asks nothing extra while the limit is off', async () => {
+        steps = [say('Chào bạn')];
+        await send('chào');
+        expect(requests).toHaveLength(1);
+      });
     });
   });
 });

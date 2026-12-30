@@ -1,4 +1,8 @@
-import { classifyCall, readDecision, toToolArguments } from './agent-policy';
+import {
+  DEFAULT_AGENT_CONFIG,
+  LarkAgentConfig,
+} from '@app/common/lark-agent/agent-config';
+import { classifyCall, findRefusal, readDecision, toToolArguments } from './agent-policy';
 
 const call = (tool: string, args: Record<string, unknown> = {}, destructive = false) => ({
   tool,
@@ -14,7 +18,7 @@ describe('classifyCall', () => {
     ['cycle_manage_settings', { action: 'get' }],
     ['label_manage_group', { action: 'list' }],
   ])('reads with %s %j', (tool, args) => {
-    expect(classifyCall(call(tool, args))).toBe('read');
+    expect(classifyCall(call(tool, args), DEFAULT_AGENT_CONFIG)).toBe('read');
   });
 
   it.each([
@@ -25,7 +29,7 @@ describe('classifyCall', () => {
     ['initiative_manage_update_reaction', { action: 'remove' }],
     ['cycle_manage_settings', { action: 'update' }],
   ])('writes with %s %j', (tool, args) => {
-    expect(classifyCall(call(tool, args))).toBe('write');
+    expect(classifyCall(call(tool, args), DEFAULT_AGENT_CONFIG)).toBe('write');
   });
 
   it.each([
@@ -46,11 +50,51 @@ describe('classifyCall', () => {
     ['project_manage_subscription', { action: 'toString' }],
     ['project_manage_subscription', {}],
   ])('waits for the sender with %s %j', (tool, args) => {
-    expect(classifyCall(call(tool, args))).toBe('confirm');
+    expect(classifyCall(call(tool, args), DEFAULT_AGENT_CONFIG)).toBe('confirm');
   });
 
   it('waits for the sender when mcp-server marks the tool as destructive', () => {
-    expect(classifyCall(call('issue_list', {}, true))).toBe('confirm');
+    expect(classifyCall(call('issue_list', {}, true), DEFAULT_AGENT_CONFIG)).toBe(
+      'confirm',
+    );
+  });
+});
+
+describe('with settings', () => {
+  const settings = {
+    ...DEFAULT_AGENT_CONFIG,
+    toolAccess: {
+      issue_create: 'confirm',
+      issue_update: 'deny',
+      issue_list: 'deny',
+      // As if the database had been edited by hand.
+      issue_delete: 'allow',
+      'team_manage_member:add': 'deny',
+    },
+    requiredFields: { project_create: ['leadId'] },
+  } satisfies LarkAgentConfig;
+
+  it.each([
+    ['issue_create', {}, 'confirm'],
+    ['issue_update', { memberIds: ['m1'] }, 'deny'],
+    ['issue_list', {}, 'deny'],
+    ['issue_delete', {}, 'confirm'],
+    ['team_manage_member', { action: 'add' }, 'deny'],
+    ['team_manage_member', { action: 'remove' }, 'confirm'],
+    ['team_manage_member', { action: 'other' }, 'confirm'],
+    ['project_create', {}, 'write'],
+  ])('decides %s %j as %s', (tool, args, access) => {
+    expect(classifyCall(call(tool, args), settings)).toBe(access);
+  });
+
+  it('refuses what is turned off or incomplete', () => {
+    expect(findRefusal(call('issue_update'), settings)).toEqual({ missing: [] });
+    expect(findRefusal(call('project_create'), settings)).toEqual({
+      missing: ['leadId'],
+    });
+    expect(findRefusal(call('project_create', { leadId: 'm1' }), settings)).toBe(
+      undefined,
+    );
   });
 });
 

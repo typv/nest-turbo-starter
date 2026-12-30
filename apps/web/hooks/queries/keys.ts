@@ -162,3 +162,8 @@ export const workspaceKeys = {
 export const apiKeyKeys = {
    all: ['api-keys'] as const,
 };
+
+export const larkAgentConfigKeys = {
+   all: ['lark-agent-config'] as const,
+   detail: (workspaceId: string) => [...larkAgentConfigKeys.all, workspaceId] as const,
+};

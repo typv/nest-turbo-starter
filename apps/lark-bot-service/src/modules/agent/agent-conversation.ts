@@ -1,3 +1,4 @@
+import { LarkAgentConfig } from '@app/common/lark-agent/agent-config';
 import { Logger } from '@nestjs/common';
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
 import { AgentModelClient } from './agent-model-client';
@@ -11,6 +12,9 @@ export interface ConversationRequest {
   model: AgentModelClient;
   toolsClient: AgentToolsClient;
   accessToken: string;
+  config: LarkAgentConfig;
+  /** Follow-ups that were already given for this message. */
+  followedUp?: ReadonlySet<string>;
   /** System prompt and earlier turns. */
   history: ChatCompletionMessageParam[];
   text: string;
@@ -36,7 +40,12 @@ export async function runConversation(
 ): Promise<Conversation> {
   const { signal, logId } = request;
   let messages: ChatCompletionMessageParam[] = [{ role: 'user', content: request.text }];
-  let progress: TurnProgress = { reports: [], held: [], names: new Map() };
+  let progress: TurnProgress = {
+    reports: [],
+    held: [],
+    names: new Map(),
+    followedUp: request.followedUp ?? new Set(),
+  };
   let session: AgentToolSession | undefined;
 
   try {
@@ -65,6 +74,7 @@ export async function runConversation(
         const ran = await runToolCalls(toolCalls, progress, {
           tools,
           session,
+          config: request.config,
           signal,
           logId,
         });

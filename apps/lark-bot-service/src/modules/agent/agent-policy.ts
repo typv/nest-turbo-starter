@@ -1,4 +1,10 @@
-import { findToolEntry, ToolAccess } from './agent-tool-catalog';
+import {
+  chosenAccess,
+  LarkAgentConfig,
+  missingFields,
+  restrictAccess,
+} from '@app/common/lark-agent/agent-config';
+import { findToolEntry, ToolAccess } from '@app/common/lark-agent/agent-tool-catalog';
 
 export const MAX_UNCONFIRMED_WRITES = 5;
 
@@ -21,8 +27,29 @@ const CONFIRM_WORDS = new Set(['đồng ý', 'dong y', 'ok']);
 // "huỷ" and "hủy" are two spellings with the tone mark on a different vowel.
 const CANCEL_WORDS = new Set(['huỷ', 'hủy', 'huy']);
 
-/** Decides what a call may do on its own; anything unknown waits for the sender. */
-export function classifyCall({ tool, args, destructive }: AgentCall): ToolAccess {
+/** Decides what a call may do on its own; the settings can only make that stricter. */
+export function classifyCall(
+  call: AgentCall,
+  config: LarkAgentConfig,
+): ToolAccess | 'deny' {
+  return restrictAccess(
+    defaultAccess(call),
+    chosenAccess(config, call.tool, call.args.action),
+  );
+}
+
+/** Why the workspace's settings do not let a call run at all, or undefined. */
+export function findRefusal(
+  call: AgentCall,
+  config: LarkAgentConfig,
+): { missing: string[] } | undefined {
+  if (classifyCall(call, config) === 'deny') return { missing: [] };
+  const missing = missingFields(config, call.tool, call.args);
+  return missing.length > 0 ? { missing } : undefined;
+}
+
+/** Anything unknown waits for the sender. */
+function defaultAccess({ tool, args, destructive }: AgentCall): ToolAccess {
   const access = findToolEntry(tool, args.action)?.access ?? 'confirm';
   if (destructive) return 'confirm';
   // Members can also be replaced through the plain create and update tools.

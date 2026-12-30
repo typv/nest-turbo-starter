@@ -59,7 +59,9 @@ export type LarkCommandErrorCode =
   | 'issue_not_found'
   | 'already_assigned'
   | 'invalid_title'
-  | 'not_allowed';
+  | 'not_allowed'
+  | 'blocked_by_policy'
+  | 'missing_required_fields';
 
 export interface ExecuteLarkCommandRequest {
   workspaceId: string;
@@ -118,6 +120,8 @@ export interface BeginLarkAgentTurnResponse {
   defaultTeamName?: string;
   /** gRPC omits an empty list. */
   members?: LarkAgentMember[];
+  /** JSON-encoded LarkAgentConfig of the workspace. */
+  agentConfigJson?: string;
 }
 
 export interface ClaimIntegrationDeliveriesRequest {

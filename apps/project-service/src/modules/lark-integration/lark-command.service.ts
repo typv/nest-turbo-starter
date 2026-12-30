@@ -4,8 +4,14 @@ import {
   LarkCommandErrorCode,
   ListLarkCommandChannelsResponse,
 } from '@app/common';
+import {
+  chosenAccess,
+  type LarkAgentConfig,
+  missingFields,
+} from '@app/common/lark-agent/agent-config';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { HttpException, Injectable } from '@nestjs/common';
+import { readAgentConfig } from './lark-agent-config.service';
 import { workspaceWebUrl } from './workspace-web-url';
 import {
   Issue,
@@ -104,6 +110,12 @@ export class LarkCommandService {
       throw new LarkCommandRejection('assignee_not_linked');
     }
 
+    // The agent's settings bind these commands too: they run when the agent cannot.
+    const config = integration.agentEnabled
+      ? await readAgentConfig(em, request.workspaceId)
+      : undefined;
+    if (config) refuseBlocked(config, request, assigneeId);
+
     const issue =
       request.action === 'assign'
         ? await this.assign(em, request, actorId, assigneeId)
@@ -189,5 +201,20 @@ export class LarkCommandService {
       assigneeName: assignee?.name,
       assigneeOpenId: mapping?.openId,
     };
+  }
+}
+
+/** A typed command is explicit enough to count as confirmed, so only "deny" stops it. */
+function refuseBlocked(
+  config: LarkAgentConfig,
+  { action, title, description }: ExecuteLarkCommandRequest,
+  assigneeId?: string,
+) {
+  const tool = action === 'assign' ? 'issue_update' : 'issue_create';
+  if (chosenAccess(config, tool) === 'deny') {
+    throw new LarkCommandRejection('blocked_by_policy');
+  }
+  if (missingFields(config, tool, { title, description, assigneeId }).length > 0) {
+    throw new LarkCommandRejection('missing_required_fields');
   }
 }

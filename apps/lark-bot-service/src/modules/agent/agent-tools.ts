@@ -1,3 +1,4 @@
+import { EXPOSED_TOOLS } from '@app/common/lark-agent/agent-tool-catalog';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { ErrorCode, Tool } from '@modelcontextprotocol/sdk/types.js';
@@ -6,7 +7,6 @@ import { ConfigService } from '@nestjs/config';
 import type { ChatCompletionFunctionTool } from 'openai/resources/chat/completions';
 import { AgentCall, HIDDEN_PARAMETERS, toToolArguments } from './agent-policy';
 import { resultText } from './agent-result-text';
-import { EXPOSED_TOOLS } from './agent-tool-catalog';
 import { errorSummary } from './error-summary';
 
 const TOOL_TIMEOUT_MS = 30_000;

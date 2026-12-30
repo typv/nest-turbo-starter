@@ -11,6 +11,7 @@ import {
    SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { LarkAgentConfig } from './lark-agent-config/lark-agent-config';
 import { SettingsCard, SettingsRow, SettingsSection, SettingsShell } from './shared';
 import { larkIntegrationService } from '@/services/lark-integration.service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -270,6 +271,7 @@ export default function Integrations() {
                </Button>
             </div>
          </form>
+         <LarkAgentConfig workspaceId={orgId} agentEnabled={query.data.agentEnabled ?? false} />
       </SettingsShell>
    );
 }

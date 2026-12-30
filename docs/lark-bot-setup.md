@@ -116,9 +116,29 @@ The Lark app needs the setup from [Create and assign issues from Lark](#create-a
 
 2. As the workspace's owner or admin, open **Workspace settings → Integrations**, turn on **AI assistant in the Lark group** (**Trợ lý AI trong nhóm Lark**) and save. It is off by default in every workspace, and needs **Enable assignment notifications** to be on.
 
+### Configure the assistant
+
+Owners and admins set how the assistant behaves under **Workspace settings → Integrations → AI assistant settings** (**Cấu hình trợ lý AI**). It has its own save button, belongs to one workspace, and applies from the next message without a restart. A workspace that never saved it keeps the default behavior.
+
+| Setting | What it does | Enforced by |
+|---|---|---|
+| **Instructions** | Text added after the built-in prompt, which can be read there but not changed. | The AI, which can miss it |
+| **Rules** | Short sentences added to the prompt; each can be switched off. | The AI, which can miss it |
+| **Topic limit** | A short AI request first decides whether the message is within the scope you describe. If not, the bot sends your refusal and stops: no PM data is read and nothing is remembered. The scope is also in the prompt. | Code stops the message, but the AI decides what is unrelated |
+| **Permissions** | *Allow*, *Ask first* or *Off* for each action. Deletions and membership changes can only be *Ask first* or *Off*. Checked again when the sender confirms. | Code |
+| **Before creating** | Fields that must have a value before an issue, project or initiative is created; the bot asks for what is missing. | Code checks that there is a value, not that the sender gave it |
+| **After a change** | What the assistant does next when an action succeeds, once per message. These steps follow the same permissions. | The AI, which can miss it |
+
+- When the topic check fails, takes over 8 seconds or is unsure, the message is answered. If a question about work is refused, describe that kind of question in the scope.
+- A refused message still counts toward `AI_DAILY_TURN_LIMIT`. The check adds one short model request to each message, except to a `đồng ý` or `huỷ` that answers a waiting confirmation.
+- `@bot tạo` and `@bot giao` follow *Off* and the required fields while the workspace switch is on, also when the AI is down. They cannot give a due date or most other fields, so requiring one makes `@bot tạo` refuse. They do not wait for *Ask first*, because the sender typed the exact command.
+- Do not write secrets in these settings: they are sent to the AI provider with every message.
+
+After changing the check's prompt or the model, run `pnpm --filter lark-bot-service eval:topic-guard` with `AI_API_KEY`, `AI_BASE_URL` and `AI_MODEL` set. It asks the provider about sample messages three times each and fails if a work message is refused.
+
 ### Data and access
 
-- **Sent to the AI provider:** the message that mentions the bot, the sender's recent conversation with it, the names of linked members, and the PM data the agent reads to answer. App secrets and access tokens are not sent. Check the provider's data policy before turning the agent on.
+- **Sent to the AI provider:** the message that mentions the bot, the sender's recent conversation with it, the names of linked members, the assistant settings of the workspace, and the PM data the agent reads to answer. App secrets and access tokens are not sent. Check the provider's data policy before turning the agent on.
 - **Access:** the agent acts as the Circle member mapped to the sender, with that member's access, and only within that group's workspace. Unmapped senders are refused.
 - **Visibility:** everyone in the group can read the answers, including data that only the sender can open in Circle.
 
@@ -139,7 +159,7 @@ One message can make at most 5 changes without confirmation; beyond that, the ch
 
 ### When the AI is off or down
 
-If `AI_API_KEY` is empty, the workspace switch is off, the daily limit is reached, or the provider cannot be reached, `@bot tạo …` and `@bot giao …` still work as described above. If the provider fails after a change was made, the bot reports what was done instead of running the message again. Assignment notifications never depend on the AI.
+If `AI_API_KEY` is empty, the workspace switch is off, the daily limit is reached, or the provider cannot be reached, `@bot tạo …` and `@bot giao …` still work as described above, within the [permissions and required fields](#configure-the-assistant) of the workspace. If the provider fails after a change was made, the bot reports what was done instead of running the message again. Assignment notifications never depend on the AI.
 
 ### Change the provider
 
@@ -153,6 +173,8 @@ Any provider with an OpenAI-compatible Chat Completions API and a model that sup
 | The bot says the sender is not linked | Add the sender's `open_id` under **Member mentions**. |
 | The bot cannot find an issue or project | The sender has access to it in Circle, and it belongs to this group's workspace. |
 | The agent stops answering for the whole workspace | It reached `AI_DAILY_TURN_LIMIT` for the last 24 hours. |
+| The bot refuses a question about work | Describe that kind of question under **Topic limit**, or switch the limit off. |
+| The bot says an administrator turned an action off, or asks for missing information | **Permissions** and **Before creating** in the assistant settings. |
 | `đồng ý` does nothing | It came from another member, after 10 minutes, or after a restart. Send the request again. |
 | Questions fail while the provider works | `mcp-server` is running and `MCP_SERVER_URL` is reachable from `lark-bot-service`. |
 

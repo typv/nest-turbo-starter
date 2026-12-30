@@ -1,4 +1,4 @@
-import { EXPOSED_TOOLS } from './agent-tool-catalog';
+import { EXPOSED_TOOLS } from '@app/common/lark-agent/agent-tool-catalog';
 
 describe('EXPOSED_TOOLS', () => {
   it('leaves out workspaces, accounts and calendar links', () => {

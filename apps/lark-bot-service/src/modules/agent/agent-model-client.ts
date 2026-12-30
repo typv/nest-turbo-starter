@@ -9,8 +9,10 @@ import type {
 
 export interface ModelRequest {
   messages: ChatCompletionMessageParam[];
-  tools: ChatCompletionFunctionTool[];
+  /** Left out for a question that needs none; some providers refuse an empty list. */
+  tools?: ChatCompletionFunctionTool[];
   signal: AbortSignal;
+  maxRetries?: number;
 }
 
 export interface ModelReply {
@@ -48,11 +50,11 @@ export class AgentModelClient {
     return this.client !== undefined;
   }
 
-  async complete({ messages, tools, signal }: ModelRequest): Promise<ModelReply> {
+  async complete({ messages, tools, ...options }: ModelRequest): Promise<ModelReply> {
     if (!this.client) throw new Error('No AI provider is configured');
     const { choices, usage } = await this.client.chat.completions.create(
-      { model: this.model, messages, tools },
-      { signal },
+      { model: this.model, messages, ...(tools && { tools }) },
+      options,
     );
     const message = choices?.[0]?.message;
     if (!message) throw new Error('The AI provider returned no message');

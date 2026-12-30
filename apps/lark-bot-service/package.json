@@ -16,7 +16,8 @@
     "start:prod": "node dist/main",
     "check-types": "tsc --noEmit -p tsconfig.build.json",
     "lint": "oxlint .",
-    "test": "jest --passWithNoTests"
+    "test": "jest --passWithNoTests",
+    "eval:topic-guard": "node --import tsx scripts/eval-topic-guard.ts"
   },
   "dependencies": {
     "@app/common": "workspace:*",

@@ -21,6 +21,9 @@ export const REJECTIONS: Record<LarkCommandErrorCode, string> = {
   already_assigned: 'Issue này đang được giao cho người đó rồi.',
   invalid_title: 'Tiêu đề issue phải có từ 1 đến 255 ký tự.',
   not_allowed: 'PM không cho phép thao tác này với quyền của bạn.',
+  blocked_by_policy: 'Quản trị viên đã tắt thao tác này cho bot.',
+  missing_required_fields:
+    'Workspace yêu cầu thêm thông tin khi tạo issue mà lệnh này không ghi được. Bạn tạo trên PM nhé.',
 };
 
 export const HELP_TEXT = [
