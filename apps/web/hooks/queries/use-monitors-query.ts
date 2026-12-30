@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 import { isBlockedAddress } from '@/lib/monitor-status';
 import {
+   type MonitorAlertsInput,
    type MonitorDetails,
    monitorsService,
    type ProjectMonitors,
@@ -53,4 +54,31 @@ export function useUpdateMonitor(projectId: string) {
 
 export function useRemoveMonitor(projectId: string) {
    return useMonitorMutation((id: string) => monitorsService.remove(projectId, id));
+}
+
+/** Alert settings of a project, or of one of its servers. */
+export function useMonitorAlerts(projectId: string, monitorId?: string) {
+   return useQuery({
+      queryKey: monitorKeys.alerts(projectId, monitorId),
+      queryFn: () => monitorsService.getAlerts(projectId, monitorId),
+      staleTime: 0,
+   });
+}
+
+export function useSaveMonitorAlerts(projectId: string, monitorId?: string) {
+   const t = useTranslations('uptime');
+   const queryClient = useQueryClient();
+   return useMutation({
+      mutationFn: (input: MonitorAlertsInput | null) =>
+         monitorsService.saveAlerts(projectId, monitorId, input),
+      onSuccess: (alerts) => {
+         queryClient.setQueryData(monitorKeys.alerts(projectId, monitorId), alerts);
+         toast.success(t('alertsSaved'));
+         // The list tells which servers have their own settings.
+         return monitorId
+            ? queryClient.invalidateQueries({ queryKey: monitorKeys.all })
+            : undefined;
+      },
+      onError: (error: Error) => toast.error(error.message || t('couldNotSave')),
+   });
 }

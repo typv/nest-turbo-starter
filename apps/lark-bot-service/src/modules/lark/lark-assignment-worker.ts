@@ -1,6 +1,5 @@
 import { decryptSecret, IssueAssignmentDelivery, ProjectGrpcService } from '@app/common';
 import { MicroserviceName, MS_INJECTION_TOKEN } from '@app/core';
-import { Client } from '@larksuiteoapi/node-sdk';
 import {
   Inject,
   Injectable,
@@ -12,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { Transport } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
 import { firstValueFrom, timeout } from 'rxjs';
+import { getLarkClient } from './lark-client';
 import { buildIssueAssignmentText } from './lark-message';
 
 const BATCH_SIZE = 5;
@@ -79,10 +79,10 @@ export class LarkAssignmentWorker implements OnModuleInit, OnModuleDestroy {
 
   private async deliver(delivery: IssueAssignmentDelivery) {
     try {
-      const client = new Client({
+      const client = getLarkClient({
         appId: delivery.appId,
         appSecret: decryptSecret(delivery.appSecretCiphertext),
-        domain: delivery.domain as never,
+        domain: delivery.domain,
       });
       const response = await client.im.v1.message.create({
         params: { receive_id_type: 'chat_id' },
@@ -97,6 +97,8 @@ export class LarkAssignmentWorker implements OnModuleInit, OnModuleDestroy {
               openId: delivery.openId,
             }),
           }),
+          // Lark drops a second message with the same key, so a lost response is safe to retry.
+          uuid: delivery.id,
         },
       });
       const result = response as { code?: number; msg?: string };

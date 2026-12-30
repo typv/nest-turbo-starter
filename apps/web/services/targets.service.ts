@@ -44,11 +44,20 @@ export interface RecordTargetEntryPayload {
    occurredAt: string;
 }
 
-export interface TargetReminders {
-   enabled: boolean;
-   timezone: string;
-   /** HH:mm in `timezone` */
+export interface TargetNotifications {
+   /** Linked groups that receive every message about the target. */
+   groupIds: string[];
+   remindersEnabled: boolean;
+   /** HH:mm in the time zone of the list; may be empty while reminders are off. */
    times: string[];
+   /** Mentioned by reminders, in Lark groups only. */
+   mentionMemberIds: string[];
+}
+
+export interface TargetNotificationsList {
+   timezone: string;
+   /** Without the targets that were never configured. */
+   items: (TargetNotifications & { targetId: string })[];
 }
 
 const BASE = '/circle/api/targets';
@@ -87,15 +96,24 @@ export const targetsService = {
       return apiClient(`${BASE}/${targetId}/entries/${entryId}`, { method: 'DELETE' });
    },
 
-   getReminders(workspaceId: string): Promise<TargetReminders> {
-      return apiClient<TargetReminders>(`${BASE}/reminder-settings`, { params: { workspaceId } });
+   listNotifications(workspaceId: string): Promise<TargetNotificationsList> {
+      return apiClient<TargetNotificationsList>(`${BASE}/notifications`, {
+         params: { workspaceId },
+      });
    },
 
-   saveReminders(workspaceId: string, reminders: TargetReminders): Promise<TargetReminders> {
-      return apiClient<TargetReminders>(`${BASE}/reminder-settings`, {
+   saveNotifications(id: string, notifications: TargetNotifications): Promise<unknown> {
+      return apiClient(`${BASE}/${id}/notifications`, {
+         method: 'PUT',
+         body: JSON.stringify(notifications),
+      });
+   },
+
+   saveTimezone(workspaceId: string, timezone: string): Promise<{ timezone: string }> {
+      return apiClient(`${BASE}/notifications/timezone`, {
          method: 'PUT',
          params: { workspaceId },
-         body: JSON.stringify(reminders),
+         body: JSON.stringify({ timezone }),
       });
    },
 };

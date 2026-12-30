@@ -32,6 +32,8 @@ export const ROUTES = {
          `/${orgId}/project/${projectId}/activity`,
       PROJECT_COSTS: (orgId: string, projectId: string) => `/${orgId}/project/${projectId}/costs`,
       PROJECT_UPTIME: (orgId: string, projectId: string) => `/${orgId}/project/${projectId}/uptime`,
+      PROJECT_SETTINGS: (orgId: string, projectId: string) =>
+         `/${orgId}/project/${projectId}/settings`,
       VIEWS: (orgId: string) => `/${orgId}/views`,
       TEAMS: (orgId: string) => `/${orgId}/teams`,
       MEMBERS: (orgId: string) => `/${orgId}/members`,

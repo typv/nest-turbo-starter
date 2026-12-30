@@ -242,6 +242,9 @@
    "couldNotUpdateTheGroup": "Không cập nhật được nhóm",
    "couldNotRemoveTheGroup": "Không gỡ được nhóm",
    "telegramGroup": "Nhóm Telegram",
+   "larkGroup": "Nhóm Lark",
+   "couldNotConnectTheGroup": "Không kết nối được nhóm",
+   "groupActive": "Đang bật",
    "reEnable": "Bật lại",
    "sendNotificationsToTitle": "Gửi thông báo đến {title}",
    "removeTitle": "Gỡ {title}",
@@ -315,5 +318,9 @@
    "larkPermissionHint": "Cần bật quyền <code>im:message:readonly</code> cho Lark app và thêm bot vào nhóm.",
    "larkNoMessages": "Không có tin nhắn nào trong {hours} giờ qua.",
    "larkUnknownTime": "Không rõ giờ",
-   "larkCreate": "Tạo {count, plural, =0 {} other {# }}task"
+   "larkCreate": "Tạo {count, plural, =0 {} other {# }}task",
+   "connectLarkGroup": "Kết nối nhóm Lark",
+   "larkServerGroupsDescription": "Nhóm Lark nhận tin khi server của dự án chết hoặc sống lại.",
+   "larkServerGroupPicker": "Chọn nhóm có bot Lark. Nhóm đó sẽ nhận tin khi server chết hoặc sống lại.",
+   "theGroupStopsReceivingServers": "Nhóm sẽ không nhận tin khi server chết hoặc sống lại nữa."
 }

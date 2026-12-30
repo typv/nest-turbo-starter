@@ -1,14 +1,14 @@
 import { EntityManager } from '@mikro-orm/core';
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { IntegrationLinkCodeService } from './integration-link-code.service';
 import {
+  type ChatScope,
   createTelegramLinkCode,
-  listTelegramSubscriptions,
-  removeTelegramSubscription,
-  type TelegramScope,
-  updateTelegramSubscription,
-} from './telegram-subscriptions';
+  listSubscriptions,
+  removeSubscription,
+  updateSubscription,
+} from './chat-subscriptions';
+import { IntegrationLinkCodeService } from './integration-link-code.service';
 import { resolveWorkspaceRole } from '../workspaces/workspace-role-scope';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
@@ -27,7 +27,7 @@ export class WorkspaceTelegramIntegrationService {
     return {
       canManage: true,
       botUsername: this.botUsername(),
-      subscriptions: await listTelegramSubscriptions(this.em, scope),
+      subscriptions: await listSubscriptions(this.em, scope),
     };
   }
 
@@ -48,19 +48,16 @@ export class WorkspaceTelegramIntegrationService {
     status: 'active' | 'disabled',
   ) {
     const scope = await this.resolveScope(workspaceRef, actorId);
-    return updateTelegramSubscription(this.em, scope, subscriptionId, { status });
+    return updateSubscription(this.em, scope, subscriptionId, { status });
   }
 
   async remove(workspaceRef: string, subscriptionId: string, actorId: string) {
     const scope = await this.resolveScope(workspaceRef, actorId);
-    return removeTelegramSubscription(this.em, scope, subscriptionId);
+    return removeSubscription(this.em, scope, subscriptionId);
   }
 
   /** Accepts an id or slug; the scope always holds the id, which never changes. */
-  private async resolveScope(
-    workspaceRef: string,
-    memberId: string,
-  ): Promise<TelegramScope> {
+  private async resolveScope(workspaceRef: string, memberId: string): Promise<ChatScope> {
     const forbidden = 'Only workspace admins can manage Telegram groups';
     const { workspace, canManage } = await resolveWorkspaceRole(
       this.em,
@@ -73,7 +70,12 @@ export class WorkspaceTelegramIntegrationService {
       },
     );
     if (!canManage) throw new ForbiddenException(forbidden);
-    return { workspaceId: workspace.id, scopeType: 'workspace', scopeId: workspace.id };
+    return {
+      channel: 'telegram',
+      workspaceId: workspace.id,
+      scopeType: 'workspace',
+      scopeId: workspace.id,
+    };
   }
 
   private botUsername() {

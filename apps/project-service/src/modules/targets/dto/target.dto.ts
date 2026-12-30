@@ -1,9 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
-  ArrayMaxSize,
-  ArrayUnique,
-  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
@@ -11,7 +8,6 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsTimeZone,
   IsUUID,
   Matches,
   Max,
@@ -22,14 +18,14 @@ import {
 
 export const MAX_TARGET_VALUE = 1_000_000_000_000;
 
-const Trim = () =>
+export const Trim = () =>
   Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
 
 /**
  * The global pipe converts types implicitly, which turns '' and null into 0 and
  * 'false' into true. Validating the value that was sent rejects them instead.
  */
-const AsSent = () => Transform(({ obj, key }) => obj[key]);
+export const AsSent = () => Transform(({ obj, key }) => obj[key]);
 
 /** Optional on PATCH, but never null. */
 const Present = () => ValidateIf((_, value) => value !== undefined);
@@ -145,26 +141,4 @@ export class CreateTargetEntryDto {
     message: '$property must include a time and a time zone',
   })
   occurredAt: string;
-}
-
-export class SaveTargetRemindersDto {
-  @ApiProperty()
-  @AsSent()
-  @IsBoolean()
-  enabled: boolean;
-
-  @ApiProperty({ example: 'Asia/Ho_Chi_Minh' })
-  @IsTimeZone()
-  @MaxLength(64)
-  timezone: string;
-
-  @ApiProperty({ example: ['09:00', '17:30'], description: 'Times of day in `timezone`' })
-  @IsArray()
-  @ArrayUnique()
-  @ArrayMaxSize(24)
-  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, {
-    each: true,
-    message: 'each value in $property must be HH:mm',
-  })
-  times: string[];
 }

@@ -6,7 +6,7 @@ import {
   IntegrationDeliveryBundle,
   IntegrationResult,
 } from '@app/common';
-import { EntityManager, EntityName } from '@mikro-orm/core';
+import { EntityManager, EntityName, LockMode } from '@mikro-orm/core';
 import { SqlEntityManager } from '@mikro-orm/postgresql';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import {
@@ -26,9 +26,11 @@ import {
   IntegrationDelivery,
   IntegrationEvent,
   IntegrationSubscription,
+  TargetNotificationConfig,
+  WorkspaceLarkIntegration,
 } from '../../data-access';
 
-const KNOWN_CHANNELS: readonly IntegrationChannel[] = ['telegram'];
+const KNOWN_CHANNELS: readonly IntegrationChannel[] = ['telegram', 'lark'];
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 
 interface ClaimHeadRow {
@@ -155,12 +157,36 @@ export class IntegrationDeliveryService {
           subscription.lastErrorCode = 'destination_migrated';
           // oxlint-disable-next-line no-await-in-loop -- sequential within one transaction
           await cancelPendingDeliveries(tx, [subscription.id], 'destination_migrated');
+          // oxlint-disable-next-line no-await-in-loop -- sequential within one transaction
+          await this.moveTargets(tx, subscription, duplicate.id);
         } else {
           subscription.destinationId = newDestinationId;
         }
       }
       return { success: subscriptions.length > 0, affected: subscriptions.length };
     });
+  }
+
+  /** Targets followed by the retired group are followed by the one that replaces it. */
+  private async moveTargets(
+    tx: EntityManager,
+    { id: oldId, workspaceId }: IntegrationSubscription,
+    newId: string,
+  ) {
+    const configs = await tx.find(
+      TargetNotificationConfig,
+      { workspaceId },
+      {
+        lockMode: LockMode.PESSIMISTIC_WRITE,
+        orderBy: { targetId: 'asc' },
+        refresh: true,
+      },
+    );
+    for (const config of configs) {
+      if (!config.groupIds.includes(oldId)) continue;
+      const groupIds = config.groupIds.map((id) => (id === oldId ? newId : id));
+      config.groupIds = [...new Set(groupIds)];
+    }
   }
 
   /** The bot was removed from the chat or the chat no longer exists. */
@@ -292,6 +318,18 @@ export class IntegrationDeliveryService {
       }),
     ]);
     if (deliveries.length === 0 || !subscription) return null;
+    const isLark = subscription.channel === 'lark';
+    const larkApp = isLark
+      ? await sql.findOne(WorkspaceLarkIntegration, {
+          workspaceId: subscription.workspaceId,
+          enabled: true,
+        })
+      : null;
+    if (isLark && !larkApp) {
+      // Skipping them would leave them at the head of the queue, ahead of other workspaces.
+      await cancelPendingDeliveries(sql, [subscription.id], 'lark_integration_disabled');
+      return null;
+    }
     const leaseUntil = new Date(Date.now() + leaseSeconds * 1000);
     for (const delivery of deliveries) {
       delivery.attempts += 1;
@@ -310,6 +348,13 @@ export class IntegrationDeliveryService {
       destinationId: subscription.destinationId,
       correlationId: head.correlation_id ?? undefined,
       attempts: Math.max(...deliveries.map((delivery) => delivery.attempts)),
+      ...(larkApp && {
+        lark: {
+          appId: larkApp.appId,
+          appSecretCiphertext: larkApp.appSecretCiphertext,
+          domain: larkApp.domain,
+        },
+      }),
       items: deliveries.flatMap((delivery) => {
         const event = eventById.get(delivery.eventId);
         return event

@@ -22,16 +22,17 @@ interface TimeZoneSelectProps {
    id: string;
    value: string;
    onChange: (timezone: string) => void;
+   disabled?: boolean;
 }
 
-export function TimeZoneSelect({ id, value, onChange }: TimeZoneSelectProps) {
+export function TimeZoneSelect({ id, value, onChange, disabled = false }: TimeZoneSelectProps) {
    const t = useTranslations('targets');
    const [isOpen, setIsOpen] = useState(false);
    const zones = useMemo(() => timeZoneOptions(value), [value]);
 
    // Modal: otherwise the list cannot be scrolled inside a sheet.
    return (
-      <Popover modal open={isOpen} onOpenChange={setIsOpen}>
+      <Popover modal open={isOpen} onOpenChange={(open) => setIsOpen(open && !disabled)}>
          <PopoverTrigger asChild>
             <Button
                id={id}
@@ -39,7 +40,9 @@ export function TimeZoneSelect({ id, value, onChange }: TimeZoneSelectProps) {
                variant="outline"
                role="combobox"
                aria-expanded={isOpen}
-               className="w-full justify-between font-normal"
+               // Not `disabled`, which would drop the focus that returns here after choosing.
+               aria-disabled={disabled}
+               className="w-full justify-between font-normal aria-disabled:opacity-50"
             >
                <span className="truncate">{zoneLabel(value)}</span>
                <ChevronsUpDown className="size-4 text-muted-foreground" />

@@ -58,6 +58,7 @@ jobs:
           --filter=project-service...
           --filter=mcp-server...
           --filter=telegram-bot-service...
+          --filter=lark-bot-service...
 
       - name: Test
         run: >-
@@ -68,6 +69,7 @@ jobs:
           --filter=project-service
           --filter=mcp-server
           --filter=telegram-bot-service
+          --filter=lark-bot-service
 
   web-quality:
     name: Web lint and build

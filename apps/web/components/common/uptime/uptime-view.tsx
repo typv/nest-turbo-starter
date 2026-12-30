@@ -8,14 +8,16 @@ import { ROUTES } from '@/constants/routes';
 import { useMonitors } from '@/hooks/queries/use-monitors-query';
 import { displayStatus, MAX_MONITORS } from '@/lib/monitor-status';
 import { ApiError } from '@/services/api-client';
-import type { Monitor } from '@/services/monitors.service';
-import { Activity, Lock, Plus } from 'lucide-react';
+import type { Monitor, ProjectMonitors } from '@/services/monitors.service';
+import { Activity, BellRing, Lock, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { parseAsString, useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { DeleteMonitorDialog } from './delete-monitor-dialog';
+import { MissingGroupHint } from './missing-group-hint';
+import { MonitorAlertsDialog } from './monitor-alerts-dialog';
 import { MonitorFormDialog } from './monitor-form-dialog';
 import { MonitorItem } from './monitor-item';
 
@@ -23,6 +25,7 @@ const ALL = 'all';
 
 type OpenDialog =
    | { kind: 'add' }
+   | { kind: 'alerts'; project: ProjectMonitors; monitor?: Monitor }
    | { kind: 'edit' | 'delete'; projectId: string; monitor: Monitor };
 
 function Notice({
@@ -90,6 +93,23 @@ function Summary({ monitors }: { monitors: Monitor[] }) {
    );
 }
 
+/** Alert settings of a project; its name tells several buttons on a page apart. */
+function AlertsButton({ projectName, onClick }: { projectName?: string; onClick: () => void }) {
+   const t = useTranslations('uptime');
+   return (
+      <Button
+         size="sm"
+         variant="outline"
+         className="h-8 shrink-0"
+         aria-label={projectName && t('alertsOf', { name: projectName })}
+         onClick={onClick}
+      >
+         <BellRing className="size-4" />
+         {t('projectAlerts')}
+      </Button>
+   );
+}
+
 /** Servers of the workspace by project, or of one project. */
 export default function UptimeView({ projectId }: { projectId?: string }) {
    const t = useTranslations('uptime');
@@ -135,19 +155,27 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
                {projectId && (
                   <p className="text-xs text-muted-foreground">{t('serversDescription')}</p>
                )}
-               {manageable.length > 0 && (
-                  <Button
-                     size="sm"
-                     className="ml-auto h-8"
-                     disabled={open.length === 0}
-                     onClick={() => setDialog({ kind: 'add' })}
-                  >
-                     <Plus className="size-4" />
-                     {t('addServer')}
-                  </Button>
-               )}
+               <div className="ml-auto flex items-center gap-2">
+                  {projectId && monitored.length > 0 && (
+                     <AlertsButton
+                        onClick={() => setDialog({ kind: 'alerts', project: monitored[0] })}
+                     />
+                  )}
+                  {manageable.length > 0 && (
+                     <Button
+                        size="sm"
+                        className="h-8"
+                        disabled={open.length === 0}
+                        onClick={() => setDialog({ kind: 'add' })}
+                     >
+                        <Plus className="size-4" />
+                        {t('addServer')}
+                     </Button>
+                  )}
+               </div>
             </div>
          )}
+         {projectId && monitored.length > 0 && <MissingGroupHint projectId={projectId} />}
          {manageable.length > 0 && open.length === 0 && (
             <p className="text-xs text-muted-foreground">
                {t('limitReached', { max: MAX_MONITORS })}
@@ -170,14 +198,20 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
                      className="rounded-lg border"
                   >
                      {!projectId && (
-                        <h2 className="border-b px-4 py-2.5 text-sm font-medium break-words">
-                           <Link
-                              href={ROUTES.WORKSPACE.PROJECT_UPTIME(orgId, project.id)}
-                              className="rounded-xs underline-offset-4 outline-none hover:underline focus-visible:underline"
-                           >
-                              {project.name}
-                           </Link>
-                        </h2>
+                        <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
+                           <h2 className="min-w-0 text-sm font-medium break-words">
+                              <Link
+                                 href={ROUTES.WORKSPACE.PROJECT_UPTIME(orgId, project.id)}
+                                 className="rounded-xs underline-offset-4 outline-none hover:underline focus-visible:underline"
+                              >
+                                 {project.name}
+                              </Link>
+                           </h2>
+                           <AlertsButton
+                              projectName={project.name}
+                              onClick={() => setDialog({ kind: 'alerts', project })}
+                           />
+                        </div>
                      )}
                      <ul className="divide-y divide-border/60">
                         {project.items.map((monitor) => (
@@ -186,6 +220,7 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
                               projectId={project.id}
                               monitor={monitor}
                               canManage={project.canManage}
+                              onAlerts={() => setDialog({ kind: 'alerts', project, monitor })}
                               onEdit={() =>
                                  setDialog({ kind: 'edit', projectId: project.id, monitor })
                               }
@@ -204,6 +239,14 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
             <MonitorFormDialog
                projectId={projectId ?? open.find((project) => project.id === active?.id)?.id}
                projects={projectId ? undefined : open}
+               onClose={close}
+            />
+         )}
+         {dialog?.kind === 'alerts' && (
+            <MonitorAlertsDialog
+               projectId={dialog.project.id}
+               projectName={dialog.project.name}
+               monitor={dialog.monitor}
                onClose={close}
             />
          )}

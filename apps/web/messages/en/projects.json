@@ -242,6 +242,9 @@
    "couldNotUpdateTheGroup": "Could not update the group",
    "couldNotRemoveTheGroup": "Could not remove the group",
    "telegramGroup": "Telegram group",
+   "larkGroup": "Lark group",
+   "couldNotConnectTheGroup": "Could not connect the group",
+   "groupActive": "Active",
    "reEnable": "Re-enable",
    "sendNotificationsToTitle": "Send notifications to {title}",
    "removeTitle": "Remove {title}",
@@ -315,5 +318,9 @@
    "larkPermissionHint": "Turn on the <code>im:message:readonly</code> scope for the Lark app and add the bot to the group.",
    "larkNoMessages": "No messages in the last {hours, plural, one {hour} other {# hours}}.",
    "larkUnknownTime": "Unknown time",
-   "larkCreate": "{count, plural, =0 {Create issues} one {Create # issue} other {Create # issues}}"
+   "larkCreate": "{count, plural, =0 {Create issues} one {Create # issue} other {Create # issues}}",
+   "connectLarkGroup": "Connect Lark group",
+   "larkServerGroupsDescription": "Lark groups are told when a server of this project goes down or comes back.",
+   "larkServerGroupPicker": "Choose a group that has the Lark bot. It will be told when a server goes down or comes back.",
+   "theGroupStopsReceivingServers": "The group will no longer be told when a server goes down or comes back."
 }

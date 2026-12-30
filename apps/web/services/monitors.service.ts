@@ -20,6 +20,8 @@ export interface Monitor {
    status: MonitorStatus;
    lastCheckedAt: string | null;
    lastErrorCode: string | null;
+   /** False while the server follows the alert settings of the project. */
+   hasOwnAlerts: boolean;
    /** Percentages; null when there were no checks in that time. */
    uptime: { day: number | null; week: number | null; month: number | null };
    /** The latest outages, newest first. */
@@ -36,6 +38,22 @@ export interface ProjectMonitors extends MonitorList {
    name: string;
 }
 
+export interface MonitorAlertsInput {
+   mentionMemberIds: string[];
+   /** Everyone in the group; only Lark can. */
+   mentionAll: boolean;
+}
+
+export interface MonitorAlerts extends MonitorAlertsInput {
+   canManage: boolean;
+   /** Only for one server: false while it follows the project. */
+   isOwn?: boolean;
+   /** Everyone who can be chosen, or only the chosen for people who cannot change it. */
+   people: { id: string; name: string; hasLark: boolean; hasTelegram: boolean }[];
+   /** How many groups are told when a server goes down. */
+   groups: { lark: number; telegram: number };
+}
+
 export interface MonitorDetails {
    name: string;
    url: string;
@@ -43,6 +61,9 @@ export interface MonitorDetails {
 
 const basePath = (projectId: string) =>
    `/circle/api/projects/${encodeURIComponent(projectId)}/monitors`;
+
+const alertsPath = (projectId: string, monitorId?: string) =>
+   monitorId ? `${basePath(projectId)}/${monitorId}/alerts` : `${basePath(projectId)}/alerts`;
 
 export const monitorsService = {
    /** Every project of the workspace, also those without servers. */
@@ -66,6 +87,19 @@ export const monitorsService = {
          method: 'PATCH',
          body: JSON.stringify(changes),
       });
+   },
+
+   /** Of the project, or of one of its servers. */
+   getAlerts(projectId: string, monitorId?: string) {
+      return apiClient<MonitorAlerts>(alertsPath(projectId, monitorId));
+   },
+
+   /** `null` lets a server follow the project again. */
+   saveAlerts(projectId: string, monitorId: string | undefined, input: MonitorAlertsInput | null) {
+      return apiClient<MonitorAlerts>(
+         alertsPath(projectId, monitorId),
+         input ? { method: 'PUT', body: JSON.stringify(input) } : { method: 'DELETE' }
+      );
    },
 
    remove(projectId: string, id: string) {

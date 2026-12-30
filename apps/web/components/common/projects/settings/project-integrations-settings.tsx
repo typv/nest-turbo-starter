@@ -12,11 +12,12 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Send } from 'lucide-react';
 import { useState } from 'react';
+import { ProjectLarkGroups } from './project-lark-groups';
 import { ProjectTelegramLinkDialog } from './project-telegram-link-dialog';
 import { ProjectTelegramSubscriptionRow } from './project-telegram-subscription-row';
 import { useTranslations } from 'use-intl';
 
-/** Project settings tab: chat integrations (Telegram today). */
+/** Project settings tab: chat integrations. */
 export function ProjectIntegrationsSettings({ projectId }: { projectId: string }) {
    const t = useTranslations('projects');
 
@@ -76,6 +77,8 @@ export function ProjectIntegrationsSettings({ projectId }: { projectId: string }
                </ul>
             )}
          </SettingsSection>
+
+         <ProjectLarkGroups projectId={projectId} />
 
          {data?.canManage && (
             <ProjectTelegramLinkDialog

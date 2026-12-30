@@ -1,26 +1,13 @@
 import { User } from '@app/common';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CreateTargetDto,
   CreateTargetEntryDto,
   ListTargetsQueryDto,
-  SaveTargetRemindersDto,
-  TargetWorkspaceQueryDto,
   UpdateTargetDto,
 } from './dto/target.dto';
 import { TargetEntriesService } from './target-entries.service';
-import { TargetReminderSettingsService } from './target-reminder-settings.service';
 import { TargetsService } from './targets.service';
 
 @ApiTags('Targets')
@@ -29,7 +16,6 @@ export class TargetsController {
   constructor(
     private readonly targetsService: TargetsService,
     private readonly entriesService: TargetEntriesService,
-    private readonly reminderSettings: TargetReminderSettingsService,
   ) {}
 
   @ApiOperation({ summary: 'List running or archived targets with their progress' })
@@ -42,25 +28,6 @@ export class TargetsController {
   @Post()
   create(@Body() dto: CreateTargetDto, @User('id') memberId: string) {
     return this.targetsService.create(dto, memberId);
-  }
-
-  @ApiOperation({ summary: 'Get when Telegram groups are reminded of running targets' })
-  @Get('reminder-settings')
-  getReminderSettings(
-    @Query() query: TargetWorkspaceQueryDto,
-    @User('id') memberId: string,
-  ) {
-    return this.reminderSettings.get(query.workspaceId, memberId);
-  }
-
-  @ApiOperation({ summary: 'Set when Telegram groups are reminded of running targets' })
-  @Put('reminder-settings')
-  saveReminderSettings(
-    @Query() query: TargetWorkspaceQueryDto,
-    @Body() dto: SaveTargetRemindersDto,
-    @User('id') memberId: string,
-  ) {
-    return this.reminderSettings.save(query.workspaceId, dto, memberId);
   }
 
   @ApiOperation({ summary: 'Change, archive or restore a target' })

@@ -1,5 +1,8 @@
 import { EntityManager } from '@mikro-orm/core';
-import { DEFAULT_INTEGRATION_EVENT_FILTER } from './integration-event-catalog';
+import {
+  DEFAULT_INTEGRATION_EVENT_FILTER,
+  TARGET_EVENT_TYPES,
+} from './integration-event-catalog';
 import {
   IntegrationSubscription,
   Issue,
@@ -9,6 +12,7 @@ import {
   Team,
   TeamMember,
   Workspace,
+  WorkspaceLarkIntegration,
   WorkspaceMember,
 } from '../../data-access';
 
@@ -108,6 +112,37 @@ export function telegramSubscription(
     destinationName: `Group ${key}`,
     eventFilter: [...DEFAULT_INTEGRATION_EVENT_FILTER],
     createdBy: 'member-owner',
+    ...overrides,
+  });
+}
+
+export function larkSubscription(
+  key: 'a' | 'b',
+  overrides: Partial<IntegrationSubscription> = {},
+): IntegrationSubscription {
+  return telegramSubscription(key, {
+    scopeType: 'workspace',
+    scopeId: `workspace-${key}`,
+    channel: 'lark',
+    destinationId: `oc_${key}`,
+    destinationName: `Lark group ${key}`,
+    eventFilter: [...TARGET_EVENT_TYPES],
+    ...overrides,
+  });
+}
+
+export function larkIntegration(
+  key: 'a' | 'b',
+  overrides: Partial<WorkspaceLarkIntegration> = {},
+): WorkspaceLarkIntegration {
+  return new WorkspaceLarkIntegration({
+    id: `lark-${key}`,
+    workspaceId: `workspace-${key}`,
+    appId: `cli_${key}`,
+    appSecretCiphertext: `ciphertext-${key}`,
+    domain: 'https://open.larksuite.com',
+    groupChatId: `oc_assignments_${key}`,
+    enabled: true,
     ...overrides,
   });
 }

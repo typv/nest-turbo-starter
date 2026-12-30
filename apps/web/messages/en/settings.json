@@ -477,5 +477,13 @@
    "aiAndAgents": "AI & Agents",
    "teamAndWorkspaceLabels": "{team} + workspace labels",
    "cyclesActive": "Active",
-   "chooseLanguage": "Language of the interface in this browser"
+   "chooseLanguage": "Language of the interface in this browser",
+   "telegramUsernames": "Telegram usernames",
+   "telegramUsernamesDescription": "Lets the bot tag people in Telegram groups when a server goes down. Each person finds theirs in Telegram under Settings.",
+   "telegramUsernamesSubject": "Telegram usernames",
+   "telegramUsernameForName": "Telegram username of {name}",
+   "telegramUsernamePlaceholder": "@username",
+   "telegramUsernamesSaved": "Telegram usernames saved",
+   "couldNotSaveTelegramUsernames": "Could not save the Telegram usernames.",
+   "telegramUsernameInvalid": "4 to 32 letters, digits or underscores, starting with a letter."
 }

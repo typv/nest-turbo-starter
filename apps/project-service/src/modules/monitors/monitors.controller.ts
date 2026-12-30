@@ -8,14 +8,17 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { UpdateMonitorAlertsDto } from './dto/monitor-alerts.dto';
 import {
   CreateMonitorDto,
   ListMonitorsQueryDto,
   UpdateMonitorDto,
 } from './dto/monitor.dto';
+import { MonitorAlertsService } from './monitor-alerts.service';
 import { MonitorsService } from './monitors.service';
 
 @ApiTags('Workspace monitors')
@@ -35,7 +38,26 @@ export class WorkspaceMonitorsController {
 @ApiBearerAuth()
 @Controller('projects/:projectId/monitors')
 export class MonitorsController {
-  constructor(private readonly service: MonitorsService) {}
+  constructor(
+    private readonly service: MonitorsService,
+    private readonly alerts: MonitorAlertsService,
+  ) {}
+
+  @Get('alerts')
+  @ApiOperation({ summary: 'Whom to tag when a server of the project goes down' })
+  getAlerts(@Param('projectId') projectId: string, @User('id') actorId: string) {
+    return this.alerts.get(projectId, actorId);
+  }
+
+  @Put('alerts')
+  @ApiOperation({ summary: 'Choose whom to tag when a server goes down' })
+  updateAlerts(
+    @Param('projectId') projectId: string,
+    @Body() dto: UpdateMonitorAlertsDto,
+    @User('id') actorId: string,
+  ) {
+    return this.alerts.update(projectId, dto, actorId);
+  }
 
   @Get()
   @ApiOperation({ summary: 'List the monitored servers of a project with their uptime' })
@@ -62,6 +84,37 @@ export class MonitorsController {
     @User('id') actorId: string,
   ) {
     return this.service.update(projectId, id, dto, actorId);
+  }
+
+  @Get(':id/alerts')
+  @ApiOperation({ summary: 'Whom to tag when this server goes down' })
+  getMonitorAlerts(
+    @Param('projectId') projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @User('id') actorId: string,
+  ) {
+    return this.alerts.getForMonitor(projectId, id, actorId);
+  }
+
+  @Put(':id/alerts')
+  @ApiOperation({ summary: 'Give a server its own alert settings' })
+  updateMonitorAlerts(
+    @Param('projectId') projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateMonitorAlertsDto,
+    @User('id') actorId: string,
+  ) {
+    return this.alerts.updateForMonitor(projectId, id, dto, actorId);
+  }
+
+  @Delete(':id/alerts')
+  @ApiOperation({ summary: 'Let a server follow the alert settings of the project' })
+  resetMonitorAlerts(
+    @Param('projectId') projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @User('id') actorId: string,
+  ) {
+    return this.alerts.updateForMonitor(projectId, id, null, actorId);
   }
 
   @Delete(':id')

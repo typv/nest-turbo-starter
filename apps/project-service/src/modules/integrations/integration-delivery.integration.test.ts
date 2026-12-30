@@ -6,13 +6,19 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- entity decorators require reflect metadata.
 import 'reflect-metadata';
 import { IntegrationDeliveryService } from './integration-delivery.service';
-import { publishIntegrationEvent } from './integration-event-publisher';
+import {
+  findTargetRecipients,
+  publishIntegrationEvent,
+  publishTargetEvent,
+} from './integration-event-publisher';
 import { IntegrationLinkCodeService } from './integration-link-code.service';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
 } from './integration-test-database';
 import {
+  larkIntegration,
+  larkSubscription,
   seedIntegrationFixtures,
   telegramSubscription,
 } from './integration-test-fixtures';
@@ -22,6 +28,8 @@ import {
   IntegrationEvent,
   IntegrationLinkCode,
   IntegrationSubscription,
+  TargetNotificationConfig,
+  WorkspaceLarkIntegration,
 } from '../../data-access';
 
 const WORKER = 'worker-1';
@@ -34,9 +42,13 @@ describe('Integration delivery contract', () => {
   };
   const deliveries = () => new IntegrationDeliveryService(db().em.fork());
   const linkCodes = () => new IntegrationLinkCodeService(db().em.fork());
-  const claim = (workerId = WORKER) =>
+  const claim = (
+    workerId = WORKER,
+    channel: IntegrationChannel = 'telegram',
+    limit = 10,
+  ) =>
     deliveries()
-      .claim({ channel: 'telegram', workerId, limit: 10, leaseSeconds: 60 })
+      .claim({ channel, workerId, limit, leaseSeconds: 60 })
       .then((response) => response.bundles ?? []);
 
   const subscribe = async (...subscriptions: IntegrationSubscription[]) => {
@@ -61,6 +73,44 @@ describe('Integration delivery contract', () => {
     });
     await em.flush();
   };
+  const enableLark = (...keys: ('a' | 'b')[]) =>
+    db()
+      .em.fork()
+      .persist(keys.map((key) => larkIntegration(key)))
+      .flush();
+  const workspaceTelegram = (key: 'a' | 'b') =>
+    telegramSubscription(key, {
+      scopeType: 'workspace',
+      scopeId: `workspace-${key}`,
+      eventFilter: ['target.progress'],
+    });
+  const publishProgress = async (key: 'a' | 'b' = 'a') => {
+    const em = db().em.fork();
+    const workspaceId = `workspace-${key}`;
+    const groups = await em.find(IntegrationSubscription, { workspaceId });
+    const groupIds = groups.map((group) => group.id);
+    publishTargetEvent(
+      em,
+      {
+        workspaceId,
+        actorId: 'member-owner',
+        eventType: 'target.progress',
+        payload: {
+          workspaceName: `Workspace ${key}`,
+          label: 'Revenue',
+          unit: 'đ',
+          actorName: 'Owner Name',
+          amount: 1,
+          reason: 'Deal',
+          achieved: 1,
+          total: 100,
+          path: `/ws-${key}/targets`,
+        },
+      },
+      await findTargetRecipients(em, workspaceId, 'target.progress', groupIds),
+    );
+    await em.flush();
+  };
   const reload = (subscriptionId?: string) =>
     db()
       .em.fork()
@@ -79,6 +129,7 @@ describe('Integration delivery contract', () => {
     await em.nativeDelete(IntegrationEvent, {});
     await em.nativeDelete(IntegrationSubscription, {});
     await em.nativeDelete(IntegrationLinkCode, {});
+    await em.nativeDelete(WorkspaceLarkIntegration, {});
   });
 
   after(async () => {
@@ -240,6 +291,83 @@ describe('Integration delivery contract', () => {
     assert.equal((await claim()).length, 0);
   });
 
+  it('gives each channel its own delivery of a target event', async () => {
+    await enableLark('a');
+    const [telegram, lark] = await subscribe(
+      workspaceTelegram('a'),
+      larkSubscription('a'),
+    );
+    await publishProgress();
+    assert.equal(await db().em.fork().count(IntegrationEvent, {}), 1);
+
+    const [larkBundle, ...otherLark] = await claim(WORKER, 'lark');
+    assert.equal(otherLark.length, 0);
+    assert.equal(larkBundle.subscriptionId, lark.id);
+    assert.equal(larkBundle.destinationId, 'oc_a');
+    assert.deepEqual(larkBundle.lark, {
+      appId: 'cli_a',
+      appSecretCiphertext: 'ciphertext-a',
+      domain: 'https://open.larksuite.com',
+    });
+    const [telegramBundle, ...otherTelegram] = await claim();
+    assert.equal(otherTelegram.length, 0);
+    assert.equal(telegramBundle.subscriptionId, telegram.id);
+    assert.equal(telegramBundle.lark, undefined);
+  });
+
+  it('queues nothing for Lark while the integration is missing or off', async () => {
+    const [telegram] = await subscribe(workspaceTelegram('a'), larkSubscription('a'));
+    // Another workspace's integration does not count.
+    await enableLark('b');
+    await publishProgress();
+    await db()
+      .em.fork()
+      .persist(larkIntegration('a', { enabled: false }))
+      .flush();
+    await publishProgress();
+    assert.deepEqual(
+      (await reload()).map((delivery) => delivery.subscriptionId),
+      [telegram.id, telegram.id],
+    );
+  });
+
+  it('drops waiting Lark messages once the integration is turned off', async () => {
+    await enableLark('a', 'b');
+    const [off, on] = await subscribe(larkSubscription('a'), larkSubscription('b'));
+    await publishProgress('a');
+    await publishProgress('a');
+    await publishProgress('b');
+    await db()
+      .em.fork()
+      .nativeUpdate(
+        WorkspaceLarkIntegration,
+        { workspaceId: 'workspace-a' },
+        { enabled: false },
+      );
+
+    // With room for one bundle, the oldest message is the one that cannot be sent.
+    assert.deepEqual(await claim(WORKER, 'lark', 1), []);
+    assert.deepEqual(
+      (await reload(off.id)).map(({ status, lastErrorCode, attempts }) => [
+        status,
+        lastErrorCode,
+        attempts,
+      ]),
+      [
+        ['cancelled', 'lark_integration_disabled', 0],
+        ['cancelled', 'lark_integration_disabled', 0],
+      ],
+    );
+    const [bundle] = await claim(WORKER, 'lark', 1);
+    assert.equal(bundle.subscriptionId, on.id);
+    assert.equal(bundle.lark?.appId, 'cli_b');
+    // The group itself is fine and works again with the integration.
+    const group = await db()
+      .em.fork()
+      .findOneOrFail(IntegrationSubscription, { id: off.id });
+    assert.equal(group.status, 'active');
+  });
+
   it('follows supergroup migration and destination removal', async () => {
     const [subscription] = await subscribe(telegramSubscription('a'));
     const migrated = await deliveries().updateDestination(
@@ -264,6 +392,40 @@ describe('Integration delivery contract', () => {
       .findOneOrFail(IntegrationSubscription, { id: subscription.id });
     assert.equal(stored.status, 'needs_config');
     assert.equal(stored.lastErrorCode, 'kicked');
+  });
+
+  it('keeps the targets of a chat whose supergroup was linked before the upgrade', async () => {
+    const scope = { scopeType: 'workspace', scopeId: 'workspace-a' } as const;
+    const old = telegramSubscription('a', { ...scope, destinationId: '-1001' });
+    const upgraded = telegramSubscription('a', { ...scope, destinationId: '-1009999' });
+    await subscribe(old, upgraded);
+    const target = (targetId: string, workspaceId: string, groupIds: string[]) =>
+      new TargetNotificationConfig({
+        targetId,
+        workspaceId,
+        groupIds,
+        remindersEnabled: true,
+        times: ['09:00'],
+        mentionMemberIds: [],
+        lastSlot: '2026-12-30 09:00',
+        updatedBy: 'member-owner',
+      });
+    await db()
+      .em.fork()
+      .persist([
+        target('old', 'workspace-a', ['other', old.id]),
+        target('both', 'workspace-a', [old.id, upgraded.id]),
+        target('elsewhere', 'workspace-b', [old.id]),
+      ])
+      .flush();
+
+    await deliveries().updateDestination('telegram', '-1001', '-1009999');
+
+    const stored = await db().em.fork().find(TargetNotificationConfig, {});
+    assert.deepEqual(
+      Object.fromEntries(stored.map((item) => [item.targetId, item.groupIds])),
+      { old: ['other', upgraded.id], both: [upgraded.id], elsewhere: [old.id] },
+    );
   });
 
   it('links a chat with a single-use code scoped to its project', async () => {

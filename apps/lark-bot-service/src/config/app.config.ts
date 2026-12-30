@@ -4,6 +4,8 @@ export const getAppConfig = () => ({
   appName: process.env.LARK_BOT_SERVICE_APP_NAME || 'Lark Bot Service',
   appPort: Number(process.env.LARK_BOT_SERVICE_APP_PORT) || 3305,
   workerPollIntervalMs: Number(process.env.LARK_BOT_POLL_INTERVAL_MS) || 5000,
+  /** Origin used to build links in messages, e.g. https://pm.example.com. */
+  webBaseUrl: (process.env.CIRCLE_WEB_URL || 'http://localhost:3001').replace(/\/+$/, ''),
   /** Empty turns the AI agent off. */
   aiApiKey: process.env.AI_API_KEY || '',
   aiBaseUrl: process.env.AI_BASE_URL || 'https://api.deepseek.com',

@@ -31,7 +31,7 @@ import { useTranslations } from 'use-intl';
 import type { MessageKey } from '@/i18n/types';
 
 const STATUS_LABELS: Record<TelegramSubscription['status'], MessageKey<'projects'>> = {
-   active: 'active',
+   active: 'groupActive',
    needs_config: 'needsAttention',
    disabled: 'paused',
 };
@@ -43,6 +43,7 @@ interface ProjectTelegramSubscriptionRowProps {
    eventTypes?: string[];
    disconnectDescription: string;
    canManage: boolean;
+   onRemoved?: () => void;
 }
 
 export function ProjectTelegramSubscriptionRow({
@@ -51,6 +52,7 @@ export function ProjectTelegramSubscriptionRow({
    eventTypes,
    disconnectDescription,
    canManage,
+   onRemoved,
 }: ProjectTelegramSubscriptionRowProps) {
    const tCatalog = useTranslations('catalog');
    const t = useTranslations('projects');
@@ -72,12 +74,14 @@ export function ProjectTelegramSubscriptionRow({
       mutationFn: () => telegramIntegrationService.remove(scope, subscription.id),
       onSuccess: async () => {
          setConfirmRemove(false);
+         onRemoved?.();
          await invalidate();
       },
       onError: (error: Error) => toast.error(error.message || t('couldNotRemoveTheGroup')),
    });
 
-   const title = subscription.chatTitle || t('telegramGroup');
+   const title =
+      subscription.chatTitle || t(scope.channel === 'lark' ? 'larkGroup' : 'telegramGroup');
    const problem =
       subscription.status === 'needs_config'
          ? describeTelegramError(subscription.lastErrorCode, tCatalog)
@@ -145,7 +149,9 @@ export function ProjectTelegramSubscriptionRow({
             )}
          </div>
          {problem && (
-            <p className={cn('text-xs text-destructive', eventTypes && 'pl-9')}>{problem}</p>
+            <p className={cn('text-xs text-destructive-foreground', eventTypes && 'pl-9')}>
+               {problem}
+            </p>
          )}
          {expanded && eventTypes && (
             <div className="pl-9">

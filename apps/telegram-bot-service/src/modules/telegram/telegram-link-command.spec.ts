@@ -28,7 +28,7 @@ describe('parseLinkCommand', () => {
 
   it('answers /link in the language of what was linked', () => {
     expect(connectedReply('workspace', 'A & B')).toBe(
-      'Đã kết nối với <b>A &amp; B</b>. Tiến độ target sẽ được gửi ở đây.',
+      'Đã kết nối với <b>A &amp; B</b>. Hãy chọn nhóm này trong phần Thông báo của từng target.',
     );
     expect(connectedReply('project', 'Launch')).toContain('Connected to <b>Launch</b>');
     // A project-service that predates the scope type only links projects.

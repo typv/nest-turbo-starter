@@ -477,5 +477,13 @@
    "aiAndAgents": "AI và Agent",
    "teamAndWorkspaceLabels": "{team} + label của workspace",
    "cyclesActive": "Đang bật",
-   "chooseLanguage": "Ngôn ngữ giao diện trên trình duyệt này"
+   "chooseLanguage": "Ngôn ngữ giao diện trên trình duyệt này",
+   "telegramUsernames": "Username Telegram",
+   "telegramUsernamesDescription": "Để bot tag được người trong nhóm Telegram khi server chết. Mỗi người xem username của mình trong phần Cài đặt của Telegram.",
+   "telegramUsernamesSubject": "username Telegram",
+   "telegramUsernameForName": "Username Telegram của {name}",
+   "telegramUsernamePlaceholder": "@username",
+   "telegramUsernamesSaved": "Đã lưu username Telegram",
+   "couldNotSaveTelegramUsernames": "Không lưu được username Telegram.",
+   "telegramUsernameInvalid": "Từ 4 đến 32 chữ cái không dấu, số hoặc dấu gạch dưới, bắt đầu bằng chữ cái."
 }

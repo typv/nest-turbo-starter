@@ -15,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import { Transport } from '@nestjs/microservices';
 import { randomUUID } from 'node:crypto';
 import { firstValueFrom, Observable, timeout } from 'rxjs';
+import { isServerEvent, renderServerMessage } from './server-message-renderer';
 import { isTargetEvent, renderTargetMessage } from './target-message-renderer';
 import { TelegramApiClient } from './telegram-api-client';
 import { classifyTelegramError } from './telegram-error-classifier';
@@ -211,11 +212,14 @@ export class TelegramDeliveryWorker implements OnModuleInit, OnModuleDestroy {
   }
 }
 
-/** Target events are never bundled, so they arrive as the only item. */
+/** Target and server events are never bundled, so they arrive as the only item. */
 function renderBundle(items: IntegrationDeliveryItem[], webBaseUrl: string) {
   const [first] = items;
   if (first && isTargetEvent(first.eventType)) {
     return renderTargetMessage(first.eventType, first.payloadJson, webBaseUrl);
+  }
+  if (first && isServerEvent(first.eventType)) {
+    return renderServerMessage(first.payloadJson, webBaseUrl);
   }
   const payloads = items
     .map((item) => parseActivityPayload(item.payloadJson))

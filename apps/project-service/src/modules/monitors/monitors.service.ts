@@ -218,6 +218,7 @@ export class MonitorsService {
           status: monitor.status,
           lastCheckedAt: monitor.lastCheckedAt ?? null,
           lastErrorCode: monitor.lastErrorCode ?? null,
+          hasOwnAlerts: Boolean(monitor.alerts),
           uptime: summarizeUptime(hours.get(monitor.id) ?? [], now),
           incidents: incidents.map(({ id, startedAt, endedAt, errorCode }) => ({
             id,

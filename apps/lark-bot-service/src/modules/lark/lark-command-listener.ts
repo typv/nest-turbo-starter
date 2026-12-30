@@ -5,7 +5,7 @@ import {
   ProjectGrpcService,
 } from '@app/common';
 import { MicroserviceName, MS_INJECTION_TOKEN } from '@app/core';
-import { Client, EventDispatcher, LoggerLevel, WSClient } from '@larksuiteoapi/node-sdk';
+import type { Client, WSClient } from '@larksuiteoapi/node-sdk';
 import {
   Inject,
   Injectable,
@@ -15,6 +15,11 @@ import {
 } from '@nestjs/common';
 import { Transport } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
+import {
+  createLarkEventDispatcher,
+  createLarkSocket,
+  getLarkClient,
+} from './lark-client';
 import {
   LarkCommand,
   LarkIncomingMessage,
@@ -160,14 +165,8 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
       this.connections.set(key, { ...existing, workspacesByChat: app.workspacesByChat });
       return;
     }
-    const credentials = {
-      appId: app.appId,
-      appSecret: app.appSecret,
-      domain: app.domain,
-      loggerLevel: LoggerLevel.error,
-    };
     try {
-      const client = new Client(credentials);
+      const client = getLarkClient(app);
       const info = await client.request<{ code?: number; bot?: { open_id?: string } }>({
         method: 'GET',
         url: '/open-apis/bot/v3/info',
@@ -175,9 +174,7 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
       const botOpenId = info.bot?.open_id;
       if (!botOpenId) throw new Error(`bot info unavailable (code ${info.code})`);
 
-      const socket = new WSClient({
-        ...credentials,
-        handshakeTimeoutMs: 15_000,
+      const socket = createLarkSocket(app, {
         onReady: () => this.logger.log(`Listening for commands of Lark app ${app.appId}`),
         onError: (error) => {
           this.logger.warn(`Lark app ${app.appId} disconnected: ${describe(error)}`);
@@ -192,12 +189,10 @@ export class LarkCommandListener implements OnModuleInit, OnModuleDestroy {
         workspacesByChat: app.workspacesByChat,
       });
       await socket.start({
-        eventDispatcher: new EventDispatcher({ loggerLevel: LoggerLevel.error }).register(
-          {
-            'im.message.receive_v1': (event: MessageEvent) =>
-              this.handleMessage(key, event),
-          },
-        ),
+        eventDispatcher: createLarkEventDispatcher().register({
+          'im.message.receive_v1': (event: MessageEvent) =>
+            this.handleMessage(key, event),
+        }),
       });
     } catch (error) {
       this.logger.warn(`Lark app ${app.appId} is unreachable: ${describe(error)}`);

@@ -34,6 +34,6 @@ export function parseLinkCommand(
 /** Confirms a link in the language of the messages the group will receive. */
 export function connectedReply(scopeType: string | undefined, scopeName?: string) {
   return scopeType === 'workspace'
-    ? `Đã kết nối với <b>${escapeHtml(scopeName ?? 'Circle')}</b>. Tiến độ target sẽ được gửi ở đây.`
+    ? `Đã kết nối với <b>${escapeHtml(scopeName ?? 'Circle')}</b>. Hãy chọn nhóm này trong phần Thông báo của từng target.`
     : `Connected to <b>${escapeHtml(scopeName ?? 'the project')}</b>. Project activity will be posted here.`;
 }

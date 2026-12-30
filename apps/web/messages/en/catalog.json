@@ -127,7 +127,9 @@
          "milestone_updated": "Milestone edited",
          "milestone_deleted": "Milestone deleted",
          "milestone_toggled": "Milestone completed or reopened",
-         "deleted": "Project deleted"
+         "deleted": "Project deleted",
+         "server_down": "Server went down",
+         "server_recovered": "Server came back"
       },
       "issue": {
          "created": "Issue created",
@@ -145,6 +147,13 @@
       "noRights": "The bot is not allowed to post in this group. Let members (or the bot) send messages, then re-enable.",
       "chatNotFound": "Telegram cannot find this group anymore. Link the group again.",
       "other": "Delivery problem ({code})."
+   },
+   "larkError": {
+      "botRemoved": "The bot is no longer in the group, or the group is gone. Add the bot back, then re-enable.",
+      "noRights": "The group does not let the bot post. Allow it to send messages, then re-enable.",
+      "appPermission": "The Lark app may not send messages, or its bot feature is off. Fix it in the Developer Console, publish a new version, then re-enable.",
+      "encryptedGroup": "Encrypted groups cannot receive messages from the bot.",
+      "credentials": "Wrong App ID or App Secret. Fix them in Integrations, then re-enable."
    },
    "issueFilter": {
       "title": "Title",

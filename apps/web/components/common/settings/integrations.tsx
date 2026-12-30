@@ -13,6 +13,8 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { LarkAgentConfig } from './lark-agent-config/lark-agent-config';
 import { SettingsCard, SettingsRow, SettingsSection, SettingsShell } from './shared';
+import { TelegramUsernames } from './telegram-usernames';
+import { larkKeys } from '@/hooks/queries/keys';
 import { larkIntegrationService } from '@/services/lark-integration.service';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
@@ -31,7 +33,7 @@ export default function Integrations() {
    const { orgId } = useParams<{ orgId: string }>();
    const queryClient = useQueryClient();
    const query = useQuery({
-      queryKey: ['workspace-lark-integration', orgId],
+      queryKey: larkKeys.settings(orgId),
       queryFn: () => larkIntegrationService.get(orgId),
       enabled: Boolean(orgId),
    });
@@ -77,7 +79,7 @@ export default function Integrations() {
          setAppSecret('');
          setSaveError('');
          setSaved(true);
-         await queryClient.invalidateQueries({ queryKey: ['workspace-lark-integration', orgId] });
+         await queryClient.invalidateQueries({ queryKey: larkKeys.settings(orgId) });
       },
       onError: (error: Error) => {
          setSaved(false);
@@ -272,6 +274,7 @@ export default function Integrations() {
             </div>
          </form>
          <LarkAgentConfig workspaceId={orgId} agentEnabled={query.data.agentEnabled ?? false} />
+         <TelegramUsernames workspaceId={orgId} />
       </SettingsShell>
    );
 }

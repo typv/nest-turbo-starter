@@ -7,13 +7,19 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- entity decorators require reflect metadata.
 import 'reflect-metadata';
 import { TARGET_EVENT_TYPES } from './integration-event-catalog';
-import { publishIntegrationEvent } from './integration-event-publisher';
+import {
+  findTargetRecipients,
+  publishIntegrationEvent,
+  publishTargetEvent,
+} from './integration-event-publisher';
 import { IntegrationLinkCodeService } from './integration-link-code.service';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
 } from './integration-test-database';
 import {
+  larkIntegration,
+  larkSubscription,
   seedIntegrationFixtures,
   telegramSubscription,
 } from './integration-test-fixtures';
@@ -27,6 +33,8 @@ import {
   Member,
   Target,
   TargetEntry,
+  TargetNotificationConfig,
+  WorkspaceLarkIntegration,
   WorkspaceMember,
 } from '../../data-access';
 import { TargetEntriesService } from '../targets/target-entries.service';
@@ -83,6 +91,25 @@ describe('Workspace Telegram integration', () => {
     await fork().persist(subscription).flush();
     return subscription;
   };
+  /** Makes these groups follow the target. */
+  const follow = async (
+    groups: IntegrationSubscription[],
+    targetId = 'target-a',
+    workspaceId = 'workspace-a',
+  ) => {
+    const em = fork();
+    await em.upsert(TargetNotificationConfig, {
+      targetId,
+      workspaceId,
+      groupIds: groups.map((group) => group.id),
+      remindersEnabled: false,
+      times: [],
+      mentionMemberIds: [],
+      lastSlot: '',
+      updatedBy: OWNER,
+      updatedAt: new Date(),
+    });
+  };
   const record = (amount: number, targetId = 'target-a', id: string = randomUUID()) =>
     entries().record(
       targetId,
@@ -127,7 +154,9 @@ describe('Workspace Telegram integration', () => {
       IntegrationEvent,
       IntegrationSubscription,
       IntegrationLinkCode,
+      WorkspaceLarkIntegration,
       TargetEntry,
+      TargetNotificationConfig,
       Target,
     ]) {
       // oxlint-disable-next-line no-await-in-loop -- one connection, one statement at a time
@@ -192,12 +221,16 @@ describe('Workspace Telegram integration', () => {
     });
   });
 
-  it('queues one message per linked group of the same workspace', async () => {
+  it('tells only the active groups that follow the target', async () => {
     const first = await subscribe('a');
     const second = await subscribe('a', { destinationId: '-1009' });
-    await subscribe('a', { destinationId: '-1008', status: 'disabled' });
-    await subscribe('b');
-    await record(40);
+    const paused = await subscribe('a', { destinationId: '-1008', status: 'disabled' });
+    const foreign = await subscribe('b');
+    await subscribe('a', { destinationId: '-1007' });
+    await record(1);
+    assert.equal((await queued()).events.length, 0);
+    await follow([first, second, paused, foreign]);
+    await record(39);
 
     const { events, deliveries } = await queued();
     assert.equal(events.length, 1);
@@ -207,7 +240,7 @@ describe('Workspace Telegram integration', () => {
       label: 'Target a',
       unit: 'đ',
       actorName: 'Owner Name',
-      amount: 40,
+      amount: 39,
       reason: 'Deal',
       achieved: 40,
       total: 100,
@@ -220,7 +253,7 @@ describe('Workspace Telegram integration', () => {
   });
 
   it('announces the target once, also when entries arrive together', async () => {
-    await subscribe('a');
+    await follow([await subscribe('a')]);
     await Promise.all([record(60), record(60), record(60)]);
     const { events } = await queued();
     const totals = events.map((event) => {
@@ -235,7 +268,7 @@ describe('Workspace Telegram integration', () => {
   });
 
   it('stays silent for repeated, deleted and rejected entries', async () => {
-    await subscribe('a');
+    await follow([await subscribe('a')]);
     const id = randomUUID();
     await record(10, 'target-a', id);
     await record(10, 'target-a', id);
@@ -247,7 +280,7 @@ describe('Workspace Telegram integration', () => {
   });
 
   it('saves neither entry nor message when the transaction fails', async () => {
-    await subscribe('a');
+    await follow([await subscribe('a')]);
     const em = fork();
     const failing = new TargetEntriesService(
       em,
@@ -265,11 +298,31 @@ describe('Workspace Telegram integration', () => {
     assert.equal((await queued()).events.length, 0);
   });
 
+  it('leaves saving to the caller, also when Lark groups are linked', async () => {
+    const group = larkSubscription('a');
+    await fork().persist(group).flush();
+    const em = fork();
+    em.persist(larkIntegration('b'));
+    publishTargetEvent(
+      em,
+      {
+        workspaceId: 'workspace-a',
+        actorId: OWNER,
+        eventType: 'target.reminder',
+        payload: { workspaceName: 'A', targets: [], moreCount: 0, path: '/a' } as never,
+      },
+      await findTargetRecipients(em, 'workspace-a', 'target.reminder', [group.id]),
+    );
+    assert.equal(await fork().count(WorkspaceLarkIntegration, {}), 0);
+  });
+
   it('keeps a group linked to both a project and the workspace apart', async () => {
     const projectCode = await projectService().createLinkCode('project-a', OWNER);
     const workspaceCode = await service().createLinkCode('workspace-a', OWNER);
     assert.equal((await consume(projectCode.code, '-100')).scopeType, 'project');
     assert.equal((await consume(workspaceCode.code, '-100')).scopeType, 'workspace');
+    const linked = await fork().find(IntegrationSubscription, { scopeType: 'workspace' });
+    await follow(linked);
     const publishIssue = async () => {
       const em = fork();
       await publishIntegrationEvent(em, {

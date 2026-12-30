@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { apiBaseUrl, signIn, webOrigin } from './session';
 
 const TARGETS = '/issue-browser-e2e/targets';
@@ -23,6 +23,49 @@ async function record(page: Page, name: string, amount: string) {
    await dialog.getByRole('button', { name: 'Record result' }).click();
    return dialog;
 }
+
+async function openGroups(page: Page) {
+   await page.getByRole('button', { name: 'Chat groups' }).click();
+   return page.getByRole('dialog', { name: 'Chat groups' });
+}
+
+const section = (sheet: Locator, name: 'Telegram' | 'Lark') =>
+   sheet.getByRole('region', { name, exact: true });
+/** Its name also says which groups are told, and when. */
+const notifications = (page: Page, name: string) =>
+   card(page, name).getByRole('button', { name: `Notifications of “${name}”` });
+
+async function openNotifications(page: Page, name: string) {
+   await notifications(page, name).click();
+   return page.getByRole('dialog', { name: `Notifications of “${name}”` });
+}
+
+async function linkTelegramGroup(
+   page: Page,
+   request: APIRequestContext,
+   sheet: Locator,
+   group: { destinationId: string; destinationName: string }
+) {
+   await section(sheet, 'Telegram').getByRole('button', { name: 'Connect group' }).click();
+   const link = page.getByRole('dialog', { name: 'Connect a Telegram group' });
+   const command = await link.getByText(/^\/link [A-Z2-9]{8}$/).textContent();
+   const linked = await request.post(`${apiBaseUrl}/circle/api/__e2e/telegram/link`, {
+      data: { code: command!.replace('/link ', ''), ...group },
+   });
+   expect(await linked.json()).toMatchObject({ success: true, scopeType: 'workspace' });
+   await expect(link).toBeHidden();
+   await expect(section(sheet, 'Telegram').getByText(group.destinationName)).toBeVisible();
+}
+
+const linkedGroup = {
+   id: '11111111-1111-4111-8111-111111111111',
+   chatTitle: 'Stubbed group',
+   status: 'active',
+   eventFilter: [],
+   lastErrorCode: null,
+   createdAt: '2027-01-01T00:00:00.000Z',
+   updatedAt: '2027-01-01T00:00:00.000Z',
+};
 
 test('an owner creates a target, records results and archives it', async ({ page }) => {
    await signIn(page);
@@ -78,54 +121,258 @@ test('saving again after a lost response counts the result once', async ({ page 
    await expect(card(page, 'Retries').getByText('10%')).toBeVisible();
 });
 
-test('an owner links a group and sets the reminder times', async ({ page, request }) => {
+test('an owner links a Telegram group and reminds it of one target', async ({ page, request }) => {
    await signIn(page);
    await page.goto(TARGETS);
-   await page.getByRole('button', { name: 'Notifications' }).click();
-   const sheet = page.getByRole('dialog', { name: 'Notifications' });
-   await expect(sheet.getByText('No Telegram groups connected yet.')).toBeVisible();
+   await createTarget(page, 'Sales', '100', 'deals');
+   await expect(notifications(page, 'Sales')).toContainText('No notifications');
+   const form = await openNotifications(page, 'Sales');
+   await expect(form.getByText('No groups are linked yet.')).toBeVisible();
+   await page.keyboard.press('Escape');
 
-   await sheet.getByRole('switch', { name: 'Send reminders' }).click();
-   await expect(sheet.getByText('No active group is linked')).toBeVisible();
-   await sheet.getByRole('button', { name: 'Remove 09:00' }).click();
-   await expect(sheet.getByRole('button', { name: 'Save' })).toBeDisabled();
-   await sheet.getByLabel('New time').fill('17:30');
-   await sheet.getByLabel('New time').press('Enter');
-   await sheet.getByLabel('New time').fill('17:30');
-   await expect(sheet.getByText('17:30 is already in the list.')).toBeVisible();
-   await sheet.getByLabel('New time').fill('08:15');
-   await sheet.getByRole('button', { name: 'Add time' }).click();
-   await sheet.getByRole('combobox', { name: 'Time zone' }).click();
+   const sheet = await openGroups(page);
+   await expect(sheet.getByText('No Telegram groups connected yet.')).toBeVisible();
+   const timeZone = sheet.getByRole('combobox', { name: 'Time zone' });
+   await timeZone.click();
    await page.getByPlaceholder('Search time zones...').fill('tokyo');
    await page.getByRole('option', { name: 'Asia/Tokyo' }).click();
-   await sheet.getByRole('button', { name: 'Save' }).click();
-   await expect(page.getByText('Reminders saved')).toBeVisible();
+   await expect(page.getByText('Time zone saved')).toBeVisible();
+   await expect(timeZone).toHaveText('Asia/Tokyo');
 
-   await sheet.getByRole('button', { name: 'Connect group' }).click();
-   const link = page.getByRole('dialog', { name: 'Connect a Telegram group' });
-   const command = await link.getByText(/^\/link [A-Z2-9]{8}$/).textContent();
-   const linked = await request.post(`${apiBaseUrl}/circle/api/__e2e/telegram/link`, {
-      data: {
-         code: command!.replace('/link ', ''),
-         destinationId: '-1009990002',
-         destinationName: 'Sales room',
-      },
+   await linkTelegramGroup(page, request, sheet, {
+      destinationId: '-1009990002',
+      destinationName: 'Sales room',
    });
-   expect(await linked.json()).toMatchObject({ success: true, scopeType: 'workspace' });
-   await expect(link).toBeHidden();
-   await expect(sheet.getByText('Sales room')).toBeVisible();
-   await expect(sheet.getByText('No active group is linked')).toBeHidden();
    // The events of target groups cannot be chosen.
    await expect(sheet.getByRole('button', { name: 'Show events for Sales room' })).toBeHidden();
+   await page.keyboard.press('Escape');
+   // Linking a group does not make a target tell it.
+   await expect(notifications(page, 'Sales')).toContainText('No notifications');
+
+   await openNotifications(page, 'Sales');
+   const save = form.getByRole('button', { name: 'Save' });
+   await expect(form.getByText('this target sends nothing')).toBeVisible();
+   await form.getByRole('checkbox', { name: 'Sales room' }).click();
+   await expect(form.getByText('this target sends nothing')).toBeHidden();
+   await expect(form.getByText('Time zone: Asia/Tokyo')).toBeVisible();
+   await form.getByRole('switch', { name: 'Remind every day' }).click();
+   // Nobody can be mentioned on Telegram.
+   await expect(form.getByRole('group', { name: 'People to mention' })).toBeHidden();
+   await form.getByRole('button', { name: 'Remove 09:00' }).click();
+   await expect(save).toBeDisabled();
+   const newTime = form.getByLabel('New time');
+   await newTime.fill('17:30');
+   await newTime.press('Enter');
+   await newTime.fill('17:30');
+   await expect(form.getByText('17:30 is already in the list.')).toBeVisible();
+   await newTime.fill('08:15');
+   await form.getByRole('button', { name: 'Add time' }).click();
+   await save.click();
+   await expect(form).toBeHidden();
 
    await page.reload();
-   await page.getByRole('button', { name: 'Notifications' }).click();
-   await expect(sheet.getByRole('switch', { name: 'Send reminders' })).toBeChecked();
-   await expect(sheet.getByRole('combobox', { name: 'Time zone' })).toHaveText('Asia/Tokyo');
-   await expect(sheet.getByRole('button', { name: /^Remove \d/ })).toHaveCount(2);
+   await expect(notifications(page, 'Sales')).toContainText('Sales room · 08:15, 17:30');
+   await expect(notifications(page, 'Retries')).toContainText('No notifications');
+
+   await openGroups(page);
+   await sheet.getByRole('switch', { name: 'Sales room' }).click();
+   await expect(sheet.getByText('Paused')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(notifications(page, 'Sales')).toContainText('No group can receive messages');
+
+   await openGroups(page);
    await sheet.getByRole('button', { name: 'Remove Sales room' }).click();
-   await page.getByRole('alertdialog').getByRole('button', { name: 'Disconnect' }).click();
+   const confirm = page.getByRole('alertdialog');
+   await expect(confirm.getByText('is removed from every target')).toBeVisible();
+   await confirm.getByRole('button', { name: 'Disconnect' }).click();
    await expect(sheet.getByText('No Telegram groups connected yet.')).toBeVisible();
+   await page.keyboard.press('Escape');
+   await expect(notifications(page, 'Sales')).toContainText('No notifications');
+});
+
+test('an owner reminds a Lark group of a target and mentions a member', async ({
+   page,
+   request,
+}) => {
+   const configured = await request.post(`${apiBaseUrl}/circle/api/__e2e/lark/configure`);
+   expect(configured.ok()).toBeTruthy();
+   await signIn(page);
+   await page.goto(TARGETS);
+   const sheet = await openGroups(page);
+   const lark = section(sheet, 'Lark');
+   await expect(lark.getByText('No Lark groups connected yet.')).toBeVisible();
+
+   await lark.getByRole('button', { name: 'Connect group' }).click();
+   const picker = page.getByRole('dialog', { name: 'Connect a Lark group' });
+   await expect(picker.getByRole('option')).toHaveCount(2);
+   const groupName = (await picker.getByRole('option').first().textContent())!.trim();
+   await expect(picker.getByPlaceholder('Search groups...')).toBeFocused();
+   await picker.getByPlaceholder('Search groups...').fill(groupName);
+   await picker.getByRole('option', { name: groupName }).first().click();
+   await expect(picker).toBeHidden();
+   await expect(page.getByText(`Connected ${groupName}`)).toBeVisible();
+   await expect(lark.getByText(groupName)).toBeVisible();
+
+   await lark.getByRole('button', { name: 'Connect group' }).click();
+   const linked = picker.getByRole('option').filter({ hasText: 'Linked' });
+   await expect(linked).toHaveCount(1);
+   await expect(linked).toContainText(groupName);
+   await expect(linked).toHaveAttribute('aria-disabled', 'true');
+   await page.keyboard.press('Escape');
+   await expect(picker).toBeHidden();
+   await page.keyboard.press('Escape');
+   await expect(sheet).toBeHidden();
+
+   const form = await openNotifications(page, 'Retries');
+   const group = form.getByRole('group', { name: 'Lark groups' }).getByRole('checkbox');
+   const people = form.getByRole('group', { name: 'People to mention' });
+   await group.click();
+   await expect(people).toBeHidden();
+   await form.getByRole('switch', { name: 'Remind every day' }).click();
+   const mapped = people.getByRole('checkbox', { disabled: false });
+   await expect(mapped).toHaveCount(1);
+   await expect(people.getByRole('checkbox', { disabled: true }).first()).toBeVisible();
+   await expect(people.getByText('No Lark open_id yet').first()).toBeVisible();
+   await expect(people.getByRole('link', { name: 'Add open_id in Integrations' })).toBeVisible();
+   await mapped.click();
+   // Hiding the people does not lose the choice.
+   await group.click();
+   await expect(people).toBeHidden();
+   await group.click();
+   await expect(mapped).toBeChecked();
+   await form.getByRole('button', { name: 'Save' }).click();
+   await expect(form).toBeHidden();
+   await expect(notifications(page, 'Retries')).toContainText(`${groupName} · 09:00`);
+   await expect(notifications(page, 'Retries')).toBeFocused();
+
+   await page.reload();
+   await openNotifications(page, 'Retries');
+   await expect(group).toBeChecked();
+   await expect(mapped).toBeChecked();
+   await form.getByRole('switch', { name: 'Remind every day' }).click();
+   await form.getByRole('button', { name: 'Save' }).click();
+   await expect(form).toBeHidden();
+   await expect(notifications(page, 'Retries')).toContainText(groupName);
+   await expect(notifications(page, 'Retries')).not.toContainText('09:00');
+});
+
+// Continues with the Lark group linked above.
+test('each target keeps its own groups', async ({ page, request }) => {
+   await signIn(page);
+   await page.goto(TARGETS);
+   const sheet = await openGroups(page);
+   await linkTelegramGroup(page, request, sheet, {
+      destinationId: '-1009990003',
+      destinationName: 'Support room',
+   });
+   await page.keyboard.press('Escape');
+   for (const channel of ['Lark', 'Telegram']) {
+      await createTarget(page, `Only ${channel}`, '10', 'deals');
+      const form = await openNotifications(page, `Only ${channel}`);
+      await form
+         .getByRole('group', { name: `${channel} groups` })
+         .getByRole('checkbox')
+         .click();
+      await form.getByRole('button', { name: 'Save' }).click();
+      await expect(form).toBeHidden();
+   }
+
+   await page.reload();
+   await expect(notifications(page, 'Only Telegram')).toContainText('Support room');
+   await expect(notifications(page, 'Only Lark')).not.toContainText(
+      /Support room|No notifications/
+   );
+});
+
+test('a Lark bot that is missing or off cannot be given groups', async ({ page }) => {
+   let lark = { configured: false, enabled: false, subscriptions: [] as object[] };
+   await page.route('**/integrations/lark', (route) => route.fulfill({ json: lark }));
+   await signIn(page);
+   await page.goto(TARGETS);
+   const sheet = await openGroups(page);
+   const larkSection = section(sheet, 'Lark');
+   const settings = larkSection.getByRole('link', { name: 'Open Integrations' });
+   await expect(larkSection.getByText('This workspace has no Lark bot yet.')).toBeVisible();
+   await expect(settings).toHaveAttribute('href', /\/settings\/integrations$/);
+   await expect(larkSection.getByRole('button', { name: 'Connect group' })).toBeHidden();
+
+   lark = { configured: true, enabled: false, subscriptions: [linkedGroup] };
+   await page.reload();
+   await openGroups(page);
+   await expect(larkSection.getByText('The Lark bot is off')).toBeVisible();
+   await expect(larkSection.getByText('Stubbed group')).toBeVisible();
+   await expect(settings).toBeVisible();
+   await expect(larkSection.getByRole('button', { name: 'Connect group' })).toBeHidden();
+});
+
+test('problems with reading the Lark groups say what to fix', async ({ page }) => {
+   let chats: { status: number; json: object } = { status: 200, json: { items: [] } };
+   await page.route('**/integrations/lark', (route) =>
+      route.fulfill({ json: { configured: true, enabled: true, subscriptions: [] } })
+   );
+   await page.route('**/integrations/lark/chats', (route) => route.fulfill(chats));
+   await signIn(page);
+   await page.goto(TARGETS);
+   const sheet = await openGroups(page);
+   const connect = section(sheet, 'Lark').getByRole('button', { name: 'Connect group' });
+   const picker = page.getByRole('dialog', { name: 'Connect a Lark group' });
+
+   await connect.click();
+   await expect(picker.getByText('The bot is not in any group yet.')).toBeVisible();
+   chats = { status: 200, json: { items: [{ chatId: 'oc_1', name: 'Hà Nội', linked: false }] } };
+   await picker.getByRole('button', { name: 'Reload' }).click();
+   await picker.getByPlaceholder('Search groups...').fill('ha noi');
+   await expect(picker.getByRole('option', { name: 'Hà Nội' })).toBeVisible();
+   await page.keyboard.press('Escape');
+
+   chats = { status: 400, json: { message: 'No scope', errorCode: 'lark_missing_scope' } };
+   await connect.click();
+   await expect(picker.getByText('im:chat:readonly')).toBeVisible();
+   chats = { status: 400, json: { message: 'Bad secret', errorCode: 'lark_auth' } };
+   await picker.getByRole('button', { name: 'Retry' }).click();
+   await expect(picker.getByText('Wrong App ID or App Secret.')).toBeVisible();
+   await expect(picker.getByRole('link', { name: 'Open Integrations' })).toBeVisible();
+   await page.keyboard.press('Escape');
+
+   chats = { status: 502, json: { message: 'Lark did not answer' } };
+   await connect.click();
+   await expect(picker.getByText('Lark did not answer')).toBeVisible();
+   await expect(picker.getByRole('button', { name: 'Retry' })).toBeVisible();
+});
+
+test('notifications are locked while the groups of a channel are unknown', async ({ page }) => {
+   const saved: string[] = [];
+   page.on('request', (sent) => {
+      if (sent.method() === 'PUT') saved.push(sent.url());
+   });
+   await page.route('**/workspaces/*/integrations/telegram', (route) =>
+      route.fulfill({ status: 500, json: { message: 'Telegram groups failed' } })
+   );
+   await signIn(page);
+   await page.goto(TARGETS);
+   const form = await openNotifications(page, 'Only Telegram');
+   await expect(form.getByRole('alert')).toContainText('The linked groups are not loaded');
+   await form.getByRole('switch', { name: 'Remind every day' }).click();
+   await expect(form.getByRole('button', { name: 'Save' })).toBeDisabled();
+   await form.getByRole('button', { name: 'Remove 09:00' }).press('Tab');
+   await page.keyboard.press('Enter');
+   await expect(form).toBeVisible();
+   expect(saved).toEqual([]);
+});
+
+test('notifications that did not load can be loaded again', async ({ page }) => {
+   await page.route('**/targets/notifications?*', (route) =>
+      route.fulfill({ status: 400, json: { message: 'Failed' } })
+   );
+   await signIn(page);
+   await page.goto(TARGETS);
+   const retry = card(page, 'Only Telegram').getByRole('button', {
+      name: 'Could not load notifications',
+   });
+   await expect(retry).toBeVisible();
+   await page.unroute('**/targets/notifications?*');
+   await retry.click();
+   await expect(notifications(page, 'Only Telegram')).toContainText('Support room');
 });
 
 test('members only read, guests see nothing', async ({ page }) => {
@@ -133,7 +380,9 @@ test('members only read, guests see nothing', async ({ page }) => {
    await page.goto(TARGETS);
    await expect(card(page, 'Retries')).toBeVisible();
    await expect(page.getByRole('link', { name: 'Targets' })).toBeVisible();
-   await expect(page.getByRole('button', { name: /New target|Notifications/ })).toHaveCount(0);
+   await expect(
+      page.getByRole('button', { name: /New target|Notifications|notifications|Chat groups/ })
+   ).toHaveCount(0);
    await expect(page.getByRole('button', { name: /Record|Actions for Retries/ })).toHaveCount(0);
 
    await signIn(page, 'member-guest');
@@ -162,7 +411,10 @@ test('long names and numbers fit a phone, in Vietnamese', async ({ page }) => {
 
    const overflow = () =>
       page.evaluate(() =>
-         [document.documentElement, ...document.querySelectorAll('main, main *, [role=dialog]')]
+         [
+            document.documentElement,
+            ...document.querySelectorAll('main, main *, [role=dialog], [role=dialog] *'),
+         ]
             .filter((element) => element.getBoundingClientRect().right > window.innerWidth + 1)
             .map((element) => element.outerHTML.slice(0, 120))
       );
@@ -171,13 +423,28 @@ test('long names and numbers fit a phone, in Vietnamese', async ({ page }) => {
    await expect(page.getByRole('dialog')).toBeVisible();
    expect(await overflow()).toEqual([]);
    await page.keyboard.press('Escape');
-   await page.getByRole('button', { name: 'Thông báo' }).click();
-   await expect(page.getByRole('switch', { name: 'Gửi tin nhắc' })).toBeVisible();
-   // Wait for the slide-in animation before measuring.
+   await expect(page.getByRole('dialog')).toBeHidden();
+   await card(page, name).getByRole('button', { name: 'Thông báo của' }).click();
+   const form = page.getByRole('dialog', { name: 'Thông báo của' });
+   for (const group of await form.getByRole('checkbox').all()) await group.click();
+   await form.getByRole('switch', { name: 'Nhắc hằng ngày' }).click();
+   await expect(form.getByRole('group', { name: 'Người được tag' })).toBeVisible();
+   // Wait for the animations before measuring.
+   await expect.poll(overflow).toEqual([]);
+   await form.getByRole('button', { name: 'Lưu' }).click();
+   await expect(form).toBeHidden();
+   await expect(card(page, name).getByText('Support room')).toBeVisible();
+   await expect.poll(overflow).toEqual([]);
+   await page.getByRole('button', { name: 'Nhóm nhận tin' }).click();
+   await expect(page.getByRole('dialog', { name: 'Nhóm nhận tin' })).toBeVisible();
    await expect.poll(overflow).toEqual([]);
 });
 
-test('closing a dialog returns the keyboard to the control that opened it', async ({ page }) => {
+test('closing a dialog returns the keyboard to the control that opened it', async ({
+   page,
+   request,
+}) => {
+   await request.post(`${apiBaseUrl}/circle/api/__e2e/lark/configure`);
    await signIn(page);
    await page.goto(TARGETS);
    await createTarget(page, 'Focus', '100', 'deals');
@@ -185,7 +452,8 @@ test('closing a dialog returns the keyboard to the control that opened it', asyn
    for (const control of [
       page.getByRole('button', { name: 'New target' }),
       card(page, 'Focus').getByRole('button', { name: 'Record result' }),
-      page.getByRole('button', { name: 'Notifications' }),
+      notifications(page, 'Focus'),
+      page.getByRole('button', { name: 'Chat groups' }),
    ]) {
       await control.press('Enter');
       await expect(opened).toBeVisible();
@@ -202,4 +470,13 @@ test('closing a dialog returns the keyboard to the control that opened it', asyn
    await expect(page.locator('[role=menu]')).toHaveCount(0);
    await page.keyboard.press('Escape');
    await expect(menu).toBeFocused();
+
+   const sheet = await openGroups(page);
+   const connect = section(sheet, 'Lark').getByRole('button', { name: 'Connect group' });
+   await connect.press('Enter');
+   await expect(page.getByRole('dialog', { name: 'Connect a Lark group' })).toBeVisible();
+   // Until the sheet knows it is covered, it would take the Escape key.
+   await expect(page.locator('[data-slot=sheet-content]')).toHaveCSS('pointer-events', 'none');
+   await page.keyboard.press('Escape');
+   await expect(connect).toBeFocused();
 });
