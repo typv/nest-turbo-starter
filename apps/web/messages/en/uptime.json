@@ -57,6 +57,7 @@
    "noAlertGroups": "No chat group is told when a server goes down.",
    "manageGroups": "Manage groups",
    "connectAGroup": "Connect a group",
+   "connectAGroupFirst": "Connect one first, then choose whom to tag.",
    "peopleToTag": "People to tag",
    "peopleToTagHint": "They need to be in the group to be notified. People without an account there are only named.",
    "nobodyToTag": "Nobody has been chosen.",

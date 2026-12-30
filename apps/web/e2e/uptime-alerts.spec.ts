@@ -135,4 +135,10 @@ test('fits a phone in Vietnamese, and says when no group is told', async ({ page
    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
    const box = await dialog.boundingBox();
    expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+   // Nobody can be tagged before a group is connected.
+   await expect(dialog.getByText('Hãy kết nối nhóm trước')).toBeVisible();
+   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+   await expect(dialog.getByRole('button', { name: 'Lưu' })).toHaveCount(0);
+   await dialog.getByRole('link', { name: 'Kết nối nhóm' }).click();
+   await expect(page).toHaveURL(new RegExp(`${PROJECT}/settings`));
 });
