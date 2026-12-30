@@ -1,6 +1,6 @@
+import { findToolEntry } from '@app/common/lark-agent/agent-tool-catalog';
 import { AgentCall } from './agent-policy';
 import { Names } from './agent-session-store';
-import { findToolEntry } from './agent-tool-catalog';
 
 const MAX_VALUE_LENGTH = 100;
 
@@ -24,6 +24,19 @@ const FIELD_LABELS: Record<string, string> = {
   cycleId: 'cycle',
   labelIds: 'nhãn',
 };
+
+/** Fields that can be required, but are not named in the lists of changes. */
+const REQUIRED_FIELD_LABELS: Record<string, string> = {
+  ...FIELD_LABELS,
+  estimate: 'ước lượng',
+  ownerId: 'người phụ trách',
+  summary: 'tóm tắt',
+  target: 'thời điểm đích',
+};
+
+export function fieldLabel(field: string): string {
+  return REQUIRED_FIELD_LABELS[field] ?? field;
+}
 
 /** Fields whose content members write freely, so it could name an item falsely. */
 const FREE_CONTENT = /blocks|resources|description|content|filter/i;

@@ -3,13 +3,22 @@ import {
   LarkAgentErrorCode,
   ProjectGrpcService,
 } from '@app/common';
+import {
+  DEFAULT_AGENT_CONFIG,
+  LarkAgentConfig,
+} from '@app/common/lark-agent/agent-config';
 import { MicroserviceName, MS_INJECTION_TOKEN } from '@app/core';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Transport } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { AgentModelClient } from './agent-model-client';
-import { buildSystemPrompt, MessageMention, nameMentions } from './agent-prompt';
+import {
+  buildSystemPrompt,
+  buildWorkspacePrompt,
+  MessageMention,
+  nameMentions,
+} from './agent-prompt';
 import { buildAgentReply } from './agent-reply';
 import { AgentRunner } from './agent-runner';
 import { sessionKey } from './agent-session-store';
@@ -116,11 +125,13 @@ export class AgentTurnService {
       WORKING_AFTER_MS,
     );
     try {
+      const config = readConfig(turn.agentConfigJson);
       const outcome = await this.runner.run({
         sessionKey: sessionKey(message.groupChatId, message.senderOpenId),
         messageId,
         text: nameMentions(message.text, message.mentions, turn.members),
-        systemPrompt: buildSystemPrompt(turn, workspaceId),
+        systemPrompt: buildSystemPrompt(turn, workspaceId) + buildWorkspacePrompt(config),
+        config,
         accessToken: turn.accessToken,
       });
       this.logger.log(
@@ -136,4 +147,9 @@ export class AgentTurnService {
       clearTimeout(working);
     }
   }
+}
+
+/** Throws on settings it cannot read: running without them could do what they forbid. */
+function readConfig(json: string | undefined): LarkAgentConfig {
+  return json ? { ...DEFAULT_AGENT_CONFIG, ...JSON.parse(json) } : DEFAULT_AGENT_CONFIG;
 }

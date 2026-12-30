@@ -170,3 +170,8 @@ export const monitorKeys = {
    workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
    project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
 };
+
+export const larkAgentConfigKeys = {
+   all: ['lark-agent-config'] as const,
+   detail: (workspaceId: string) => [...larkAgentConfigKeys.all, workspaceId] as const,
+};

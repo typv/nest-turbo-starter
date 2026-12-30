@@ -135,6 +135,8 @@ message BeginLarkAgentTurnResponse {
   string default_team_name = 8;
   // Workspace members with a linked Lark account.
   repeated LarkAgentMember members = 9;
+  // JSON-encoded LarkAgentConfig of the workspace.
+  string agent_config_json = 10;
 }
 
 message ClaimIntegrationDeliveriesRequest {

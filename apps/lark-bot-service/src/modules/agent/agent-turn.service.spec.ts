@@ -72,6 +72,28 @@ describe('AgentTurnService', () => {
 
   const settle = () => jest.advanceTimersByTimeAsync(0);
 
+  it('runs with the settings that came with the turn', async () => {
+    begin.mockReturnValue(
+      of({ ...OK, agentConfigJson: JSON.stringify({ instructions: 'Xưng em' }) }),
+    );
+    await service.start(message);
+    await settle();
+    expect(run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        config: expect.objectContaining({ instructions: 'Xưng em', rules: [] }),
+        systemPrompt: expect.stringContaining('Xưng em'),
+      }),
+    );
+  });
+
+  it('does not run without settings it cannot read', async () => {
+    begin.mockReturnValue(of({ ...OK, agentConfigJson: '{"toolAccess":' }));
+    await service.start(message);
+    await settle();
+    expect(run).not.toHaveBeenCalled();
+    expect(reply).toHaveBeenCalledWith(line(expect.stringContaining('PM đang gặp lỗi')));
+  });
+
   it('registers the message, then answers it', async () => {
     expect(await service.start(message)).toBe(true);
     await settle();

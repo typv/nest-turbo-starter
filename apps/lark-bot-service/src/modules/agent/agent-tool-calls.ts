@@ -1,10 +1,17 @@
+import { followUpsOf, LarkAgentConfig } from '@app/common/lark-agent/agent-config';
+import { findToolEntry } from '@app/common/lark-agent/agent-tool-catalog';
 import { Logger } from '@nestjs/common';
 import type {
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from 'openai/resources/chat/completions';
-import { collectNames } from './agent-call-text';
-import { AgentCall, classifyCall, MAX_UNCONFIRMED_WRITES } from './agent-policy';
+import { collectNames, fieldLabel } from './agent-call-text';
+import {
+  AgentCall,
+  classifyCall,
+  findRefusal,
+  MAX_UNCONFIRMED_WRITES,
+} from './agent-policy';
 import { cutResult } from './agent-result-text';
 import { Names } from './agent-session-store';
 import { AgentTool, AgentToolSession, ToolResult } from './agent-tools';
@@ -17,7 +24,11 @@ const TOO_MANY_HELD_TEXT =
 const UNSURE_TEXT =
   'It may or may not have been carried out. Check with a read tool before calling it again.';
 
-/** A write that was started, with what came of it. */
+const DENIED_TEXT = 'Quản trị viên đã tắt thao tác này cho bot.';
+const ASK_FOR_FIELDS_TEXT =
+  'Not executed. Ask the sender for these values; never choose them yourself.';
+
+/** A write that was started or refused, with what came of it. */
 export interface CallReport {
   call: AgentCall;
   result: ToolResult;
@@ -27,11 +38,14 @@ export interface TurnProgress {
   reports: readonly CallReport[];
   held: readonly AgentCall[];
   names: Names;
+  /** Follow-ups the model was already reminded of; each is given once per message. */
+  followedUp: ReadonlySet<string>;
 }
 
 export interface CallContext {
   tools: AgentTool[];
   session: AgentToolSession;
+  config: LarkAgentConfig;
   signal: AbortSignal;
   /** Prefix of the log lines, to find the calls of one message. */
   logId: string;
@@ -52,7 +66,7 @@ export async function runToolCalls(
   const calls = toolCalls.map((toolCall) => readCall(toolCall, context.tools));
   const reads = await Promise.all(
     calls.map((call) =>
-      typeof call !== 'string' && classifyCall(call) === 'read'
+      typeof call !== 'string' && classifyCall(call, context.config) === 'read'
         ? runCall(call, context)
         : undefined,
     ),
@@ -68,6 +82,7 @@ export async function runToolCalls(
   const messages: ChatCompletionToolMessageParam[] = [];
   for (const [index, call] of calls.entries()) {
     let text: string;
+    let reminder = '';
     if (typeof call === 'string') {
       text = call;
     } else if (reads[index]) {
@@ -75,11 +90,16 @@ export async function runToolCalls(
     } else {
       // oxlint-disable-next-line no-await-in-loop -- a write can depend on the one before it
       ({ text, progress: current } = await writeOrHold(call, current, context));
+      ({ text: reminder, progress: current } = remindOfFollowUps(
+        current,
+        context.config,
+      ));
     }
     messages.push({
       role: 'tool',
       tool_call_id: toolCalls[index].id,
-      content: cutResult(text),
+      // Added after the cut, so that a long result cannot push it out.
+      content: cutResult(text) + (reminder && `\n${reminder}`),
     });
   }
   return { messages, progress: current };
@@ -95,6 +115,43 @@ export async function runCall(
   const result = await session.call(call, signal);
   logger.log(`${logId} ${call.tool}: ${result.status} in ${Date.now() - startedAt} ms`);
   return result;
+}
+
+/** The result of a call that the workspace's settings refuse, or undefined. */
+export function refuseCall(
+  call: AgentCall,
+  config: LarkAgentConfig,
+): ToolResult | undefined {
+  const refusal = findRefusal(call, config);
+  if (!refusal) return undefined;
+  const fields = refusal.missing.map(fieldLabel).join(', ');
+  return {
+    status: 'failed',
+    text: fields ? `Thiếu thông tin bắt buộc: ${fields}.` : DENIED_TEXT,
+  };
+}
+
+/**
+ * Reminds the model of what the administrator wants after the changes made so far. Only the
+ * system prompt holds the instruction itself: text in a result is data, and could be forged.
+ */
+export function remindOfFollowUps(
+  progress: TurnProgress,
+  config: LarkAgentConfig,
+): { text: string; progress: TurnProgress } {
+  const due = progress.reports
+    .filter(({ result }) => result.status === 'done')
+    .flatMap(({ call }) => followUpsOf(config, call.tool, call.args.action))
+    .filter(({ id }) => !progress.followedUp.has(id));
+  if (due.length === 0) return { text: '', progress };
+  const labels = due.map(({ tool }) => `"${findToolEntry(...splitKey(tool))?.label}"`);
+  return {
+    text: `[Hệ thống: làm tiếp các bước "Sau khi thao tác thành công" của ${[...new Set(labels)].join(', ')}.]`,
+    progress: {
+      ...progress,
+      followedUp: new Set([...progress.followedUp, ...due.map(({ id }) => id)]),
+    },
+  };
 }
 
 /**
@@ -115,7 +172,25 @@ async function writeOrHold(
   context: CallContext,
 ): Promise<{ text: string; progress: TurnProgress }> {
   const { held, reports } = progress;
-  if (classifyCall(call) === 'confirm' || reports.length >= MAX_UNCONFIRMED_WRITES) {
+  const refused = refuseCall(call, context.config);
+  if (refused) {
+    logger.log(`${context.logId} ${call.tool}: refused by the workspace settings`);
+    const isRead = findToolEntry(call.tool, call.args.action)?.access === 'read';
+    return {
+      text:
+        refused.text === DENIED_TEXT
+          ? refused.text
+          : `${refused.text} ${ASK_FOR_FIELDS_TEXT}`,
+      // Reported, because the model may say that it was done.
+      progress: isRead
+        ? progress
+        : { ...progress, reports: [...reports, { call, result: refused }] },
+    };
+  }
+  if (
+    classifyCall(call, context.config) === 'confirm' ||
+    reports.length >= MAX_UNCONFIRMED_WRITES
+  ) {
     if (held.some((other) => isSameCall(other, call))) {
       return { text: HELD_TEXT, progress };
     }
@@ -164,4 +239,9 @@ function isSameChange(a: AgentCall, b: AgentCall): boolean {
 
 function isSameCall(a: AgentCall, b: AgentCall): boolean {
   return a.tool === b.tool && JSON.stringify(a.args) === JSON.stringify(b.args);
+}
+
+function splitKey(key: string): [tool: string, action: string | undefined] {
+  const [tool, action] = key.split(':');
+  return [tool, action];
 }

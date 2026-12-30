@@ -4,6 +4,7 @@ export * from './workspace-member.entity';
 export * from './workspace-member.repository';
 export * from './workspace-invitation.entity';
 export * from './workspace-invitation.repository';
+export * from './workspace-lark-agent-config.entity';
 export * from './workspace-lark-integration.entity';
 export * from './workspace-lark-integration.repository';
 export * from './workspace-lark-member.entity';

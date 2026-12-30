@@ -5,6 +5,7 @@ import {
 } from '@app/common';
 import { EntityManager, UniqueConstraintViolationException } from '@mikro-orm/core';
 import { Injectable } from '@nestjs/common';
+import { readAgentConfig } from './lark-agent-config.service';
 import { workspaceWebUrl } from './workspace-web-url';
 import {
   LarkCommandReceipt,
@@ -73,7 +74,7 @@ export class LarkAgentService {
     if (!integration) throw new LarkAgentRejection('integration_unavailable');
     if (!integration.agentEnabled) throw new LarkAgentRejection('agent_disabled');
 
-    const [links, memberships, turnsToday, workspace, team] = await Promise.all([
+    const [links, memberships, turnsToday, workspace, config, team] = await Promise.all([
       em.find(WorkspaceLarkMember, { workspaceId }),
       em.find(WorkspaceMember, { workspaceId }),
       em.count(LarkCommandReceipt, {
@@ -81,6 +82,7 @@ export class LarkAgentService {
         createdAt: { $gt: new Date(Date.now() - DAY_MS) },
       }),
       em.findOneOrFail(Workspace, { id: workspaceId }),
+      readAgentConfig(em, workspaceId),
       integration.defaultTeamId
         ? em.findOne(Team, { id: integration.defaultTeamId, workspaceId })
         : null,
@@ -115,6 +117,7 @@ export class LarkAgentService {
         name: nameById.get(link.memberId) ?? '',
         openId: link.openId,
       })),
+      agentConfigJson: JSON.stringify(config),
     };
   }
 }
