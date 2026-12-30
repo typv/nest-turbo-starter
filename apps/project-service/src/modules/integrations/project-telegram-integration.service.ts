@@ -1,11 +1,5 @@
 import { EntityManager } from '@mikro-orm/core';
-import {
-  BadRequestException,
-  HttpException,
-  HttpStatus,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { UpdateProjectTelegramSubscriptionDto } from './dto/update-project-telegram-subscription.dto';
 import {
@@ -14,28 +8,17 @@ import {
 } from './integration-event-catalog';
 import { IntegrationLinkCodeService } from './integration-link-code.service';
 import {
+  type ProjectIntegrationAccess,
+  resolveProjectIntegrationAccess,
+} from './project-integration-access';
+import {
   createTelegramLinkCode,
   listTelegramSubscriptions,
   removeTelegramSubscription,
   type TelegramScope,
   updateTelegramSubscription,
 } from './telegram-subscriptions';
-import {
-  Project,
-  ProjectTeam,
-  Team,
-  TeamMember,
-  Workspace,
-  WorkspaceMember,
-} from '../../data-access';
-import { canManageTeamRole } from '../access-control';
 import { WorkspacesService } from '../workspaces/workspaces.service';
-
-interface ProjectIntegrationAccess {
-  project: Project;
-  workspaceId: string;
-  canManage: boolean;
-}
 
 function scopeOf({ project, workspaceId }: ProjectIntegrationAccess): TelegramScope {
   return { workspaceId, scopeType: 'project', scopeId: project.id };
@@ -91,47 +74,14 @@ export class ProjectTelegramIntegrationService {
     return removeTelegramSubscription(this.em, scopeOf(access), subscriptionId);
   }
 
-  /**
-   * Read: anyone who can see the project. Manage: workspace owner/admin, lead/admin of
-   * the project's team, or the project lead. Hidden projects are reported as missing.
-   */
-  private async resolveAccess(
-    projectId: string,
-    actorId: string,
-    requireManage = false,
-  ): Promise<ProjectIntegrationAccess> {
-    const notFound = new NotFoundException(`Project ${projectId} not found`);
-    const project = await this.em.findOne(Project, { id: projectId });
-    if (!project) throw notFound;
-
-    const [links, accessibleTeamIds, team] = await Promise.all([
-      this.em.find(ProjectTeam, { projectId: project.id }),
-      this.workspacesService.getAccessibleTeamIds(actorId),
-      this.em.findOne(Team, { id: project.teamId }),
-    ]);
-    const projectTeamIds = new Set([project.teamId, ...links.map((link) => link.teamId)]);
-    if (![...projectTeamIds].some((teamId) => accessibleTeamIds.includes(teamId))) {
-      throw notFound;
-    }
-    const workspaceId = team?.workspaceId;
-    if (!workspaceId) throw notFound;
-
-    const [workspace, workspaceMembership, teamMembership] = await Promise.all([
-      this.em.findOne(Workspace, { id: workspaceId }),
-      this.em.findOne(WorkspaceMember, { workspaceId, memberId: actorId }),
-      this.em.findOne(TeamMember, { teamId: project.teamId, memberId: actorId }),
-    ]);
-    const canManage =
-      workspace?.ownerId === actorId ||
-      project.leadId === actorId ||
-      canManageTeamRole(workspaceMembership?.role, teamMembership?.role);
-    if (requireManage && !canManage) {
-      throw new HttpException(
-        'Only workspace admins, team leads, or the project lead can manage Telegram groups',
-        HttpStatus.FORBIDDEN,
-      );
-    }
-    return { project, workspaceId, canManage };
+  private resolveAccess(projectId: string, actorId: string, requireManage = false) {
+    return resolveProjectIntegrationAccess(
+      this.em,
+      this.workspacesService,
+      projectId,
+      actorId,
+      requireManage,
+    );
   }
 
   private botUsername() {

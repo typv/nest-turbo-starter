@@ -164,3 +164,9 @@ export const workspaceKeys = {
 export const apiKeyKeys = {
    all: ['api-keys'] as const,
 };
+
+export const monitorKeys = {
+   all: ['monitors'] as const,
+   workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
+   project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
+};

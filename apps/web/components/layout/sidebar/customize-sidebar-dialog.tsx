@@ -19,6 +19,7 @@ import {
    useSidebarPrefsStore,
 } from '@/store/sidebar-prefs-store';
 import {
+   Activity,
    Box,
    Check,
    ChevronDown,
@@ -59,6 +60,7 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'documents', labelKey: 'documents', icon: FileText },
    { key: 'costs', labelKey: 'costs', icon: Wallet },
    { key: 'targets', labelKey: 'targets', icon: Target },
+   { key: 'uptime', labelKey: 'uptime', icon: Activity },
    { key: 'teams', labelKey: 'teams', icon: ContactRound },
    { key: 'members', labelKey: 'members', icon: UserRound },
 ];
@@ -252,7 +254,7 @@ export function CustomizeSidebarDialog({
                      items={WORKSPACE_ITEMS.filter(
                         (item) =>
                            (item.key !== 'costs' || !costsHidden) &&
-                           (item.key !== 'targets' || !isGuest)
+                           ((item.key !== 'targets' && item.key !== 'uptime') || !isGuest)
                      )}
                   />
                </div>
