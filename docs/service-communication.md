@@ -27,7 +27,7 @@ External traffic reaches the services over **HTTP**, routed by Apache APISIX (or
 - **user-service** — HTTP + gRPC listener. Owns the `User` entity.
 - **notification-service** — HTTP + gRPC listener, and a gRPC client of user-service.
 - **project-service** — HTTP + gRPC listener. It owns workspaces/issues and serves durable issue-assignment notifications to internal consumers.
-- **lark-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It sends workspace-scoped issue assignment notices to Lark. Its optional AI agent also calls `mcp-server` over HTTP, with a five-minute token from `BeginLarkAgentTurn` that reaches only the group's workspace.
+- **lark-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It sends workspace-scoped issue assignment notices, workspace target messages and [server alerts](./project-uptime.md) to Lark. Its optional AI agent also calls `mcp-server` over HTTP, with a five-minute token from `BeginLarkAgentTurn` that reaches only the group's workspace.
 - **telegram-bot-service** — private HTTP health endpoint and a gRPC client of project-service. It posts project activity and workspace target progress to linked Telegram groups. Single replica.
 
 ---
@@ -169,10 +169,10 @@ The app secret is stored encrypted with AES-256-GCM. Lark is optional: Circle bu
 
 | RPC | Used for |
 |---|---|
-| `ClaimIntegrationDeliveries` | Lease the oldest pending delivery per subscription (bulk operations bundled by correlation id) |
+| `ClaimIntegrationDeliveries` | Lease the oldest pending delivery per subscription (bulk operations bundled by correlation id). For `lark`, each bundle also carries the workspace's app ID, domain and encrypted App Secret |
 | `AcknowledgeIntegrationDelivery` / `FailIntegrationDelivery` | Settle a leased bundle; fail can retry, give up, or disable the subscription |
 | `UpdateIntegrationDestination` | Chat moved (Telegram supergroup migration) |
 | `MarkIntegrationDestinationRemoved` | Bot removed from the chat |
 | `ConsumeIntegrationLinkCode` | Bind a chat to a project or workspace with a one-time code; `scope_type` in the response says which (`project`, `workspace`) |
 
-`telegram-bot-service` is the only adapter today. Setup and operations: [telegram-bot-setup.md](./telegram-bot-setup.md). The Lark assignment outbox above is separate and unchanged.
+`telegram-bot-service` claims the channel `telegram` ([telegram-bot-setup.md](./telegram-bot-setup.md)) and `lark-bot-service` the channel `lark`, which has workspace target messages and server alerts ([lark-bot-setup.md](./lark-bot-setup.md#workspace-targets)). The Lark assignment outbox above is separate.

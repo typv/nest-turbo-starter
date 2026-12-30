@@ -16,13 +16,19 @@ import 'reflect-metadata';
 import { firstValueFrom } from 'rxjs';
 import { IntegrationDeliveryGrpcController } from './integration-delivery.grpc.controller';
 import { IntegrationDeliveryService } from './integration-delivery.service';
-import { publishIntegrationEvent } from './integration-event-publisher';
+import {
+  findTargetRecipients,
+  publishIntegrationEvent,
+  publishTargetEvent,
+} from './integration-event-publisher';
 import { IntegrationLinkCodeService } from './integration-link-code.service';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
 } from './integration-test-database';
 import {
+  larkIntegration,
+  larkSubscription,
   seedIntegrationFixtures,
   telegramSubscription,
 } from './integration-test-fixtures';
@@ -147,6 +153,7 @@ describe('Integration delivery gRPC wire contract', () => {
     const bundle = bundles.find((item) => item.destinationId === '-1004343')!;
     assert.equal(bundle.deliveryIds.length, 1);
     assert.equal(bundle.attempts, 1);
+    assert.ok(!bundle.lark);
     assert.equal(bundle.items[0].eventType, 'issue.created');
     assert.equal(JSON.parse(bundle.items[0].payloadJson).path, '/ws-a/issue/A-1');
 
@@ -179,5 +186,50 @@ describe('Integration delivery gRPC wire contract', () => {
       }),
     );
     assert.equal(removed.affected, 1);
+  });
+
+  it('carries the encrypted Lark app of the workspace with its messages', async () => {
+    const em = testOrm!.em.fork();
+    const group = larkSubscription('a');
+    await em.persist([larkIntegration('a'), group]).flush();
+    publishTargetEvent(
+      em,
+      {
+        workspaceId: 'workspace-a',
+        eventType: 'target.reminder',
+        actorId: 'system',
+        payload: {
+          targetId: 'target',
+          workspaceName: 'Workspace a',
+          targets: [],
+          moreCount: 0,
+          mentions: [{ name: 'Lan', openId: 'ou_lan' }],
+          path: '/ws-a/targets',
+        },
+      },
+      await findTargetRecipients(em, 'workspace-a', 'target.reminder', [group.id]),
+    );
+    await em.flush();
+    const { bundles = [] } = await firstValueFrom(
+      project.claimIntegrationDeliveries({
+        channel: 'lark',
+        workerId: 'wire-worker',
+        limit: 5,
+        leaseSeconds: 30,
+      }),
+    );
+    assert.equal(bundles.length, 1);
+    assert.equal(bundles[0].destinationId, 'oc_a');
+    assert.deepEqual(
+      { ...bundles[0].lark },
+      {
+        appId: 'cli_a',
+        appSecretCiphertext: 'ciphertext-a',
+        domain: 'https://open.larksuite.com',
+      },
+    );
+    assert.deepEqual(JSON.parse(bundles[0].items[0].payloadJson).mentions, [
+      { name: 'Lan', openId: 'ou_lan' },
+    ]);
   });
 });

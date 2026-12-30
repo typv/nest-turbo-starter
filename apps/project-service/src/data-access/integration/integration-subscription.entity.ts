@@ -8,7 +8,7 @@ import {
 import { v7 } from 'uuid';
 
 /** Chat channels that can receive integration events. Add a value per new adapter. */
-export type IntegrationChannel = 'telegram';
+export type IntegrationChannel = 'telegram' | 'lark';
 
 /** What a subscription is attached to: a project's activity or a workspace's targets. */
 export type IntegrationScopeType = 'project' | 'workspace';
@@ -17,7 +17,7 @@ export type IntegrationSubscriptionStatus = 'active' | 'needs_config' | 'disable
 
 /**
  * One external destination (e.g. a Telegram group) that receives a scope's events.
- * Channel-agnostic: `destinationId` is the channel's address (Telegram chat id).
+ * Channel-agnostic: `destinationId` is the channel's address (chat id).
  */
 @Entity({ tableName: 'integration_subscriptions' })
 @Unique({

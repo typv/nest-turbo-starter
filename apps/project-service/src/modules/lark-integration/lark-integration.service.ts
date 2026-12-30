@@ -2,7 +2,7 @@ import {
   ClaimIssueAssignmentNotificationsRequest,
   IssueAssignmentDelivery,
 } from '@app/common';
-import { decryptSecret, encryptSecret } from '@app/common';
+import { encryptSecret } from '@app/common';
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { v7 } from 'uuid';
@@ -12,7 +12,9 @@ import {
   resolveAssignmentDelivery,
 } from './assignment-delivery';
 import { UpdateLarkIntegrationDto } from './dto/update-lark-integration.dto';
+import { LarkApiClient } from './lark-api.client';
 import {
+  IntegrationSubscription,
   IssueAssignmentOutbox,
   Member,
   Team,
@@ -27,7 +29,10 @@ const DEFAULT_LARK_DOMAIN = 'https://open.larksuite.com';
 
 @Injectable()
 export class LarkIntegrationService {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly lark: LarkApiClient,
+  ) {}
 
   private async resolveManagedWorkspace(workspaceIdOrSlug: string, actorId: string) {
     const workspace = await this.em.findOne(Workspace, {
@@ -206,6 +211,11 @@ export class LarkIntegrationService {
           lastErrorCode: null,
         },
       );
+      await tx.nativeUpdate(
+        IntegrationSubscription,
+        { workspaceId: workspace.id, channel: 'lark', lastErrorCode: 'lark_auth' },
+        { status: 'active', lastErrorCode: null },
+      );
       await tx.flush();
     });
 
@@ -341,12 +351,7 @@ export class LarkIntegrationService {
     });
     if (!integration) throw new NotFoundException('Lark integration not configured');
 
-    const secret = this.getDecryptedAppSecret(integration.appSecretCiphertext);
-    const token = await this.fetchTenantToken(
-      integration.domain,
-      integration.appId,
-      secret,
-    );
+    const token = await this.lark.getTenantToken(integration);
 
     const pageSize = Math.min(Math.max(options.pageSize ?? 50, 1), 50);
     const nowSeconds = Math.floor(Date.now() / 1000);
@@ -391,30 +396,6 @@ export class LarkIntegrationService {
         text: extractLarkText(item),
       })),
     };
-  }
-
-  private async fetchTenantToken(domain: string, appId: string, appSecret: string) {
-    const res = await fetch(`${domain}/open-apis/auth/v3/tenant_access_token/internal`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
-      signal: AbortSignal.timeout(15000),
-    });
-    const data = (await res.json().catch(() => null)) as {
-      code?: number;
-      tenant_access_token?: string;
-      msg?: string;
-    } | null;
-    if (!res.ok || !data || data.code !== 0 || !data.tenant_access_token) {
-      throw new BadRequestException(
-        `Lark auth failed (${data?.code ?? res.status}): check App ID / App Secret.`,
-      );
-    }
-    return data.tenant_access_token;
-  }
-
-  getDecryptedAppSecret(ciphertext: string) {
-    return decryptSecret(ciphertext);
   }
 }
 

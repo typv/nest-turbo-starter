@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { MonitorAlertsService } from './monitor-alerts.service';
 import { MonitorCheckScheduler } from './monitor-check-scheduler';
 import { MonitorChecksService } from './monitor-checks.service';
 import { MonitorsController, WorkspaceMonitorsController } from './monitors.controller';
@@ -8,6 +9,11 @@ import { WorkspacesModule } from '../workspaces/workspaces.module';
 @Module({
   imports: [WorkspacesModule],
   controllers: [WorkspaceMonitorsController, MonitorsController],
-  providers: [MonitorsService, MonitorChecksService, MonitorCheckScheduler],
+  providers: [
+    MonitorsService,
+    MonitorAlertsService,
+    MonitorChecksService,
+    MonitorCheckScheduler,
+  ],
 })
 export class MonitorsModule {}

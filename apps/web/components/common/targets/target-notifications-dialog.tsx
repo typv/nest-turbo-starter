@@ -1,0 +1,237 @@
+'use client';
+
+import { type FormEvent, useState } from 'react';
+import { Loader2 } from 'lucide-react';
+import { useTranslations } from 'use-intl';
+import QueryErrorState from '@/components/common/query-error-state';
+import { Button } from '@/components/ui/button';
+import {
+   Dialog,
+   DialogContent,
+   DialogDescription,
+   DialogFooter,
+   DialogHeader,
+   DialogTitle,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import {
+   useLarkMembers,
+   useSaveTargetNotifications,
+   useTargetGroups,
+} from '@/hooks/queries/use-target-notifications-query';
+import { useReturnFocus } from '@/hooks/use-return-focus';
+import { NO_NOTIFICATIONS, type TargetGroup, toNotificationsInput } from '@/lib/target-reminders';
+import type { Target, TargetNotifications } from '@/services/targets.service';
+import { ChoiceList } from './choice-list';
+import { GroupsNotLoaded } from './groups-not-loaded';
+import { IntegrationsLink } from './integrations-link';
+import { ReminderTimesField } from './reminder-times-field';
+
+interface ChoiceFieldProps {
+   chosenIds: string[];
+   onChange: (chosenIds: string[]) => void;
+   disabled: boolean;
+}
+
+interface GroupsFieldProps extends ChoiceFieldProps {
+   groups: TargetGroup[];
+   isLarkEnabled: boolean;
+}
+
+function GroupsField({ groups, isLarkEnabled, chosenIds, onChange, disabled }: GroupsFieldProps) {
+   const t = useTranslations('targets');
+   const tProjects = useTranslations('projects');
+
+   const noteOf = ({ channel, status }: TargetGroup) => {
+      if (channel === 'lark' && !isLarkEnabled) return t('larkBotOff');
+      if (status === 'needs_config') return tProjects('needsAttention');
+      return status === 'disabled' ? tProjects('paused') : undefined;
+   };
+   const renderChannel = (channel: TargetGroup['channel'], legend: string, unnamed: string) => {
+      const ofChannel = groups.filter((group) => group.channel === channel);
+      return (
+         ofChannel.length > 0 && (
+            <ChoiceList
+               legend={legend}
+               choices={ofChannel.map((group) => ({
+                  id: group.id,
+                  label: group.chatTitle || unnamed,
+                  note: noteOf(group),
+               }))}
+               chosenIds={chosenIds}
+               onChange={onChange}
+               disabled={disabled}
+            />
+         )
+      );
+   };
+   const isNoneChosen = !groups.some(({ id }) => chosenIds.includes(id));
+
+   return (
+      <div className="space-y-3">
+         {renderChannel('lark', t('larkGroups'), tProjects('larkGroup'))}
+         {renderChannel('telegram', t('telegramGroups'), tProjects('telegramGroup'))}
+         <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
+            {groups.length === 0 && t('noGroupsToChoose')}
+            {groups.length > 0 && isNoneChosen && t('noGroupChosen')}
+         </p>
+      </div>
+   );
+}
+
+function MentionsField({
+   workspaceId,
+   chosenIds,
+   onChange,
+   disabled,
+}: ChoiceFieldProps & { workspaceId: string }) {
+   const t = useTranslations('targets');
+   const { data: members, error, isPending, refetch } = useLarkMembers(workspaceId);
+
+   return (
+      <ChoiceList
+         legend={t('peopleToMention')}
+         choices={(members ?? []).map(({ id, name, email, openId }) => ({
+            id,
+            label: name || email,
+            note: openId ? undefined : t('noOpenId'),
+            isLocked: !openId,
+         }))}
+         chosenIds={chosenIds}
+         onChange={onChange}
+         disabled={disabled}
+      >
+         {isPending && (
+            <div role="status" aria-busy="true" aria-label={t('loadingMembers')}>
+               <Skeleton className="h-16" />
+            </div>
+         )}
+         {error && !members && (
+            <QueryErrorState
+               compact
+               subject={t('membersSubject')}
+               error={error}
+               onRetry={() => void refetch()}
+            />
+         )}
+         <p className="text-xs text-muted-foreground">{t('mentionHint')}</p>
+         {members?.some(({ openId }) => !openId) && (
+            <IntegrationsLink workspaceId={workspaceId} newTab>
+               {t('addOpenIds')}
+            </IntegrationsLink>
+         )}
+      </ChoiceList>
+   );
+}
+
+interface TargetNotificationsDialogProps {
+   workspaceId: string;
+   target: Target;
+   saved: TargetNotifications;
+   timezone: string;
+   onClose: () => void;
+}
+
+/** Mounted only while open, so its fields always start from the saved values. */
+export function TargetNotificationsDialog({
+   workspaceId,
+   target,
+   saved,
+   timezone,
+   onClose,
+}: TargetNotificationsDialogProps) {
+   const t = useTranslations('targets');
+   const tCommon = useTranslations('common');
+   const returnFocus = useReturnFocus();
+   const save = useSaveTargetNotifications(workspaceId, target.id);
+   const { groups, isLarkEnabled, isReady, isError, retry } = useTargetGroups(workspaceId);
+
+   const [draft, setDraft] = useState<TargetNotifications>({
+      ...saved,
+      times: saved.times.length > 0 ? saved.times : NO_NOTIFICATIONS.times,
+   });
+   const change = (changes: Partial<TargetNotifications>) => setDraft({ ...draft, ...changes });
+
+   // The draft keeps people who are hidden for now, in case they are shown again.
+   const input = toNotificationsInput(draft, groups);
+   const hasLarkGroup = groups.some(
+      ({ id, channel }) => channel === 'lark' && draft.groupIds.includes(id)
+   );
+   const canSubmit =
+      isReady && !save.isPending && (!input.remindersEnabled || input.times.length > 0);
+
+   const handleSubmit = (event: FormEvent) => {
+      event.preventDefault();
+      if (canSubmit) save.mutate(input, { onSuccess: onClose });
+   };
+
+   return (
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+         <DialogContent
+            className="max-h-[90svh] overflow-y-auto sm:max-w-md"
+            onCloseAutoFocus={returnFocus}
+         >
+            <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
+               <DialogHeader className="min-w-0">
+                  <DialogTitle className="pr-6 break-words">
+                     {t('notificationsFor', { name: target.label })}
+                  </DialogTitle>
+                  <DialogDescription>{t('notificationsDescription')}</DialogDescription>
+               </DialogHeader>
+               {isReady ? (
+                  <GroupsField
+                     groups={groups}
+                     isLarkEnabled={isLarkEnabled}
+                     chosenIds={draft.groupIds}
+                     onChange={(groupIds) => change({ groupIds })}
+                     disabled={save.isPending}
+                  />
+               ) : (
+                  <GroupsNotLoaded isError={isError} onRetry={retry} />
+               )}
+               <div className="space-y-1 border-t pt-4">
+                  <div className="flex items-center justify-between gap-2">
+                     <Label htmlFor="target-reminders-enabled">{t('dailyReminders')}</Label>
+                     <Switch
+                        id="target-reminders-enabled"
+                        aria-describedby="target-reminders-hint"
+                        checked={draft.remindersEnabled}
+                        onCheckedChange={(remindersEnabled) => change({ remindersEnabled })}
+                        disabled={save.isPending}
+                     />
+                  </div>
+                  <p id="target-reminders-hint" className="text-xs text-muted-foreground">
+                     {t('dailyRemindersHint', { timezone })}
+                  </p>
+               </div>
+               {draft.remindersEnabled && (
+                  <ReminderTimesField
+                     times={draft.times}
+                     onChange={(times) => change({ times })}
+                     disabled={save.isPending}
+                  />
+               )}
+               {draft.remindersEnabled && hasLarkGroup && (
+                  <MentionsField
+                     workspaceId={workspaceId}
+                     chosenIds={draft.mentionMemberIds}
+                     onChange={(mentionMemberIds) => change({ mentionMemberIds })}
+                     disabled={save.isPending}
+                  />
+               )}
+               <DialogFooter>
+                  <Button type="button" variant="ghost" onClick={onClose}>
+                     {tCommon('cancel')}
+                  </Button>
+                  <Button type="submit" disabled={!canSubmit}>
+                     {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                     {tCommon('save')}
+                  </Button>
+               </DialogFooter>
+            </form>
+         </DialogContent>
+      </Dialog>
+   );
+}

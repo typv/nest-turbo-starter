@@ -32,6 +32,8 @@ import {
   Team,
   TeamMember,
   Workspace,
+  WorkspaceLarkIntegration,
+  WorkspaceLarkMember,
   WorkspaceMember,
 } from '../../data-access';
 import { ALL_ENTITIES } from '../../data-access/all.entity';
@@ -54,10 +56,20 @@ import { ProjectTelegramIntegrationController } from '../integrations/project-te
 import { ProjectTelegramIntegrationService } from '../integrations/project-telegram-integration.service';
 import { WorkspaceTelegramIntegrationController } from '../integrations/workspace-telegram-integration.controller';
 import { WorkspaceTelegramIntegrationService } from '../integrations/workspace-telegram-integration.service';
+import { WorkspaceTelegramMembersController } from '../integrations/workspace-telegram-members.controller';
+import { WorkspaceTelegramMembersService } from '../integrations/workspace-telegram-members.service';
 import { IssueStatusesController } from '../issue-statuses/issue-statuses.controller';
 import { IssueStatusesService } from '../issue-statuses/issue-statuses.service';
+import { LarkApiClient } from '../lark-integration/lark-api.client';
+import { LarkIntegrationController } from '../lark-integration/lark-integration.controller';
+import { LarkIntegrationService } from '../lark-integration/lark-integration.service';
+import { ProjectLarkGroupsController } from '../lark-integration/project-lark-groups.controller';
+import { ProjectLarkGroupsService } from '../lark-integration/project-lark-groups.service';
+import { WorkspaceLarkGroupsController } from '../lark-integration/workspace-lark-groups.controller';
+import { WorkspaceLarkGroupsService } from '../lark-integration/workspace-lark-groups.service';
 import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
+import { MonitorAlertsService } from '../monitors/monitor-alerts.service';
 import { MonitorChecksService } from '../monitors/monitor-checks.service';
 import {
   MonitorsController,
@@ -66,7 +78,8 @@ import {
 import { MonitorsService } from '../monitors/monitors.service';
 import { PresenceService } from '../presence/presence.service';
 import { TargetEntriesService } from '../targets/target-entries.service';
-import { TargetReminderSettingsService } from '../targets/target-reminder-settings.service';
+import { TargetNotificationsController } from '../targets/target-notifications.controller';
+import { TargetNotificationsService } from '../targets/target-notifications.service';
 import { TargetsAccess } from '../targets/targets-access';
 import { TargetsController } from '../targets/targets.controller';
 import { TargetsService } from '../targets/targets.service';
@@ -109,6 +122,12 @@ const E2E_STORAGE = {
   getPresignedPreviewUrl: async (key: string) => `https://storage.test/${key}`,
 };
 
+const E2E_LARK_CHATS = [
+  { chatId: 'oc_e2e_sales', name: 'Lark Sales' },
+  { chatId: 'oc_e2e_support', name: 'Lark Support' },
+];
+const E2E_LARK_MEMBER = { memberId: 'member-workspace-only', openId: 'ou_e2e_member' };
+
 let testOrm: MikroORM<PostgreSqlDriver> | undefined;
 
 @Controller('__e2e')
@@ -144,6 +163,38 @@ class TelegramBotE2EController {
   }
 }
 
+/** Sets up Lark on demand, so the other browser tests see a workspace without it. */
+@Controller('__e2e/lark')
+class LarkE2EController {
+  constructor(private readonly em: EntityManager) {}
+
+  @Public()
+  @Post('configure')
+  async configure() {
+    const workspaceId = 'workspace-test';
+    await this.em.upsert(WorkspaceLarkIntegration, {
+      id: 'lark-test',
+      workspaceId,
+      appId: 'cli_e2e',
+      appSecretCiphertext: 'never-decrypted',
+      domain: 'https://open.larksuite.com',
+      groupChatId: 'oc_e2e_assignments',
+      enabled: true,
+      agentEnabled: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await this.em.upsert(WorkspaceLarkMember, {
+      id: 'lark-member-test',
+      workspaceId,
+      ...E2E_LARK_MEMBER,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    return { chats: E2E_LARK_CHATS, member: E2E_LARK_MEMBER };
+  }
+}
+
 /** Plays the passing of a minute: checks every server, all with the given result. */
 @Controller('__e2e/monitors')
 class MonitorE2EController {
@@ -166,6 +217,9 @@ class MonitorE2EController {
 
 // tsx does not emit Nest's constructor type metadata; bind controller tokens explicitly.
 Inject(IntegrationLinkCodeService)(TelegramBotE2EController, undefined, 0);
+Inject(EntityManager)(LarkE2EController, undefined, 0);
+Inject(LarkIntegrationService)(LarkIntegrationController, undefined, 0);
+Inject(WorkspaceLarkGroupsService)(WorkspaceLarkGroupsController, undefined, 0);
 Inject(JwtService)(IssueBulkE2ESessionController, undefined, 0);
 Inject(IssuesService)(IssuesController, undefined, 0);
 Inject(IssueStatusesService)(IssueStatusesController, undefined, 0);
@@ -187,9 +241,12 @@ Inject(CostFilesService)(CostsController, undefined, 1);
 Inject(ExchangeRatesService)(ExchangeRatesController, undefined, 0);
 Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
-Inject(TargetReminderSettingsService)(TargetsController, undefined, 2);
+Inject(TargetNotificationsService)(TargetNotificationsController, undefined, 0);
 Inject(InboxService)(InboxController, undefined, 0);
 Inject(MonitorsService)(MonitorsController, undefined, 0);
+Inject(MonitorAlertsService)(MonitorsController, undefined, 1);
+Inject(ProjectLarkGroupsService)(ProjectLarkGroupsController, undefined, 0);
+Inject(WorkspaceTelegramMembersService)(WorkspaceTelegramMembersController, undefined, 0);
 Inject(MonitorsService)(WorkspaceMonitorsController, undefined, 0);
 Inject(MonitorChecksService)(MonitorE2EController, undefined, 0);
 
@@ -212,8 +269,14 @@ const TELEGRAM_CONFIG = {
     ProjectTelegramIntegrationController,
     TelegramBotE2EController,
     WorkspaceTelegramIntegrationController,
+    WorkspaceTelegramMembersController,
+    LarkE2EController,
+    LarkIntegrationController,
+    WorkspaceLarkGroupsController,
+    ProjectLarkGroupsController,
     CostsController,
     ExchangeRatesController,
+    TargetNotificationsController,
     TargetsController,
     InboxController,
     MonitorsController,
@@ -299,6 +362,37 @@ const TELEGRAM_CONFIG = {
         ),
       inject: [EntityManager, WorkspacesService, IntegrationLinkCodeService],
     },
+    { provide: LarkApiClient, useValue: { listBotChats: async () => E2E_LARK_CHATS } },
+    {
+      provide: LarkIntegrationService,
+      useFactory: (em: EntityManager, lark: LarkApiClient) =>
+        new LarkIntegrationService(em, lark),
+      inject: [EntityManager, LarkApiClient],
+    },
+    {
+      provide: WorkspaceLarkGroupsService,
+      useFactory: (
+        em: EntityManager,
+        workspaces: WorkspacesService,
+        lark: LarkApiClient,
+      ) => new WorkspaceLarkGroupsService(em, workspaces, lark),
+      inject: [EntityManager, WorkspacesService, LarkApiClient],
+    },
+    ...[MonitorAlertsService, WorkspaceTelegramMembersService].map((Service) => ({
+      provide: Service,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new Service(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    })),
+    {
+      provide: ProjectLarkGroupsService,
+      useFactory: (
+        em: EntityManager,
+        workspaces: WorkspacesService,
+        lark: LarkApiClient,
+      ) => new ProjectLarkGroupsService(em, workspaces, lark),
+      inject: [EntityManager, WorkspacesService, LarkApiClient],
+    },
     {
       provide: CostsAccess,
       useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
@@ -329,7 +423,7 @@ const TELEGRAM_CONFIG = {
         new TargetsAccess(em, workspaces),
       inject: [EntityManager, WorkspacesService],
     },
-    ...[TargetsService, TargetEntriesService, TargetReminderSettingsService].map(
+    ...[TargetsService, TargetEntriesService, TargetNotificationsService].map(
       (Service) => ({
         provide: Service,
         useFactory: (em: EntityManager, access: TargetsAccess) => new Service(em, access),

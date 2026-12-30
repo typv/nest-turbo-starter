@@ -1,12 +1,12 @@
-# Circle Lark assignment bot
+# Circle Lark bot
 
-Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. Members can also mention the bot in that group to create or reassign an issue. The bot reads only messages that mention it. Notifications and these two commands do not use AI; an optional [AI agent](#ask-the-ai-agent), off by default, answers questions and carries out requests in natural language.
+Circle can connect a regular Lark custom app bot to each workspace. When an issue is assigned or reassigned, Circle posts the issue identifier/title to that workspace’s configured group and mentions the assignee. It can also post the progress of [workspace targets](#workspace-targets) to any number of groups. Members can also mention the bot in that group to create or reassign an issue. The bot reads only messages that mention it. Notifications and these two commands do not use AI; an optional [AI agent](#ask-the-ai-agent), off by default, answers questions and carries out requests in natural language.
 
 ## Create the Lark app
 
 1. In the [Lark Developer Console](https://open.larksuite.com/), create a company custom app in the tenant used by the workspace.
 2. Enable the **Bot** capability and set its name and avatar.
-3. Add the current Lark permission required to send group messages. The app does not need contact-directory access. Inbound events are needed only for [commands](#create-and-assign-issues-from-lark). Review the scope and release requirements in the Developer Console before releasing the app.
+3. Add the current Lark permission required to send group messages. The app does not need contact-directory access. Inbound events are needed only for [commands](#create-and-assign-issues-from-lark). To choose groups for [workspace targets](#workspace-targets) or [project servers](#project-servers), also add `im:chat:readonly`. Review the scope and release requirements in the Developer Console before releasing the app; a new permission works only after a new version is released.
 4. Release a test version to the intended users and add the bot to the destination group.
 5. Keep the App ID and App Secret available to the workspace admin. The App Secret is encrypted by Circle before it is stored.
 
@@ -39,6 +39,7 @@ For local development, provide these settings through your local environment con
 | `GRPC_PROJECT_SERVICE_PORT` | `3314` | both services |
 | `LARK_BOT_SERVICE_APP_PORT` | `3305` | lark-bot-service HTTP health endpoint |
 | `LARK_BOT_POLL_INTERVAL_MS` | `5000` | lark-bot-service outbox polling interval |
+| `CIRCLE_WEB_URL` | `http://localhost:3001` | lark-bot-service, for links in target messages |
 
 Build and start the services using the repository scripts:
 
@@ -51,7 +52,7 @@ pnpm --filter lark-bot-service start:dev
 
 For Compose, use the repository’s normal build/start workflow. Set the encryption key only when enabling Lark notifications. In production, `deploy.sh` builds and starts `lark-bot-service`; set the key in the server's `.env` first. Apply the project-service migration through the normal migration workflow after taking the database backup required by your deployment process.
 
-The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports worker state and the last successful poll/error code; it never includes app credentials or message payloads.
+The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports worker state and the last successful poll/error code, with the target message worker under `targetDelivery`; it never includes app credentials or message payloads.
 
 ## Verify delivery
 
@@ -61,9 +62,36 @@ The health endpoint is `/circle/lark-bot/health` on port `3305`. It reports work
 4. Configure another Circle workspace with a separate test group and mapping. Confirm its issue notifications go only to its own group.
 5. Check the Integrations page’s delivery counts for pending, needs-configuration, and failed events. Correct a missing workspace mapping or integration and save to requeue blocked events.
 
-Delivery uses a transactional outbox, leases, acknowledgements, and bounded retries. Lark does not provide an idempotency key for message creation, so a process/network failure after Lark accepts a message but before Circle records the acknowledgement can result in a duplicate; delivery is at-least-once in that failure window.
+Delivery uses a transactional outbox, leases, acknowledgements, and bounded retries. Each message carries the delivery id as Lark's `uuid`, so sending it again within one hour after a lost response does not create a duplicate. After that hour delivery is at-least-once.
 
 Disable the workspace integration to stop new posts. Existing pending events remain available for review. Circle issue assignments and in-app notifications continue to work independently.
+
+## Workspace targets
+
+Workspace owners and admins open **Targets** → **Chat groups** → **Lark** → **Connect group** and choose from the groups the bot is in. This needs the workspace's Lark app to be configured and enabled, with the `im:chat:readonly` permission.
+
+- A linked group receives messages only about the targets that choose it: every recorded result, reaching the target and, if turned on, daily reminders. The rules are in [telegram-bot-setup.md](./telegram-bot-setup.md#workspace-targets).
+- The reminders of a target can tag workspace members who have an `open_id` under **Member mentions**. Someone whose `open_id` is removed later is no longer tagged; the reminder is still sent. If Lark rejects the tags, the message is sent again with plain names. A person must be in the group to be notified.
+- Turning the workspace's Lark integration off stops these messages and cancels the unsent ones.
+- After changing the Lark app, check that the new bot is in each linked group and update every `open_id`.
+
+A group that cannot receive messages is marked *Needs attention* and its unsent messages are cancelled. Other groups are not affected:
+
+| `lastErrorCode` | Meaning | Fix |
+|---|---|---|
+| `lark_230002`, `lark_230034` | The bot is not in the group, or the group is gone | Add the bot back, then **Re-enable** |
+| `lark_230018`, `lark_230035` | The group does not let the bot post | Allow it to post, then **Re-enable** |
+| `lark_230006`, `lark_230027`, `lark_99991672` | The app has no bot capability or may not send messages | Fix it in the Developer Console, release a new version, then **Re-enable** |
+| `lark_230075` | Encrypted group | Use another group |
+| `lark_auth` | Wrong App ID or App Secret | Correct them in **Integrations**; saving re-enables the groups |
+
+Rate limits and Lark outages are retried until the message is sent. Unknown errors are given up after 10 attempts.
+
+## Project servers
+
+A project's **Settings** tab → **Connect Lark group** links groups that are told when a server of the project goes down or comes back, and only that. Project managers, not only workspace admins, can do this, and they see the names of all groups the bot is in. Whom the bot tags, and what happens when a group does not let it tag everyone, is described in [project-uptime.md](./project-uptime.md#tagging-people).
+
+The requirements and the *Needs attention* codes above apply to these groups as well.
 
 ## Create and assign issues from Lark
 

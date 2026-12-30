@@ -12,6 +12,8 @@ export const INTEGRATION_EVENT_GROUPS = [
          'project.milestone_deleted',
          'project.milestone_toggled',
          'project.deleted',
+         'project.server_down',
+         'project.server_recovered',
       ],
    },
    {
@@ -29,7 +31,19 @@ export const INTEGRATION_EVENT_GROUPS = [
    },
 ] as const;
 
-/** Explains `lastErrorCode` values reported by the Telegram adapter. */
+const LARK_ERRORS: Record<string, Parameters<Translator<'catalog'>>[0]> = {
+   lark_230002: 'larkError.botRemoved',
+   lark_230034: 'larkError.botRemoved',
+   lark_230018: 'larkError.noRights',
+   lark_230035: 'larkError.noRights',
+   lark_230027: 'larkError.appPermission',
+   lark_230006: 'larkError.appPermission',
+   lark_99991672: 'larkError.appPermission',
+   lark_230075: 'larkError.encryptedGroup',
+   lark_auth: 'larkError.credentials',
+};
+
+/** Explains `lastErrorCode` values reported by the Telegram and Lark adapters. */
 export function describeTelegramError(
    code: string | null,
    t: Translator<'catalog'>
@@ -44,5 +58,7 @@ export function describeTelegramError(
    if (code === 'telegram_chat_not_found') {
       return t('telegramError.chatNotFound');
    }
+   const larkError = LARK_ERRORS[code];
+   if (larkError) return t(larkError);
    return t('telegramError.other', { code });
 }

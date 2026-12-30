@@ -5,7 +5,6 @@ import { ApiError } from '@/services/api-client';
 import {
    type RecordTargetEntryPayload,
    type TargetDetails,
-   type TargetReminders,
    targetsService,
 } from '@/services/targets.service';
 import { targetKeys } from './keys';
@@ -98,25 +97,4 @@ export function useRemoveTargetEntry(targetId: string) {
       (entryId: string) => targetsService.removeEntry(targetId, entryId),
       () => t('resultDeleted')
    );
-}
-
-export function useTargetReminders(workspaceId: string) {
-   return useQuery({
-      queryKey: targetKeys.reminders(workspaceId),
-      queryFn: () => targetsService.getReminders(workspaceId),
-   });
-}
-
-export function useSaveTargetReminders(workspaceId: string) {
-   const t = useTranslations('targets');
-   const queryClient = useQueryClient();
-   return useMutation({
-      mutationFn: (reminders: TargetReminders) =>
-         targetsService.saveReminders(workspaceId, reminders),
-      onSuccess: (saved) => {
-         queryClient.setQueryData(targetKeys.reminders(workspaceId), saved);
-         toast.success(t('remindersSaved'));
-      },
-      onError: (error: Error) => toast.error(error.message || t('couldNotSave')),
-   });
 }

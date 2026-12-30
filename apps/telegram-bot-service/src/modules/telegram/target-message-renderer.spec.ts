@@ -74,7 +74,24 @@ describe('target message renderer', () => {
     expect(text).not.toMatch(/<u>|<i>/);
   });
 
-  it('lists running targets in one reminder', () => {
+  it('reminds of one target', () => {
+    const text = render('target.reminder', {
+      targetId: 't1',
+      workspaceName: 'Acme',
+      targets: [target({ label: '<b>x', dueDate: '2026-12-20', overdue: true })],
+      moreCount: 0,
+      path: '/acme/targets',
+    });
+    expect(text).toBe(
+      [
+        '🎯 <b>&lt;b&gt;x</b> — ⚠️ quá hạn 20/12/2026',
+        '8 / 10 khách (80%), còn 2 khách',
+        '<a href="https://pm.example.test/acme/targets">Xem target</a>',
+      ].join('\n'),
+    );
+  });
+
+  it('still lists the targets of reminders queued by older versions', () => {
     const text = render('target.reminder', {
       workspaceName: 'Acme',
       targets: [
@@ -95,6 +112,24 @@ describe('target message renderer', () => {
         '<a href="https://pm.example.test/acme/targets">Xem tất cả target</a>',
       ].join('\n\n'),
     );
+  });
+
+  it('ignores who a reminder tags, because only Lark can', () => {
+    const reminder = {
+      workspaceName: 'Acme',
+      targets: [target()],
+      moreCount: 0,
+      path: '/acme/targets',
+    };
+    const text = render('target.reminder', reminder);
+    expect(text).toContain('Khách mới');
+    expect(
+      render('target.reminder', {
+        ...reminder,
+        targetId: 't1',
+        mentions: [{ name: 'An', openId: 'ou_1' }],
+      }),
+    ).toBe(text);
   });
 
   it('fits the longest reminder into one message', () => {

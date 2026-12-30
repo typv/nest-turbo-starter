@@ -30,8 +30,9 @@ export interface TargetEntryEventPayload {
   path: string;
 }
 
-/** Payload of `target.reminder`: the running targets, most urgent first. */
+/** Payload of `target.reminder`. Older versions listed several targets in one message. */
 export interface TargetReminderEventPayload {
+  targetId: string;
   workspaceName: string;
   targets: {
     label: string;
@@ -42,8 +43,27 @@ export interface TargetReminderEventPayload {
     dueDate: string | null;
     overdue: boolean;
   }[];
-  /** Running targets left out to keep the message short. */
+  /** Targets left out of the list. */
   moreCount: number;
+  /** People to tag, for channels that can. */
+  mentions: { name: string; openId: string }[];
+  path: string;
+}
+
+/** Payload of `project.server_down` and `project.server_recovered`. Never holds the URL. */
+export interface ServerEventPayload {
+  projectName: string;
+  monitorName: string;
+  host: string;
+  errorCode: string;
+  /** ISO times of the outage; `endedAt` is null while the server is down. */
+  startedAt: string;
+  endedAt: string | null;
+  timezone: string;
+  /** People to tag; a missing account means that the channel can only name them. */
+  mentions: { name: string; openId: string | null; telegramUsername: string | null }[];
+  /** Everyone in the group, for channels that can. */
+  mentionAll: boolean;
   path: string;
 }
 
@@ -73,7 +93,11 @@ export class IntegrationEvent {
   correlationId?: string | null;
 
   @Property({ type: 'jsonb' })
-  payload: IntegrationEventPayload | TargetEntryEventPayload | TargetReminderEventPayload;
+  payload:
+    | IntegrationEventPayload
+    | TargetEntryEventPayload
+    | TargetReminderEventPayload
+    | ServerEventPayload;
 
   @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
   createdAt: Date = new Date();

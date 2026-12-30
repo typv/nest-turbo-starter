@@ -127,7 +127,9 @@
          "milestone_updated": "Sửa milestone",
          "milestone_deleted": "Xóa milestone",
          "milestone_toggled": "Hoàn thành hoặc mở lại milestone",
-         "deleted": "Xóa dự án"
+         "deleted": "Xóa dự án",
+         "server_down": "Server chết",
+         "server_recovered": "Server sống lại"
       },
       "issue": {
          "created": "Tạo issue",
@@ -145,6 +147,13 @@
       "noRights": "Bot không được phép gửi tin trong nhóm này. Hãy cho thành viên (hoặc bot) gửi tin rồi bật lại.",
       "chatNotFound": "Telegram không còn tìm thấy nhóm này. Hãy liên kết lại nhóm.",
       "other": "Lỗi khi gửi tin ({code})."
+   },
+   "larkError": {
+      "botRemoved": "Bot không còn trong nhóm, hoặc nhóm không còn. Hãy thêm lại bot rồi bật lại.",
+      "noRights": "Nhóm không cho bot gửi tin. Hãy mở quyền gửi rồi bật lại.",
+      "appPermission": "App Lark thiếu quyền gửi tin hoặc chưa bật tính năng bot. Hãy sửa trong Developer Console, phát hành bản mới rồi bật lại.",
+      "encryptedGroup": "Nhóm mã hóa không nhận được tin của bot.",
+      "credentials": "Sai App ID hoặc App Secret. Hãy sửa ở trang Tích hợp rồi bật lại."
    },
    "issueFilter": {
       "title": "Tiêu đề",

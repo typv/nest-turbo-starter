@@ -19,6 +19,7 @@ import {
   WorkspaceMember,
 } from '../../data-access';
 import { Migration20261230130000 } from '../../database/migrations/Migration20261230130000';
+import { Migration20261230140000 } from '../../database/migrations/Migration20261230140000';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
@@ -446,20 +447,25 @@ describe('Project monitors', () => {
     });
   });
 
-  it('has a migration that matches the entities', async () => {
+  it('has migrations that match the entities', async () => {
     const connection = orm!.em.getConnection();
     const describeTables = async (schema: string) =>
       connection.execute(
         `select table_name, column_name, data_type, character_maximum_length, is_nullable
          from information_schema.columns
-         where table_schema = ? and table_name like 'project_monitor%'
+         where table_schema = ?
+           and (table_name like 'project_monitor%' or table_name = 'workspace_telegram_members')
          order by table_name, column_name`,
         [schema],
       );
     const schema = `${orm!.config.get('schema')}_migration`;
     const migrate = async (direction: 'up' | 'down') => {
-      const migration = new Migration20261230130000(orm!.driver, orm!.config);
-      await migration[direction]();
+      const migrations = [Migration20261230130000, Migration20261230140000].map(
+        (Migration) => new Migration(orm!.driver, orm!.config),
+      );
+      // The latest migration is the first to be reverted.
+      if (direction === 'down') migrations.reverse();
+      for (const migration of migrations) await migration[direction]();
       await orm!.em.fork().transactional(async (tx) => {
         await tx
           .getConnection()
@@ -469,7 +475,7 @@ describe('Project monitors', () => {
             'run',
             tx.getTransactionContext(),
           );
-        for (const query of migration.getQueries()) {
+        for (const query of migrations.flatMap((migration) => migration.getQueries())) {
           await tx
             .getConnection()
             .execute(String(query), [], 'run', tx.getTransactionContext());
@@ -480,7 +486,7 @@ describe('Project monitors', () => {
     try {
       await migrate('up');
       const migrated = await describeTables(schema);
-      assert.equal(migrated.length, 22);
+      assert.equal(migrated.length, 33);
       assert.deepEqual(migrated, await describeTables(orm!.config.get('schema')!));
       await migrate('down');
       assert.deepEqual(await describeTables(schema), []);

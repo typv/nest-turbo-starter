@@ -52,6 +52,7 @@ import { LabelsController } from '../labels/labels.controller';
 import { LabelsService } from '../labels/labels.service';
 import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
+import { MonitorAlertsService } from '../monitors/monitor-alerts.service';
 import {
   MonitorsController,
   WorkspaceMonitorsController,
@@ -62,7 +63,6 @@ import { ProjectStatusesService } from '../project-statuses/project-statuses.ser
 import { ProjectsController } from '../projects/projects.controller';
 import { ProjectsService } from '../projects/projects.service';
 import { TargetEntriesService } from '../targets/target-entries.service';
-import { TargetReminderSettingsService } from '../targets/target-reminder-settings.service';
 import { TargetsAccess } from '../targets/targets-access';
 import { TargetsController } from '../targets/targets.controller';
 import { TargetsService } from '../targets/targets.service';
@@ -130,11 +130,6 @@ const services: [Type, (em: EntityManager, workspaces: WorkspacesService) => unk
       (em, workspaces) => new TargetEntriesService(em, new TargetsAccess(em, workspaces)),
     ],
     [
-      TargetReminderSettingsService,
-      (em, workspaces) =>
-        new TargetReminderSettingsService(em, new TargetsAccess(em, workspaces)),
-    ],
-    [
       DocumentsService,
       (em, workspaces) => new DocumentsService(em, new DocumentsAccess(em, workspaces)),
     ],
@@ -147,6 +142,7 @@ const services: [Type, (em: EntityManager, workspaces: WorkspacesService) => unk
       (em, workspaces) => new SearchService(em, new DocumentsAccess(em, workspaces)),
     ],
     [MonitorsService, (em, workspaces) => new MonitorsService(em, workspaces)],
+    [MonitorAlertsService, (em, workspaces) => new MonitorAlertsService(em, workspaces)],
   ];
 const controllers: [Type, ...Type[]][] = [
   [WorkspacesController, WorkspacesService],
@@ -162,17 +158,12 @@ const controllers: [Type, ...Type[]][] = [
   [MembersController, MembersService],
   [CostsController, CostsService, CostFilesService],
   [ExchangeRatesController, ExchangeRatesService],
-  [
-    TargetsController,
-    TargetsService,
-    TargetEntriesService,
-    TargetReminderSettingsService,
-  ],
+  [TargetsController, TargetsService, TargetEntriesService],
   [FoldersController, FoldersService],
   [SearchController, SearchService],
   [DocumentsController, DocumentsService],
   [WorkspaceMonitorsController, MonitorsService],
-  [MonitorsController, MonitorsService],
+  [MonitorsController, MonitorsService, MonitorAlertsService],
 ];
 // tsx does not emit Nest's design metadata, so name each controller's services here.
 for (const [controller, ...injected] of controllers)
@@ -663,8 +654,9 @@ describe('Agent access', () => {
       ['POST', '/costs/bills/b1/files'],
       ['GET', '/costs/files/f1/download'],
       ['DELETE', '/costs/files/f1'],
-      ['GET', '/targets/reminder-settings'],
-      ['PUT', '/targets/reminder-settings'],
+      ['GET', '/targets/notifications'],
+      ['PUT', '/targets/notifications/timezone'],
+      ['PUT', '/targets/target-id/notifications'],
       ['POST', '/documents/files/presign'],
       ['GET', '/documents/d1/download'],
       ['GET', '/documents/trash'],

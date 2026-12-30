@@ -138,6 +138,12 @@ export interface IntegrationDeliveryItem {
   createdAt: string;
 }
 
+export interface LarkAppCredentials {
+  appId: string;
+  appSecretCiphertext: string;
+  domain: string;
+}
+
 export interface IntegrationDeliveryBundle {
   deliveryIds: string[];
   subscriptionId: string;
@@ -145,6 +151,8 @@ export interface IntegrationDeliveryBundle {
   correlationId?: string;
   items: IntegrationDeliveryItem[];
   attempts: number;
+  /** Set only for the `lark` channel. */
+  lark?: LarkAppCredentials;
 }
 
 export interface ClaimIntegrationDeliveriesResponse {

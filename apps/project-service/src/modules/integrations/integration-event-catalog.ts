@@ -1,5 +1,13 @@
 import type { IntegrationScopeType } from '../../data-access';
 
+/** A monitored server of the project stopped answering, or answers again. */
+export const SERVER_EVENT_TYPES = [
+  'project.server_down',
+  'project.server_recovered',
+] as const;
+
+export type ServerEventType = (typeof SERVER_EVENT_TYPES)[number];
+
 /**
  * Event types that integrations (Telegram today) can subscribe to. Subscriptions store a
  * subset of these as their filter; anything not listed here is never published.
@@ -13,6 +21,7 @@ export const INTEGRATION_EVENT_TYPES = [
   'project.milestone_deleted',
   'project.milestone_toggled',
   'project.deleted',
+  ...SERVER_EVENT_TYPES,
   'issue.created',
   'issue.status_changed',
   'issue.assigned',
@@ -31,6 +40,7 @@ export const DEFAULT_INTEGRATION_EVENT_FILTER: readonly IntegrationEventType[] =
   'project.milestone_added',
   'project.milestone_toggled',
   'project.deleted',
+  ...SERVER_EVENT_TYPES,
   'issue.created',
   'issue.status_changed',
   'issue.assigned',

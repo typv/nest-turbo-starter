@@ -1,5 +1,6 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import { Injectable, Logger } from '@nestjs/common';
+import { publishServerEvent } from './monitor-events';
 import { isOnline, probeUrl } from './monitor-probe';
 import { nextMonitorState } from './monitor-state';
 import { HOUR_MS, startOfHour } from './uptime';
@@ -98,15 +99,18 @@ export class MonitorChecksService {
         lastErrorCode: errorCode,
       });
       if (transition === 'down') {
-        tx.persist(
-          new ProjectMonitorIncident({
-            monitorId: id,
-            startedAt: state.failingSince!,
-            errorCode: errorCode!,
-          }),
-        );
+        const incident = new ProjectMonitorIncident({
+          monitorId: id,
+          startedAt: state.failingSince!,
+          errorCode: errorCode!,
+        });
+        tx.persist(incident);
+        await publishServerEvent(tx, 'project.server_down', monitor, incident);
       } else if (transition === 'recovered') {
-        await closeIncident(tx, id, startedAt);
+        const incident = await closeIncident(tx, id, startedAt);
+        if (incident) {
+          await publishServerEvent(tx, 'project.server_recovered', monitor, incident);
+        }
       }
     });
   }

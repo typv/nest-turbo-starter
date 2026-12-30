@@ -28,7 +28,12 @@ import { LabelGroup } from './label/label-group.entity';
 import { IssueLabel, Label, ProjectLabel } from './label/label.entity';
 import { MemberPreference } from './member/member-preference.entity';
 import { Member } from './member/member.entity';
-import { ProjectMonitor, ProjectMonitorHour, ProjectMonitorIncident } from './monitor';
+import {
+  ProjectMonitor,
+  ProjectMonitorAlerts,
+  ProjectMonitorHour,
+  ProjectMonitorIncident,
+} from './monitor';
 import { NotificationPreference } from './notification/notification-preference.entity';
 import { Notification } from './notification/notification.entity';
 import { ProjectActivity } from './project/project-activity.entity';
@@ -42,6 +47,7 @@ import { ProjectTemplate } from './project/project-template.entity';
 import { ProjectUpdate } from './project/project-update.entity';
 import { Project } from './project/project.entity';
 import { Review } from './review/review.entity';
+import { TargetNotificationConfig } from './target/target-notification-config.entity';
 import { TargetReminderSettings } from './target/target-reminder-settings.entity';
 import { Target, TargetEntry } from './target/target.entity';
 import { TeamMember } from './team/team-member.entity';
@@ -53,6 +59,7 @@ import { WorkspaceLarkAgentConfig } from './workspace/workspace-lark-agent-confi
 import { WorkspaceLarkIntegration } from './workspace/workspace-lark-integration.entity';
 import { WorkspaceLarkMember } from './workspace/workspace-lark-member.entity';
 import { WorkspaceMember } from './workspace/workspace-member.entity';
+import { WorkspaceTelegramMember } from './workspace/workspace-telegram-member.entity';
 import { Workspace } from './workspace/workspace.entity';
 
 export * from './workspace';
@@ -79,6 +86,7 @@ export const ALL_ENTITIES = [
   WorkspaceLarkAgentConfig,
   WorkspaceLarkIntegration,
   WorkspaceLarkMember,
+  WorkspaceTelegramMember,
   LarkCommandReceipt,
   WorkspaceMember,
   WorkspaceInvitation,
@@ -107,6 +115,7 @@ export const ALL_ENTITIES = [
   ProjectMonitor,
   ProjectMonitorHour,
   ProjectMonitorIncident,
+  ProjectMonitorAlerts,
   Cycle,
   CycleHistory,
   CycleSettings,
@@ -132,6 +141,7 @@ export const ALL_ENTITIES = [
   ExchangeRate,
   Target,
   TargetEntry,
+  TargetNotificationConfig,
   TargetReminderSettings,
   Notification,
   NotificationPreference,

@@ -13,19 +13,28 @@ import { after, before, describe, it } from 'node:test';
 import 'reflect-metadata';
 import request from 'supertest';
 import {
+  TargetNotificationsDto,
+  TargetTimezoneDto,
+} from './dto/target-notifications.dto';
+import {
   CreateTargetDto,
   CreateTargetEntryDto,
   ListTargetsQueryDto,
-  SaveTargetRemindersDto,
   TargetWorkspaceQueryDto,
   UpdateTargetDto,
 } from './dto/target.dto';
 import { TargetEntriesService } from './target-entries.service';
-import { TargetReminderSettingsService } from './target-reminder-settings.service';
+import { TargetNotificationsController } from './target-notifications.controller';
+import { TargetNotificationsService } from './target-notifications.service';
 import { TargetsAccess } from './targets-access';
 import { TargetsController } from './targets.controller';
 import { TargetsService } from './targets.service';
-import { Member, Workspace, WorkspaceMember } from '../../data-access';
+import {
+  IntegrationSubscription,
+  Member,
+  Workspace,
+  WorkspaceMember,
+} from '../../data-access';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
 import {
@@ -41,26 +50,31 @@ let orm: MikroORM<PostgreSqlDriver>;
 // tsx does not emit Nest's design metadata; declare what the pipe and DI need.
 Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
-Inject(TargetReminderSettingsService)(TargetsController, undefined, 2);
-const paramTypes = (method: string, types: unknown[]) =>
-  Reflect.defineMetadata('design:paramtypes', types, TargetsController.prototype, method);
+Inject(TargetNotificationsService)(TargetNotificationsController, undefined, 0);
+const paramTypes = (
+  method: string,
+  types: unknown[],
+  controller: object = TargetsController.prototype,
+) => Reflect.defineMetadata('design:paramtypes', types, controller, method);
 paramTypes('list', [ListTargetsQueryDto, String]);
 paramTypes('create', [CreateTargetDto, String]);
 paramTypes('update', [String, UpdateTargetDto, String]);
-paramTypes('getReminderSettings', [TargetWorkspaceQueryDto, String]);
-paramTypes('saveReminderSettings', [
-  TargetWorkspaceQueryDto,
-  SaveTargetRemindersDto,
-  String,
-]);
 paramTypes('record', [String, CreateTargetEntryDto, String]);
+const notifications = TargetNotificationsController.prototype;
+paramTypes('list', [TargetWorkspaceQueryDto, String], notifications);
+paramTypes(
+  'setTimezone',
+  [TargetWorkspaceQueryDto, TargetTimezoneDto, String],
+  notifications,
+);
+paramTypes('save', [String, TargetNotificationsDto, String], notifications);
 
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.register({ secret: SECRET }),
   ],
-  controllers: [TargetsController],
+  controllers: [TargetNotificationsController, TargetsController],
   providers: [
     { provide: EntityManager, useFactory: () => orm.em },
     {
@@ -81,9 +95,9 @@ paramTypes('record', [String, CreateTargetEntryDto, String]);
       inject: [EntityManager, TargetsAccess],
     },
     {
-      provide: TargetReminderSettingsService,
+      provide: TargetNotificationsService,
       useFactory: (em: EntityManager, access: TargetsAccess) =>
-        new TargetReminderSettingsService(em, access),
+        new TargetNotificationsService(em, access),
       inject: [EntityManager, TargetsAccess],
     },
     {
@@ -337,14 +351,43 @@ describe('Targets API', () => {
     );
   });
 
-  it('serves the reminder settings next to the targets', async () => {
-    const path = '/targets/reminder-settings?workspaceId=acme';
-    const settings = { enabled: true, timezone: 'Europe/Paris', times: ['08:15'] };
-    assert.equal((await send('member', 'put', path, settings)).status, 403);
-    assert.equal((await send('admin', 'put', path, settings)).status, 200);
-    assert.deepEqual((await send('admin', 'get', path)).body, settings);
-    const invalid = await send('admin', 'put', path, { ...settings, enabled: 'false' });
-    assert.ok([400, 422].includes(invalid.status));
+  it('serves the notifications next to the targets', async () => {
+    const group = new IntegrationSubscription({
+      workspaceId: 'ws-acme',
+      scopeType: 'workspace',
+      scopeId: 'ws-acme',
+      channel: 'telegram',
+      destinationId: '-1001',
+      createdBy: 'owner',
+    });
+    await orm.em.fork().persist(group).flush();
+    const id = await create();
+    const path = `/targets/${id}/notifications`;
+    const values = {
+      groupIds: [group.id],
+      remindersEnabled: true,
+      times: ['08:15'],
+      mentionMemberIds: ['member'],
+    };
+    assert.equal((await send('member', 'put', path, values)).status, 403);
+    const saved = await send('admin', 'put', path, values);
+    assert.deepEqual([saved.status, saved.body], [200, { targetId: id, ...values }]);
+
+    const zone = '/targets/notifications/timezone?workspaceId=acme';
+    const timezone = { timezone: 'Europe/Paris' };
+    const changed = await send('admin', 'put', zone, timezone);
+    assert.deepEqual([changed.status, changed.body], [200, timezone]);
+    const listed = await send('admin', 'get', '/targets/notifications?workspaceId=acme');
+    assert.deepEqual(listed.body, {
+      ...timezone,
+      items: [{ targetId: id, ...values }],
+    });
+    const invalid = await Promise.all([
+      send('admin', 'put', path, { ...values, remindersEnabled: 'false' }),
+      send('admin', 'put', path, { ...values, groupIds: ['1'] }),
+      send('admin', 'put', zone, { timezone: 'Mars/Base' }),
+    ]);
+    assert.ok(invalid.every(({ status }) => [400, 422].includes(status)));
   });
 
   it('rejects invalid targets and entries', async () => {

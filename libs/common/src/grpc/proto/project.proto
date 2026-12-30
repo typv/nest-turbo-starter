@@ -153,6 +153,13 @@ message IntegrationDeliveryItem {
   string created_at = 3;
 }
 
+// Credentials of the workspace's Lark app; the secret stays encrypted.
+message LarkAppCredentials {
+  string app_id = 1;
+  string app_secret_ciphertext = 2;
+  string domain = 3;
+}
+
 message IntegrationDeliveryBundle {
   repeated string delivery_ids = 1;
   string subscription_id = 2;
@@ -160,6 +167,8 @@ message IntegrationDeliveryBundle {
   string correlation_id = 4;
   repeated IntegrationDeliveryItem items = 5;
   uint32 attempts = 6;
+  // Set only for the lark channel.
+  LarkAppCredentials lark = 7;
 }
 
 message ClaimIntegrationDeliveriesResponse {

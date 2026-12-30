@@ -2,21 +2,26 @@ import { EntityManager } from '@mikro-orm/core';
 import { HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import type { IntegrationLinkCodeService } from './integration-link-code.service';
 import { cancelPendingDeliveries } from './integration-subscription-state';
-import { type IntegrationScopeType, IntegrationSubscription } from '../../data-access';
+import {
+  type IntegrationChannel,
+  type IntegrationScopeType,
+  IntegrationSubscription,
+} from '../../data-access';
 
 const LINK_CODES_PER_HOUR = 10;
 
-/** Where Telegram groups are linked. Callers check access before passing one. */
-export interface TelegramScope {
+/** Where chat groups are linked. Callers check access before passing one. */
+export interface ChatScope {
+  channel: IntegrationChannel;
   workspaceId: string;
   scopeType: IntegrationScopeType;
   scopeId: string;
 }
 
-export async function listTelegramSubscriptions(em: EntityManager, scope: TelegramScope) {
+export async function listSubscriptions(em: EntityManager, scope: ChatScope) {
   const subscriptions = await em.find(
     IntegrationSubscription,
-    { channel: 'telegram', scopeType: scope.scopeType, scopeId: scope.scopeId },
+    { channel: scope.channel, scopeType: scope.scopeType, scopeId: scope.scopeId },
     { orderBy: { createdAt: 'ASC' } },
   );
   return subscriptions.map(toResponse);
@@ -24,7 +29,7 @@ export async function listTelegramSubscriptions(em: EntityManager, scope: Telegr
 
 export async function createTelegramLinkCode(
   linkCodes: IntegrationLinkCodeService,
-  scope: TelegramScope,
+  scope: ChatScope,
   createdBy: string,
 ) {
   const recent = await linkCodes.countRecent(
@@ -38,12 +43,12 @@ export async function createTelegramLinkCode(
       HttpStatus.TOO_MANY_REQUESTS,
     );
   }
-  return linkCodes.create({ ...scope, channel: 'telegram', createdBy });
+  return linkCodes.create({ ...scope, createdBy });
 }
 
-export function updateTelegramSubscription(
+export function updateSubscription(
   em: EntityManager,
-  scope: TelegramScope,
+  scope: ChatScope,
   subscriptionId: string,
   changes: { eventFilter?: string[]; status?: 'active' | 'disabled' },
 ) {
@@ -64,9 +69,9 @@ export function updateTelegramSubscription(
   });
 }
 
-export async function removeTelegramSubscription(
+export async function removeSubscription(
   em: EntityManager,
-  scope: TelegramScope,
+  scope: ChatScope,
   subscriptionId: string,
 ) {
   await em.transactional(async (tx) => {
@@ -79,19 +84,18 @@ export async function removeTelegramSubscription(
 
 async function findSubscription(
   em: EntityManager,
-  scope: TelegramScope,
+  scope: ChatScope,
   subscriptionId: string,
 ) {
   const subscription = await em.findOne(IntegrationSubscription, {
     id: subscriptionId,
-    channel: 'telegram',
     ...scope,
   });
-  if (!subscription) throw new NotFoundException('Telegram group not found');
+  if (!subscription) throw new NotFoundException('Group not found');
   return subscription;
 }
 
-function toResponse(subscription: IntegrationSubscription) {
+export function toResponse(subscription: IntegrationSubscription) {
   return {
     id: subscription.id,
     chatTitle: subscription.destinationName ?? null,

@@ -4,6 +4,14 @@ import { v7 } from 'uuid';
 /** `pending` until the first success or the failure that makes it `down`. */
 export type MonitorStatus = 'pending' | 'up' | 'down';
 
+/** Whom to tag when a server goes down. */
+export interface MonitorAlertSettings {
+  /** May hold people who have left the workspace; those are ignored. */
+  mentionMemberIds: string[];
+  /** Everyone in the group. Lark only: Telegram has no such tag for bots. */
+  mentionAll: boolean;
+}
+
 /** A server address of a project, called every minute to tell whether it is up. */
 @Entity({ tableName: 'project_monitors' })
 @Index({ name: 'project_monitors_project_id_index', properties: ['projectId'] })
@@ -40,6 +48,10 @@ export class ProjectMonitor {
 
   @Property({ type: 'string', length: 40, nullable: true })
   lastErrorCode?: string | null;
+
+  /** Replaces the alert settings of the project for this server; null follows them. */
+  @Property({ type: 'jsonb', nullable: true })
+  alerts?: MonitorAlertSettings | null;
 
   @Property({ type: 'string' })
   createdBy: string;

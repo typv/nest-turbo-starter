@@ -25,7 +25,7 @@ Delivery is at-least-once. A crash between Telegram accepting a message and the 
 | `TELEGRAM_BOT_SERVICE_APP_PORT` | telegram-bot-service | Health endpoint port (default `3306`). |
 | `TELEGRAM_BOT_POLL_INTERVAL_MS` | telegram-bot-service | Delivery claim interval (default `3000`). |
 
-4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables, `Migration20261229150000` the `target*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
+4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables, `Migration20261229150000` and `Migration20261230120000` the `target*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
 
 **Run exactly one replica.** Telegram allows one `getUpdates` consumer per bot; a second instance (or a webhook set on the bot) makes both log `Another getUpdates consumer or a webhook is active` and back off. Delivery itself is safe with several workers, but linking needs one.
 
@@ -37,34 +37,42 @@ Allowed for workspace owners/admins, team leads/admins of the project's teams, a
 
 1. Project → **Settings** tab → **Connect group**. A code valid for 10 minutes is shown (`/link ABCD2345`). At most 10 codes per project per hour.
 2. Add the bot to the group, then send the command in the group. The bot replies `Connected to <project>`; the dialog closes when the group appears.
-3. Expand a group to choose its events. Defaults: project deleted, project update posted, milestone added/completed, issue created, status changed, assignee changed, new comment.
+3. Expand a group to choose its events. Defaults: project deleted, project update posted, milestone added/completed, [server down and back](./project-uptime.md#alerts), issue created, status changed, assignee changed, new comment.
 
 A code works once and only for the project or workspace it was created for. `/link` sent in a private chat gets instructions instead.
 
 ## Workspace targets
 
-Only workspace owners and admins link groups and set reminder times. Open **Targets** → **Notifications**, then **Connect group** and send the `/link` command as above (at most 10 codes per workspace per hour). The bot confirms in Vietnamese, the language of all target messages.
+Only workspace owners and admins manage this. Lark groups can follow targets too: see [lark-bot-setup.md](./lark-bot-setup.md#workspace-targets).
 
-Every linked group receives all three kinds of message; there is no event filter:
+1. **Targets** → **Chat groups** → **Connect group**, then send the `/link` command as above (at most 10 codes per workspace per hour). The bot confirms in Vietnamese, the language of all target messages.
+2. On each target, click the bell line and choose its groups. Turn on **Remind every day** to add times and people to tag (tagged on Lark only).
+
+A target sends messages only to its own groups. A new target has none, and a newly linked group is in no target until it is chosen there.
 
 | Event | Sent when |
 |---|---|
 | `target.progress` | A result is recorded |
 | `target.reached` | A recorded result takes the target from below its value to at least its value |
-| `target.reminder` | A reminder time passes; one message lists every running target that is not reached, those due first at the top (at most 20) |
+| `target.reminder` | A reminder time of the target passes while it is running and not reached |
 
 Editing a target, deleting a result and archiving send nothing.
 
-Reminders are off until enabled. `project-service` checks the times every minute in the workspace's time zone (default `Asia/Ho_Chi_Minh`):
+People can be tagged in reminders on Lark only; [server alerts](./project-uptime.md#tagging-people) tag on Telegram too.
 
-- A time is sent once, also after a restart. If several times passed while the service was down, only the latest is sent.
-- Saving the settings never sends a time that has already passed.
-- With no active group or no running target, the time is skipped, not postponed.
-- While Telegram is unreachable, a new reminder replaces the unsent one (`superseded`). Messages about recorded results are all kept.
+`project-service` checks the times every minute in the workspace's time zone (default `Asia/Ho_Chi_Minh`, set under **Chat groups**):
 
-Turning reminders off does not stop messages about results; pause the group for that.
+- Each target sends its own message, also when several share a time and a group.
+- A time is sent once per target, also after a restart. If several times passed while the service was down, only the latest is sent.
+- Saving notifications or the time zone never sends a time that has already passed.
+- With no active group, the time is skipped, not postponed.
+- While a group is unreachable, a new reminder replaces the unsent one of the same target (`superseded`). Messages about recorded results are all kept.
 
-**Rolling back:** a `telegram-bot-service` older than target messages cannot render them and drops them. Pause the workspace's groups before rolling the bot back, and resume them afterwards.
+**Upgrading from one reminder schedule per workspace:** `Migration20261230120000` gives every existing target the schedule and all Telegram groups of its workspace, so nothing changes until a target is edited.
+
+**Rolling back `project-service`:** to a version with one reminder schedule per workspace, first run `down` of that migration. The schedule gets every time at which a target reminded a Telegram group. The choices per target are lost, all Lark groups are paused and their unsent messages cancelled.
+
+**Rolling back the bot:** a `telegram-bot-service` older than target messages cannot render them and drops them. Pause the workspace's groups before rolling the bot back, and resume them afterwards.
 
 ## Health and troubleshooting
 
@@ -93,5 +101,6 @@ A group upgraded to a supergroup is followed automatically (`migrate_to_chat_id`
 | `integration_events` | One row per published activity: type, actor, rendered summary, link path. |
 | `integration_deliveries` | One row per event × subscription: status, attempts, lease, next attempt. |
 | `integration_link_codes` | SHA-256 of each code, scope, expiry, used time. Plain codes are never stored. |
+| `target_notification_configs` | Groups, reminder times, people to tag and the last sent time of each target. The time zone is in `target_reminder_settings`. |
 
-The tables are channel-agnostic (`channel = 'telegram'` today), so another chat adapter only needs a new claiming service.
+The `integration_*` tables are shared by the channels `telegram` and `lark`, so another chat adapter only needs a new claiming service.

@@ -104,7 +104,16 @@ export const targetKeys = {
    list: (workspaceId: string, archived: boolean) =>
       [...targetKeys.all, 'list', { workspaceId, archived }] as const,
    entries: (targetId: string) => [...targetKeys.all, 'entries', targetId] as const,
-   reminders: (workspaceId: string) => ['target-reminders', workspaceId] as const,
+   notifications: (workspaceId: string) => ['target-notifications', workspaceId] as const,
+};
+
+export const larkKeys = {
+   settings: (workspaceId: string) => ['workspace-lark-integration', workspaceId] as const,
+   chats: (type: 'project' | 'workspace', id: string) => ['lark-chats', type, id] as const,
+};
+
+export const telegramMemberKeys = {
+   list: (workspaceId: string) => ['workspace-telegram-members', workspaceId] as const,
 };
 
 export const memberKeys = {
@@ -169,6 +178,8 @@ export const monitorKeys = {
    all: ['monitors'] as const,
    workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
    project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
+   alerts: (projectId: string, monitorId = 'project') =>
+      ['monitor-alerts', projectId, monitorId] as const,
 };
 
 export const larkAgentConfigKeys = {

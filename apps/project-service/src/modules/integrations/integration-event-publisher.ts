@@ -11,6 +11,7 @@ import {
   TargetReminderEventPayload,
   Team,
   Workspace,
+  WorkspaceLarkIntegration,
 } from '../../data-access';
 
 /**
@@ -32,6 +33,58 @@ export interface PublishIntegrationEventInput {
   correlationId?: string | null;
 }
 
+export interface ProjectAudience {
+  project: Project;
+  workspaceId: string;
+  recipients: IntegrationSubscription[];
+}
+
+/** The groups linked to a project that want this event; null when there are none. */
+export async function findProjectAudience(
+  em: EntityManager,
+  projectId: string,
+  eventType: IntegrationEventType,
+): Promise<ProjectAudience | null> {
+  const subscriptions = await em.find(
+    IntegrationSubscription,
+    { scopeType: 'project', scopeId: projectId, status: 'active' },
+    NO_FLUSH,
+  );
+  const wanted = subscriptions.filter((subscription) =>
+    subscription.eventFilter.includes(eventType),
+  );
+  if (wanted.length === 0) return null;
+
+  const project = await em.findOne(Project, { id: projectId }, NO_FLUSH);
+  if (!project) return null;
+  const team = await em.findOne(Team, { id: project.teamId }, NO_FLUSH);
+  const workspaceId = team?.workspaceId;
+  if (!workspaceId) return null;
+
+  // Defense in depth: a subscription can only receive events of its own workspace.
+  const recipients = await withoutDisabledLark(
+    em,
+    workspaceId,
+    wanted.filter((subscription) => subscription.workspaceId === workspaceId),
+  );
+  return recipients.length > 0 ? { project, workspaceId, recipients } : null;
+}
+
+/** Lark groups only count while the Lark integration of the workspace is on. */
+async function withoutDisabledLark(
+  em: EntityManager,
+  workspaceId: string,
+  subscriptions: IntegrationSubscription[],
+): Promise<IntegrationSubscription[]> {
+  if (!subscriptions.some(({ channel }) => channel === 'lark')) return subscriptions;
+  const lark = await em.findOne(
+    WorkspaceLarkIntegration,
+    { workspaceId, enabled: true },
+    NO_FLUSH,
+  );
+  return lark ? subscriptions : subscriptions.filter(({ channel }) => channel !== 'lark');
+}
+
 /**
  * Persists one integration event plus a delivery per matching active subscription.
  * Only calls `persist`: the caller's flush/transaction commits it together with the
@@ -44,31 +97,9 @@ export async function publishIntegrationEvent(
 ): Promise<number> {
   if (!input.projectId) return 0;
 
-  const subscriptions = await em.find(
-    IntegrationSubscription,
-    {
-      scopeType: 'project',
-      scopeId: input.projectId,
-      status: 'active',
-    },
-    NO_FLUSH,
-  );
-  const wanted = subscriptions.filter((subscription) =>
-    subscription.eventFilter.includes(input.eventType),
-  );
-  if (wanted.length === 0) return 0;
-
-  const project = await em.findOne(Project, { id: input.projectId }, NO_FLUSH);
-  if (!project) return 0;
-  const team = await em.findOne(Team, { id: project.teamId }, NO_FLUSH);
-  const workspaceId = team?.workspaceId;
-  if (!workspaceId) return 0;
-
-  // Defense in depth: a subscription can only receive events of its own workspace.
-  const recipients = wanted.filter(
-    (subscription) => subscription.workspaceId === workspaceId,
-  );
-  if (recipients.length === 0) return 0;
+  const audience = await findProjectAudience(em, input.projectId, input.eventType);
+  if (!audience) return 0;
+  const { project, workspaceId, recipients } = audience;
 
   const [workspace, actor] = await Promise.all([
     em.findOne(Workspace, { id: workspaceId }, NO_FLUSH),
@@ -107,32 +138,40 @@ export type PublishTargetEventInput = { workspaceId: string; actorId: string } &
   | { eventType: 'target.reminder'; payload: TargetReminderEventPayload }
 );
 
-/** Groups linked to the workspace itself, which receive its target events. */
-export async function findWorkspaceRecipients(
+/**
+ * The groups among `groupIds` that can receive this event of the workspace's targets. Lark
+ * groups only count while the Lark integration of the workspace is on.
+ */
+export async function findTargetRecipients(
   em: EntityManager,
   workspaceId: string,
   eventType: TargetEventType,
+  groupIds: string[],
 ): Promise<IntegrationSubscription[]> {
+  if (groupIds.length === 0) return [];
   const subscriptions = await em.find(
     IntegrationSubscription,
-    { scopeType: 'workspace', scopeId: workspaceId, workspaceId, status: 'active' },
+    {
+      id: { $in: groupIds },
+      scopeType: 'workspace',
+      scopeId: workspaceId,
+      workspaceId,
+      status: 'active',
+    },
     NO_FLUSH,
   );
-  return subscriptions.filter((subscription) =>
+  const wanted = subscriptions.filter((subscription) =>
     subscription.eventFilter.includes(eventType),
   );
+  return withoutDisabledLark(em, workspaceId, wanted);
 }
 
-/** Like `publishIntegrationEvent`, for the targets of a workspace. */
-export async function publishTargetEvent(
+/** Like `publishIntegrationEvent`, for a target and the groups that follow it. */
+export function publishTargetEvent(
   em: EntityManager,
   input: PublishTargetEventInput,
-): Promise<number> {
-  const recipients = await findWorkspaceRecipients(
-    em,
-    input.workspaceId,
-    input.eventType,
-  );
+  recipients: IntegrationSubscription[],
+): number {
   if (recipients.length === 0) return 0;
   return queueEvent(
     em,
@@ -141,7 +180,8 @@ export async function publishTargetEvent(
   );
 }
 
-function queueEvent(
+/** Persists the event with one delivery per group; the caller commits them. */
+export function queueEvent(
   em: EntityManager,
   values: Partial<IntegrationEvent>,
   recipients: IntegrationSubscription[],

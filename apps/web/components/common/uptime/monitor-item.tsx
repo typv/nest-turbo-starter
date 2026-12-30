@@ -7,7 +7,7 @@ import { useUpdateMonitor } from '@/hooks/queries/use-monitors-query';
 import { useFormatters } from '@/i18n/use-formatters';
 import { formatOutage, formatUptime, monitorErrorText } from '@/lib/monitor-status';
 import type { Monitor, MonitorIncident } from '@/services/monitors.service';
-import { ChevronDown, Pencil, Trash2 } from 'lucide-react';
+import { BellRing, ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'use-intl';
 import { MonitorStatusLabel } from './monitor-status-label';
 
@@ -17,12 +17,20 @@ interface MonitorItemProps {
    projectId: string;
    monitor: Monitor;
    canManage: boolean;
+   onAlerts: () => void;
    onEdit: () => void;
    onDelete: () => void;
 }
 
 /** One server: its state, uptime and latest outages. */
-export function MonitorItem({ projectId, monitor, canManage, onEdit, onDelete }: MonitorItemProps) {
+export function MonitorItem({
+   projectId,
+   monitor,
+   canManage,
+   onAlerts,
+   onEdit,
+   onDelete,
+}: MonitorItemProps) {
    const t = useTranslations('uptime');
    const { formatDateTime, formatDistance } = useFormatters();
    const outage = monitor.incidents.find((incident) => incident.endedAt === null);
@@ -43,6 +51,12 @@ export function MonitorItem({ projectId, monitor, canManage, onEdit, onDelete }:
                         {t('checked', { ago: formatDistance(new Date(monitor.lastCheckedAt)) })}
                      </>
                   )}
+                  {monitor.hasOwnAlerts && (
+                     <>
+                        {' · '}
+                        {t('hasOwnAlerts')}
+                     </>
+                  )}
                </p>
                {monitor.enabled && outage && (
                   <p className="mt-0.5 text-xs text-destructive-foreground">
@@ -53,14 +67,26 @@ export function MonitorItem({ projectId, monitor, canManage, onEdit, onDelete }:
                )}
             </div>
             <UptimeFigures uptime={monitor.uptime} />
-            {canManage && (
-               <MonitorActions
-                  projectId={projectId}
-                  monitor={monitor}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-               />
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+               <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-7 text-muted-foreground"
+                  onClick={onAlerts}
+                  aria-label={t('alertsOf', { name: monitor.name })}
+               >
+                  <BellRing className="size-4" />
+               </Button>
+               {canManage && (
+                  <MonitorActions
+                     projectId={projectId}
+                     monitor={monitor}
+                     onEdit={onEdit}
+                     onDelete={onDelete}
+                  />
+               )}
+            </div>
          </div>
          {monitor.incidents.length > 0 && <Outages incidents={monitor.incidents} />}
       </li>
@@ -92,13 +118,13 @@ function MonitorActions({
    monitor: { id, name, enabled },
    onEdit,
    onDelete,
-}: Omit<MonitorItemProps, 'canManage'>) {
+}: Omit<MonitorItemProps, 'canManage' | 'onAlerts'>) {
    const t = useTranslations('uptime');
    const update = useUpdateMonitor(projectId);
    return (
-      <div className="flex shrink-0 items-center gap-1">
+      <>
          <Switch
-            className="mr-2"
+            className="mx-2"
             checked={enabled}
             disabled={update.isPending}
             onCheckedChange={(checked) => update.mutate({ id, enabled: checked })}
@@ -124,7 +150,7 @@ function MonitorActions({
          >
             <Trash2 className="size-4" />
          </Button>
-      </div>
+      </>
    );
 }
 

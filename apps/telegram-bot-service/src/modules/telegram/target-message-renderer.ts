@@ -1,3 +1,13 @@
+// Not from '@app/common': its index loads ES modules that Jest cannot.
+import {
+  formatTargetNumber,
+  isTargetEvent,
+  targetDueText,
+  TargetEntryPayload,
+  targetProgressText,
+  targetRemainingText,
+  TargetReminderPayload,
+} from '@app/common/utilities/target-message.util';
 import {
   escapeHtml,
   link,
@@ -6,44 +16,8 @@ import {
   visibleLength,
 } from './telegram-message-renderer';
 
-/** Mirrors project-service's TargetEntryEventPayload. */
-export interface TargetEntryPayload {
-  label: string;
-  unit: string;
-  actorName: string;
-  amount: number;
-  reason: string;
-  achieved: number;
-  total: number;
-  path: string;
-}
-
-/** Mirrors project-service's TargetReminderEventPayload. */
-export interface TargetReminderPayload {
-  workspaceName: string;
-  targets: {
-    label: string;
-    unit: string;
-    achieved: number;
-    total: number;
-    dueDate: string | null;
-    overdue: boolean;
-  }[];
-  moreCount: number;
-  path: string;
-}
-
-const NUMBER_FORMAT = new Intl.NumberFormat('vi-VN');
-
-export function isTargetEvent(eventType: string) {
-  return eventType.startsWith('target.');
-}
-
-function progressText(achieved: number, total: number, unit: string) {
-  // Rounded down, so a target just short of its value never reads 100%.
-  const percent = Math.floor((achieved / total) * 100);
-  return `${NUMBER_FORMAT.format(achieved)} / ${NUMBER_FORMAT.format(total)} ${escapeHtml(unit)} (${NUMBER_FORMAT.format(percent)}%)`;
-}
+export { isTargetEvent };
+export type { TargetEntryPayload, TargetReminderPayload };
 
 function renderEntry(
   payload: TargetEntryPayload,
@@ -55,37 +29,34 @@ function renderEntry(
   const difference = payload.total - payload.achieved;
   return [
     isReached ? `🎉 ${label} đã chạm đích!` : `📈 ${label}`,
-    `${escapeHtml(truncate(payload.actorName, 100))} vừa ghi nhận +${NUMBER_FORMAT.format(payload.amount)} ${unit}`,
+    `${escapeHtml(truncate(payload.actorName, 100))} vừa ghi nhận +${formatTargetNumber(payload.amount)} ${unit}`,
     `Lý do: ${escapeHtml(payload.reason)}`,
-    `Đã đạt: ${progressText(payload.achieved, payload.total, payload.unit)}`,
-    ...(difference > 0 ? [`Còn lại: ${NUMBER_FORMAT.format(difference)} ${unit}`] : []),
-    ...(difference < 0
-      ? [`Vượt đích: ${NUMBER_FORMAT.format(-difference)} ${unit}`]
-      : []),
+    `Đã đạt: ${escapeHtml(targetProgressText(payload.achieved, payload.total, payload.unit))}`,
+    ...(difference > 0 ? [`Còn lại: ${formatTargetNumber(difference)} ${unit}`] : []),
+    ...(difference < 0 ? [`Vượt đích: ${formatTargetNumber(-difference)} ${unit}`] : []),
     link(webBaseUrl, payload.path, 'Xem target'),
   ].join('\n');
 }
 
-function dueText(dueDate: string | null, isOverdue: boolean) {
-  if (!dueDate) return '';
-  const date = dueDate.split('-').reverse().join('/');
-  return isOverdue ? ` — ⚠️ quá hạn ${date}` : ` — hạn ${date}`;
-}
-
 function renderReminder(payload: TargetReminderPayload, webBaseUrl: string) {
-  const heading = `🎯 Tiến độ target của <b>${escapeHtml(truncate(payload.workspaceName, 200))}</b>`;
   const blocks = payload.targets.map((target) =>
     [
-      `<b>${escapeHtml(target.label)}</b>${dueText(target.dueDate, target.overdue)}`,
-      `${progressText(target.achieved, target.total, target.unit)}, còn ${NUMBER_FORMAT.format(target.total - target.achieved)} ${escapeHtml(target.unit)}`,
+      `<b>${escapeHtml(target.label)}</b>${targetDueText(target.dueDate, target.overdue)}`,
+      escapeHtml(targetRemainingText(target.achieved, target.total, target.unit)),
     ].join('\n'),
   );
+  if (blocks.length === 1 && payload.moreCount === 0) {
+    return `🎯 ${blocks[0]}\n${link(webBaseUrl, payload.path, 'Xem target')}`;
+  }
+
+  // Only older versions queued reminders with several targets.
+  const heading = `🎯 Tiến độ target của <b>${escapeHtml(truncate(payload.workspaceName, 200))}</b>`;
   const compose = (shown: number) => {
     const hidden = payload.moreCount + blocks.length - shown;
     return [
       heading,
       ...blocks.slice(0, shown),
-      ...(hidden > 0 ? [`và ${NUMBER_FORMAT.format(hidden)} target khác`] : []),
+      ...(hidden > 0 ? [`và ${formatTargetNumber(hidden)} target khác`] : []),
       link(webBaseUrl, payload.path, 'Xem tất cả target'),
     ].join('\n\n');
   };

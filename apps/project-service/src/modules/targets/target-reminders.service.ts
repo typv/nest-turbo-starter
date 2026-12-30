@@ -1,6 +1,6 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import { Injectable, Logger } from '@nestjs/common';
-import { localDate } from './local-clock';
+import { DEFAULT_TIMEZONE, localDate } from './local-clock';
 import { latestDueSlot } from './reminder-slot';
 import { targetsPath } from './target-events';
 import { isOverdue } from './target-progress';
@@ -8,22 +8,24 @@ import { loadTargetTotals } from './target-totals';
 import {
   IntegrationDelivery,
   IntegrationEvent,
+  Member,
   Target,
+  TargetNotificationConfig,
   type TargetReminderEventPayload,
   TargetReminderSettings,
   Workspace,
+  WorkspaceLarkMember,
+  WorkspaceMember,
 } from '../../data-access';
 import { cancelDelivery } from '../integrations/integration-delivery-transitions';
 import {
-  findWorkspaceRecipients,
+  findTargetRecipients,
   publishTargetEvent,
 } from '../integrations/integration-event-publisher';
 
-/** Telegram messages hold about this many targets. */
-const MAX_LISTED_TARGETS = 20;
 const REMINDER = 'target.reminder';
 
-/** Queues one message per workspace listing its running targets, at the chosen times. */
+/** Queues one message per target whose reminder time has passed, until it is reached. */
 @Injectable()
 export class TargetRemindersService {
   private readonly logger = new Logger(TargetRemindersService.name);
@@ -32,106 +34,143 @@ export class TargetRemindersService {
 
   async dispatchDue(now: Date): Promise<void> {
     const enabled = await this.em.find(
+      TargetNotificationConfig,
+      { remindersEnabled: true },
+      { orderBy: { targetId: 'asc' }, disableIdentityMap: true },
+    );
+    const settings = await this.em.find(
       TargetReminderSettings,
-      { enabled: true },
+      { workspaceId: { $in: [...new Set(enabled.map((item) => item.workspaceId))] } },
       { disableIdentityMap: true },
     );
-    const due = enabled.filter((settings) => this.dueSlot(settings, now) !== null);
-    for (const { workspaceId } of due) {
+    const timezones = new Map(settings.map((item) => [item.workspaceId, item.timezone]));
+    const due = enabled.filter((config) => {
+      const timezone = timezones.get(config.workspaceId) ?? DEFAULT_TIMEZONE;
+      return this.dueSlot(config, timezone, now) !== null;
+    });
+    for (const { targetId } of due) {
       try {
-        // oxlint-disable-next-line no-await-in-loop -- one short transaction per workspace
-        await this.em.transactional((tx) => this.remind(tx, workspaceId, now), {
+        // oxlint-disable-next-line no-await-in-loop -- one short transaction per target
+        await this.em.transactional((tx) => this.remind(tx, targetId, now), {
           clear: true,
         });
       } catch (error) {
-        // One workspace must not hold back the others; this one is retried next time.
+        // One target must not hold back the others; this one is retried next time.
         const detail = error instanceof Error ? error.stack : String(error);
-        this.logger.error(`Target reminder failed for workspace ${workspaceId}`, detail);
+        this.logger.error(`Reminder of target ${targetId} failed`, detail);
       }
     }
   }
 
-  private dueSlot(settings: TargetReminderSettings, now: Date) {
-    const slot = latestDueSlot(settings.times, now, settings.timezone);
-    return slot !== null && slot > settings.lastSlot ? slot : null;
+  private dueSlot(config: TargetNotificationConfig, timezone: string, now: Date) {
+    const slot = latestDueSlot(config.times, now, timezone);
+    return slot !== null && slot > config.lastSlot ? slot : null;
   }
 
-  private async remind(tx: EntityManager, workspaceId: string, now: Date) {
-    // The settings may have changed, or another instance may have sent this slot.
-    const settings = await tx.findOne(
-      TargetReminderSettings,
-      { workspaceId, enabled: true },
+  private async remind(tx: EntityManager, targetId: string, now: Date) {
+    // It may have changed, or another instance may have sent this slot.
+    const config = await tx.findOne(
+      TargetNotificationConfig,
+      { targetId, remindersEnabled: true },
       { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
     );
-    const slot = settings && this.dueSlot(settings, now);
+    if (!config) return;
+    const { workspaceId } = config;
+    // Changing the time zone also resets the slot, so it is only safe to read once the
+    // lock is held.
+    const settings = await tx.findOne(TargetReminderSettings, { workspaceId });
+    const timezone = settings?.timezone ?? DEFAULT_TIMEZONE;
+    const slot = this.dueSlot(config, timezone, now);
     if (!slot) return;
-    settings.lastSlot = slot;
+    config.lastSlot = slot;
 
     // Deleted workspaces are left out by the entity's default filter.
     const workspace = await tx.findOne(Workspace, { id: workspaceId });
-    if (!workspace) return;
-    const recipients = await findWorkspaceRecipients(tx, workspaceId, REMINDER);
+    const target = await tx.findOne(Target, { id: targetId, archivedAt: null });
+    if (!workspace || !target) return;
+    const progress = await this.progress(tx, target, localDate(now, timezone));
+    if (progress.achieved >= progress.total) return;
+    const recipients = await findTargetRecipients(
+      tx,
+      workspaceId,
+      REMINDER,
+      config.groupIds,
+    );
     if (recipients.length === 0) return;
-    const running = await this.runningTargets(tx, workspaceId, now, settings.timezone);
-    if (running.length === 0) return;
 
     await this.cancelUnsentReminders(
       tx,
+      targetId,
       recipients.map((recipient) => recipient.id),
       now,
     );
-    await publishTargetEvent(tx, {
-      workspaceId,
-      eventType: REMINDER,
-      actorId: 'system',
-      payload: {
-        workspaceName: workspace.name,
-        targets: running.slice(0, MAX_LISTED_TARGETS),
-        moreCount: Math.max(0, running.length - MAX_LISTED_TARGETS),
-        path: targetsPath(workspace),
+    publishTargetEvent(
+      tx,
+      {
+        workspaceId,
+        eventType: REMINDER,
+        actorId: 'system',
+        payload: {
+          targetId,
+          workspaceName: workspace.name,
+          targets: [progress],
+          moreCount: 0,
+          mentions: await this.mentions(tx, config),
+          path: targetsPath(workspace),
+        },
       },
+      recipients,
+    );
+  }
+
+  private async progress(
+    tx: EntityManager,
+    target: Target,
+    today: string,
+  ): Promise<TargetReminderEventPayload['targets'][number]> {
+    const totals = await loadTargetTotals(tx, [target.id]);
+    const { achieved } = totals.get(target.id)!;
+    const targetValue = Number(target.targetValue);
+    const dueDate = target.dueDate ?? null;
+    return {
+      label: target.label,
+      unit: target.unit,
+      achieved,
+      total: targetValue,
+      dueDate,
+      overdue: isOverdue({ targetValue, achieved, dueDate }, today),
+    };
+  }
+
+  /** The chosen people who are still in the workspace and have a Lark account set. */
+  private async mentions(
+    tx: EntityManager,
+    { workspaceId, mentionMemberIds }: TargetNotificationConfig,
+  ): Promise<TargetReminderEventPayload['mentions']> {
+    if (mentionMemberIds.length === 0) return [];
+    const chosen = { workspaceId, memberId: { $in: mentionMemberIds } };
+    // Account ids are typed in by hand, and Lark reads "all" as everyone in the group.
+    const accounts = await tx.find(WorkspaceLarkMember, {
+      ...chosen,
+      openId: { $ne: 'all' },
+    });
+    const memberships = await tx.find(WorkspaceMember, chosen);
+    const members = await tx.find(Member, {
+      id: { $in: memberships.map((membership) => membership.memberId) },
+    });
+    const openIds = new Map(accounts.map((item) => [item.memberId, item.openId]));
+    const names = new Map(members.map((member) => [member.id, member.name]));
+    return mentionMemberIds.flatMap((id) => {
+      const openId = openIds.get(id);
+      const name = names.get(id);
+      return openId && name ? [{ name, openId }] : [];
     });
   }
 
-  /** Targets still to be met, those due first (so overdue ones lead) at the top. */
-  private async runningTargets(
-    tx: EntityManager,
-    workspaceId: string,
-    now: Date,
-    timezone: string,
-  ): Promise<TargetReminderEventPayload['targets']> {
-    const targets = await tx.find(
-      Target,
-      { workspaceId, archivedAt: null },
-      { orderBy: { dueDate: 'asc nulls last', createdAt: 'asc', id: 'asc' } },
-    );
-    const totals = await loadTargetTotals(
-      tx,
-      targets.map((target) => target.id),
-    );
-    const today = localDate(now, timezone);
-    return targets
-      .map((target) => {
-        const progress = {
-          targetValue: Number(target.targetValue),
-          achieved: totals.get(target.id)!.achieved,
-          dueDate: target.dueDate ?? null,
-        };
-        return {
-          label: target.label,
-          unit: target.unit,
-          achieved: progress.achieved,
-          total: progress.targetValue,
-          dueDate: progress.dueDate,
-          overdue: isOverdue(progress, today),
-        };
-      })
-      .filter((target) => target.achieved < target.total);
-  }
-
-  /** While Telegram is unreachable, only the newest reminder is worth keeping. */
+  /** While a group is unreachable, only the newest reminder of a target is worth keeping. */
   private async cancelUnsentReminders(
     tx: EntityManager,
+    targetId: string,
     subscriptionIds: string[],
     now: Date,
   ) {
@@ -140,14 +179,18 @@ export class TargetRemindersService {
       status: 'pending',
       $or: [{ leaseUntil: null }, { leaseUntil: { $lte: now } }],
     });
-    const reminders = await tx.find(
+    const events = await tx.find(
       IntegrationEvent,
       { id: { $in: pending.map((delivery) => delivery.eventId) }, eventType: REMINDER },
-      { fields: ['id'] },
+      { fields: ['id', 'payload'] },
     );
-    const reminderIds = new Set(reminders.map((event) => event.id));
+    const superseded = new Set(
+      events
+        .filter(({ payload }) => 'targetId' in payload && payload.targetId === targetId)
+        .map((event) => event.id),
+    );
     for (const delivery of pending) {
-      if (reminderIds.has(delivery.eventId)) cancelDelivery(delivery, 'superseded');
+      if (superseded.has(delivery.eventId)) cancelDelivery(delivery, 'superseded');
     }
   }
 }

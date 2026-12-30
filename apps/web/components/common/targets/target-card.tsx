@@ -20,6 +20,7 @@ import { targetProgress } from '@/lib/target-progress';
 import { cn } from '@/lib/utils';
 import type { Target } from '@/services/targets.service';
 import { TargetHistory } from './target-history';
+import { TargetNotificationsButton } from './target-notifications-button';
 
 interface TargetCardProps {
    target: Target;
@@ -111,6 +112,8 @@ export function TargetCard({ target, canManage, onEdit, onRecord }: TargetCardPr
                </p>
             )}
          </div>
+
+         {canManage && !target.archivedAt && <TargetNotificationsButton target={target} />}
 
          <Collapsible open={isHistoryOpen} onOpenChange={setIsHistoryOpen}>
             <div className="flex items-center justify-between gap-2">

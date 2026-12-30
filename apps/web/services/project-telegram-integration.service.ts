@@ -38,10 +38,12 @@ export interface TelegramScope {
    type: 'project' | 'workspace';
    /** Workspaces also accept their slug. */
    id: string;
+   /** Telegram unless told otherwise; Lark groups are updated and removed the same way. */
+   channel?: 'lark';
 }
 
-const basePath = ({ type, id }: TelegramScope) =>
-   `/circle/api/${type}s/${encodeURIComponent(id)}/integrations/telegram`;
+const basePath = ({ type, id, channel }: TelegramScope) =>
+   `/circle/api/${type}s/${encodeURIComponent(id)}/integrations/${channel ?? 'telegram'}`;
 
 export const telegramIntegrationService = {
    get(scope: TelegramScope) {
@@ -74,4 +76,8 @@ export const telegramIntegrationService = {
 };
 
 export const telegramIntegrationKey = (scope: TelegramScope) =>
-   ['telegram-integration', scope.type, scope.id] as const;
+   [
+      scope.channel === 'lark' ? 'lark-groups' : 'telegram-integration',
+      scope.type,
+      scope.id,
+   ] as const;

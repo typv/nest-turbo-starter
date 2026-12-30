@@ -6,6 +6,8 @@ import { ProjectTelegramIntegrationController } from './project-telegram-integra
 import { ProjectTelegramIntegrationService } from './project-telegram-integration.service';
 import { WorkspaceTelegramIntegrationController } from './workspace-telegram-integration.controller';
 import { WorkspaceTelegramIntegrationService } from './workspace-telegram-integration.service';
+import { WorkspaceTelegramMembersController } from './workspace-telegram-members.controller';
+import { WorkspaceTelegramMembersService } from './workspace-telegram-members.service';
 import { WorkspacesModule } from '../workspaces/workspaces.module';
 
 @Module({
@@ -14,12 +16,14 @@ import { WorkspacesModule } from '../workspaces/workspaces.module';
     IntegrationDeliveryGrpcController,
     ProjectTelegramIntegrationController,
     WorkspaceTelegramIntegrationController,
+    WorkspaceTelegramMembersController,
   ],
   providers: [
     IntegrationDeliveryService,
     IntegrationLinkCodeService,
     ProjectTelegramIntegrationService,
     WorkspaceTelegramIntegrationService,
+    WorkspaceTelegramMembersService,
   ],
   exports: [IntegrationDeliveryService, IntegrationLinkCodeService],
 })
