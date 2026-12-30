@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { summarize } from '@/lib/cost-report';
-import type { CostItem } from '@/services/costs.service';
+import type { CostBill } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
 
@@ -26,16 +26,16 @@ function Stat({
 
 interface CostSummaryProps {
    months: string[];
-   items: CostItem[];
+   bills: CostBill[];
    currentMonth: string;
 }
 
 /** Compares the last two months of the period, which need not be the current ones. */
-export function CostSummary({ months, items, currentMonth }: CostSummaryProps) {
+export function CostSummary({ months, bills, currentMonth }: CostSummaryProps) {
    const { formatMonth, formatVnd, formatPercent } = useCostFormatters();
    const t = useTranslations('workspace');
 
-   const { current, previous, change, changeRatio, average } = summarize(months, items);
+   const { current, previous, change, changeRatio, average } = summarize(months, bills);
    const lastMonth = months.at(-1)!;
    const previousMonth = months.at(-2);
    const isCurrent = lastMonth === currentMonth;

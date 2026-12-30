@@ -12,6 +12,7 @@ import {
 import { type CostGroup, monthTotal } from '@/lib/cost-report';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
+import { ProjectCostsLink } from './project-costs-link';
 
 const NAME_CELL = 'sticky left-0 max-w-40 truncate bg-container sm:max-w-64';
 const NUMBER_CELL = 'text-right tabular-nums whitespace-nowrap';
@@ -44,7 +45,7 @@ export function CostMonthTable({ months, groups }: { months: string[]; groups: C
                {groups.map((group) => (
                   <TableRow key={group.key}>
                      <TableHead scope="row" className={NAME_CELL} title={group.label}>
-                        {group.label}
+                        <ProjectCostsLink projectId={group.projectId} name={group.label} />
                      </TableHead>
                      {months.map((month) => (
                         <TableCell key={month} className={NUMBER_CELL}>

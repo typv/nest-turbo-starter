@@ -41,6 +41,13 @@
    --series-3: #00b894;
    --series-4: #f2a600;
    --series-5: #ee7fac;
+   --series-6: #672b40;
+   --series-7: #99576c;
+   --series-8: #114081;
+   --series-9: #67570b;
+   --series-10: #642cbe;
+   --series-11: #c553af;
+   --series-12: #a56d0f;
    --series-other: #a1a1aa;
    --radius: 0.625rem;
    --sidebar: oklch(0.975 0.001 286.375);
@@ -86,6 +93,13 @@
    --series-3: #00a888;
    --series-4: #d28e05;
    --series-5: #e24d8b;
+   --series-6: #f5acc2;
+   --series-7: #a84d5c;
+   --series-8: #93cafb;
+   --series-9: #efce6f;
+   --series-10: #6f4dde;
+   --series-11: #ba8bbe;
+   --series-12: #a56d0f;
    --series-other: #71717a;
    --sidebar: #09090a;
    --sidebar-foreground: #929294;

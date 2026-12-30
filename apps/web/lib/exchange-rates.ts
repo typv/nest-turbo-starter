@@ -1,4 +1,4 @@
-import type { CostPriceScope, ExchangeRate } from '../services/costs.service';
+import type { ExchangeRate, RateScope } from '../services/costs.service';
 
 const MAX_RATE = 1_000_000;
 
@@ -14,7 +14,7 @@ export function parseRate(text: string): number | null {
    return rate > 0 && rate <= MAX_RATE ? rate : null;
 }
 
-function previousMonth(month: string) {
+export function previousMonth(month: string) {
    const [year, index] = month.split('-').map(Number);
    return index === 1 ? `${year - 1}-12` : `${year}-${String(index - 1).padStart(2, '0')}`;
 }
@@ -26,11 +26,7 @@ export interface RateImpact {
 }
 
 /** The months that setting or removing the rate of `month` changes. */
-export function rateImpact(
-   rates: ExchangeRate[],
-   month: string,
-   scope: CostPriceScope
-): RateImpact {
+export function rateImpact(rates: ExchangeRate[], month: string, scope: RateScope): RateImpact {
    if (rates.length === 0) return { from: null, to: null };
    if (scope === 'month') return { from: month, to: month };
    const next = rates.find((entry) => entry.month > month);

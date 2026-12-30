@@ -45,6 +45,6 @@ test('writes the age of an activity like the API does', () => {
 
 test('shortens Vietnamese amounts with Vietnamese units', () => {
    const { formatCompactVnd } = createCostFormatters('vi');
-   assert.equal(formatCompactVnd(3_400_000_000), '3,4 tỷ');
-   assert.equal(formatCompactVnd(2_000_000), '2 tr');
+   assert.equal(formatCompactVnd(3_400_000_000), '3,4\u00a0tỷ');
+   assert.equal(formatCompactVnd(2_000_000), '2\u00a0tr');
 });

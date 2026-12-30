@@ -12,6 +12,10 @@ function sortRates(rates: MonthRate[]): MonthRate[] {
   return rates.toSorted((a, b) => a.month.localeCompare(b.month));
 }
 
+export function toVnd(amount: number, exchangeRate: number): number {
+  return Math.round(amount * exchangeRate);
+}
+
 /** Months before the first rate use the first one. */
 export function rateAt(rates: MonthRate[], month: string): number | undefined {
   const sorted = sortRates(rates);

@@ -9,8 +9,9 @@ import {
    SelectTrigger,
    SelectValue,
 } from '@/components/ui/select';
-import { COST_KINDS, type CostGroupBy } from '@/lib/cost-report';
+import type { CostGroupBy } from '@/lib/cost-report';
 import { CostPeriodPicker } from './cost-period-picker';
+import { ProjectCombobox } from './project-combobox';
 import type { CostView } from './use-cost-view';
 import { useTranslations } from 'use-intl';
 import type { MessageKey } from '@/i18n/types';
@@ -18,7 +19,6 @@ import type { MessageKey } from '@/i18n/types';
 const GROUP_LABELS: Record<CostGroupBy, MessageKey<'workspace'>> = {
    project: 'byProject',
    item: 'byCost',
-   kind: 'byType',
 };
 
 function ToolbarSelect({
@@ -60,7 +60,6 @@ interface CostToolbarProps {
 const ALL = 'all';
 
 export function CostToolbar({ view, projects, onEditRates, onAdd }: CostToolbarProps) {
-   const tCatalog = useTranslations('catalog');
    const t = useTranslations('workspace');
 
    const groupings = (Object.keys(GROUP_LABELS) as CostGroupBy[]).filter(
@@ -77,22 +76,14 @@ export function CostToolbar({ view, projects, onEditRates, onAdd }: CostToolbarP
             onChange={view.setGroupBy}
          />
          {projects && (
-            <ToolbarSelect
+            <ProjectCombobox
                label={t('filterByProject')}
                value={view.projectId ?? ALL}
                options={[{ value: ALL, label: t('allProjects') }, ...projects]}
+               className="h-8 max-w-52 gap-2 px-3 text-xs"
                onChange={(value) => view.setProjectId(value === ALL ? null : value)}
             />
          )}
-         <ToolbarSelect
-            label={t('filterByType')}
-            value={view.kind ?? ALL}
-            options={[
-               { value: ALL, label: t('allTypes') },
-               ...COST_KINDS.map((kind) => ({ value: kind, label: tCatalog(`costKind.${kind}`) })),
-            ]}
-            onChange={(value) => view.setKind(value === ALL ? null : value)}
-         />
          <div className="ml-auto flex flex-wrap items-center gap-2">
             {onEditRates && (
                <Button size="sm" variant="outline" className="h-8" onClick={onEditRates}>
@@ -102,7 +93,7 @@ export function CostToolbar({ view, projects, onEditRates, onAdd }: CostToolbarP
             )}
             <Button size="sm" className="h-8" onClick={onAdd}>
                <Plus className="size-4" />
-               {t('addCost')}
+               {t('addBill')}
             </Button>
          </div>
       </div>

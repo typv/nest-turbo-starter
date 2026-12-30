@@ -12,3 +12,10 @@ export function previousMonth(month: string): string {
     ? `${String(year - 1).padStart(4, '0')}-12`
     : `${month.slice(0, 5)}${String(index - 1).padStart(2, '0')}`;
 }
+
+/** Every month from `from` to `to`, both included. */
+export function monthsBetween(from: string, to: string) {
+  const months: string[] = [];
+  for (let month = from; month <= to; month = nextMonth(month)) months.push(month);
+  return months;
+}

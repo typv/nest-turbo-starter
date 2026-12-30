@@ -14,7 +14,7 @@ import { CreateDriveUploadDto, MAX_DRIVE_FILE_SIZE } from './dto/drive-file.dto'
 import { TeamDocument } from '../../data-access';
 
 /** Types a browser can display without running anything. No SVG, no HTML. */
-const PREVIEWABLE_TYPES = new Set([
+export const PREVIEWABLE_TYPES = new Set([
   'image/png',
   'image/jpeg',
   'image/gif',

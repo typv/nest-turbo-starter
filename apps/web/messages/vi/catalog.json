@@ -57,10 +57,6 @@
       "current": "Hiện tại",
       "completed": "Hoàn thành"
    },
-   "costKind": {
-      "monthly": "Hằng tháng",
-      "one_time": "1 lần"
-   },
    "issueProperty": {
       "id": "ID",
       "status": "Trạng thái",

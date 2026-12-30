@@ -57,10 +57,6 @@
       "current": "Current",
       "completed": "Completed"
    },
-   "costKind": {
-      "monthly": "Monthly",
-      "one_time": "One-time"
-   },
    "issueProperty": {
       "id": "ID",
       "status": "Status",

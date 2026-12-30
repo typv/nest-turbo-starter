@@ -10,29 +10,34 @@ import {
    AlertDialogHeader,
    AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { useRemoveCost } from '@/hooks/queries/use-costs-query';
-import type { CostItem } from '@/services/costs.service';
+import { useRemoveBill } from '@/hooks/queries/use-costs-query';
+import type { CostBill } from '@/services/costs.service';
 import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
-export function DeleteCostDialog({ item, onClose }: { item: CostItem; onClose: () => void }) {
+export function DeleteBillDialog({ bill, onClose }: { bill: CostBill; onClose: () => void }) {
    const t = useTranslations('workspace');
    const tCommon = useTranslations('common');
+   const { formatMonth } = useCostFormatters();
 
-   const removeCost = useRemoveCost();
+   const removeBill = useRemoveBill();
    return (
       <AlertDialog open onOpenChange={(open) => !open && onClose()}>
          <AlertDialogContent>
             <AlertDialogHeader>
                <AlertDialogTitle className="break-words">
-                  {t('deleteName', { name: item.name })}
+                  {t('deleteName', { name: bill.name })}
                </AlertDialogTitle>
                <AlertDialogDescription>
-                  {item.kind === 'monthly' ? t('deleteMonthlyCostWarning') : t('deleteCostWarning')}
+                  {t('deleteBillWarning', {
+                     month: formatMonth(bill.month),
+                     count: bill.files.length,
+                  })}
                </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
                <AlertDialogCancel>{tCommon('cancel')}</AlertDialogCancel>
-               <AlertDialogAction onClick={() => removeCost.mutate(item.id)}>
+               <AlertDialogAction onClick={() => removeBill.mutate(bill.id)}>
                   {tCommon('delete')}
                </AlertDialogAction>
             </AlertDialogFooter>
