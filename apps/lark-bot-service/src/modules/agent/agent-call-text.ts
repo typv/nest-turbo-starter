@@ -23,6 +23,25 @@ const FIELD_LABELS: Record<string, string> = {
   projectId: 'project',
   cycleId: 'cycle',
   labelIds: 'nhãn',
+  label: 'tên',
+  unit: 'đơn vị',
+  targetValue: 'chỉ tiêu',
+  archived: 'lưu trữ',
+  entryId: 'mục',
+  reason: 'lý do',
+  occurredAt: 'thời điểm',
+  month: 'tháng',
+  bills: 'hoá đơn',
+  amount: 'số tiền',
+  currency: 'tiền tệ',
+  exchangeRate: 'tỷ giá',
+  rate: 'tỷ giá',
+  scope: 'phạm vi',
+  note: 'ghi chú',
+  content: 'nội dung',
+  folderId: 'thư mục',
+  parentId: 'thư mục cha',
+  pinned: 'ghim',
 };
 
 /** Fields that can be required, but are not named in the lists of changes. */
@@ -43,11 +62,21 @@ const FREE_CONTENT = /blocks|resources|description|content|filter/i;
 
 type Item = Record<string, unknown>;
 
+/** Targets have a label, and their entries only a reason. */
+function nameOf({ title, name, label, reason }: Item): unknown {
+  return title ?? name ?? label ?? reason;
+}
+
 /** Finds the items inside a tool result that have both an id and a name. */
 export function collectNames(data: unknown): Map<string, string> {
   if (!data || typeof data !== 'object') return new Map();
-  const { id, identifier, title, name } = data as Item;
-  const text = title ?? name;
+  const { id, identifier, month } = data as Item;
+  const itemName = nameOf(data as Item);
+  // The same bill comes back every month.
+  const text =
+    typeof itemName === 'string' && typeof month === 'string'
+      ? `${itemName} (${month})`
+      : itemName;
   const own: [string, string][] = [];
   if (typeof text === 'string' && typeof identifier === 'string') {
     own.push([identifier, `${identifier} — ${text}`]);
@@ -105,6 +134,15 @@ export function linkOf(
       return path(target, (id) => `/view/${id}`);
     case 'team':
       return path(target, (id) => `/team/${id}/overview`);
+    case 'cost':
+      return `${workspaceUrl}/costs`;
+    case 'target':
+      return `${workspaceUrl}/targets`;
+    case 'document': {
+      // Folders and uploaded files have no page of their own.
+      const { id, kind } = (result ?? {}) as Item;
+      return kind === 'page' ? path(id, (page) => `/documents/${page}`) : undefined;
+    }
     case 'cycle':
       return path((result as Item)?.teamId ?? args.teamId, (id) => `/team/${id}/cycles`);
     default:
@@ -128,9 +166,18 @@ function showValue(value: unknown, names: Names): string {
   if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
     return clip(value.map((item) => names.get(item) ?? item).join(', ') || 'bỏ trống');
   }
+  if (Array.isArray(value) && value.every(isBill)) {
+    return value
+      .map(({ name, amount, currency }) => clip(`${name} ${amount} ${currency}`))
+      .join(', ');
+  }
   return clip(
     typeof value === 'string' ? (names.get(value) ?? value) : JSON.stringify(value),
   );
+}
+
+function isBill(item: unknown): item is Item {
+  return typeof (item as Item)?.name === 'string' && 'amount' in (item as Item);
 }
 
 function clip(text: string): string {

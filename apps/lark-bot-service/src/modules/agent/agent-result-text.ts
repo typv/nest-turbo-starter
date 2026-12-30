@@ -25,10 +25,24 @@ type Item = Record<string, unknown>;
 
 /** What the model reads of a tool result: whole items only, and totals it need not count. */
 export function resultText(data: unknown): string {
-  if (!Array.isArray(data)) return cutResult(JSON.stringify(compact(data)));
-  const totals = { count: data.length, ...issueTotals(data) };
+  if (Array.isArray(data)) return listText(data);
+  if (isItem(data) && Array.isArray(data.items)) {
+    const { items, ...rest } = data;
+    return listText(items, compact(rest) as Item);
+  }
+  return cutResult(JSON.stringify(compact(data)));
+}
+
+/** `rest` is what the API returns next to the items. */
+function listText(data: unknown[], rest: Item = {}): string {
+  const totals = {
+    ...rest,
+    count: data.length,
+    ...issueTotals(data),
+    ...billTotals(data),
+  };
   const lines: string[] = [];
-  let size = 0;
+  let size = Buffer.byteLength(JSON.stringify(rest));
   for (const item of data) {
     const listed = data.length > MAX_DESCRIBED_ITEMS ? undescribed(item) : shorten(item);
     const line = JSON.stringify(compact(listed));
@@ -81,6 +95,27 @@ function issueTotals(items: unknown[]): Item {
     byAssignee: countNames(issues.map(({ assignee }) => assignee)),
     byStatus: countNames(issues.map(({ status }) => status)),
   };
+}
+
+function billTotals(items: unknown[]): Item {
+  const bills = items.filter(isItem).filter((item) => typeof item.vnd === 'number');
+  if (bills.length === 0) return {};
+  return {
+    totalVnd: bills.reduce((sum, { vnd }) => sum + Number(vnd), 0),
+    vndByProject: sumVnd(bills, ({ project }) =>
+      isItem(project) ? String(project.name) : 'shared',
+    ),
+    vndByMonth: sumVnd(bills, ({ month }) => String(month)),
+  };
+}
+
+function sumVnd(bills: Item[], nameOf: (bill: Item) => string): Record<string, number> {
+  const sums = new Map<string, number>();
+  for (const bill of bills) {
+    const name = nameOf(bill);
+    sums.set(name, (sums.get(name) ?? 0) + Number(bill.vnd));
+  }
+  return Object.fromEntries(sums);
 }
 
 function countNames(values: unknown[]): Record<string, number> {

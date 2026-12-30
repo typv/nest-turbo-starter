@@ -6,10 +6,12 @@ import { APP_GUARD, NestFactory, Reflector } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- Nest decorators require reflect metadata.
 import 'reflect-metadata';
 import request from 'supertest';
+import { isAgentRoute } from './agent-access';
 import { AGENT_TOKEN_PREFIX, signAgentToken } from './agent-token';
 import { ApiKeyOrJwtAuthGuard } from './guards/api-key-or-jwt-auth.guard';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -17,11 +19,25 @@ import {
   Cycle,
   CycleHistory,
   Member,
+  ProjectMonitor,
   Workspace,
   WorkspaceMember,
 } from '../../data-access';
+import { CostFilesService } from '../costs/cost-files.service';
+import { CostsAccess } from '../costs/costs-access';
+import { CostsController } from '../costs/costs.controller';
+import { CostsService } from '../costs/costs.service';
+import { ExchangeRatesController } from '../costs/exchange-rates.controller';
+import { ExchangeRatesService } from '../costs/exchange-rates.service';
 import { CyclesController } from '../cycles/cycles.controller';
 import { CyclesService } from '../cycles/cycles.service';
+import { DocumentsAccess } from '../documents/documents-access';
+import { DocumentsController } from '../documents/documents.controller';
+import { DocumentsService } from '../documents/documents.service';
+import { FoldersController } from '../documents/folders.controller';
+import { FoldersService } from '../documents/folders.service';
+import { SearchController } from '../documents/search.controller';
+import { SearchService } from '../documents/search.service';
 import { InitiativesController } from '../initiatives/initiatives.controller';
 import { InitiativesService } from '../initiatives/initiatives.service';
 import {
@@ -36,10 +52,20 @@ import { LabelsController } from '../labels/labels.controller';
 import { LabelsService } from '../labels/labels.service';
 import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
+import {
+  MonitorsController,
+  WorkspaceMonitorsController,
+} from '../monitors/monitors.controller';
+import { MonitorsService } from '../monitors/monitors.service';
 import { ProjectStatusesController } from '../project-statuses/project-statuses.controller';
 import { ProjectStatusesService } from '../project-statuses/project-statuses.service';
 import { ProjectsController } from '../projects/projects.controller';
 import { ProjectsService } from '../projects/projects.service';
+import { TargetEntriesService } from '../targets/target-entries.service';
+import { TargetReminderSettingsService } from '../targets/target-reminder-settings.service';
+import { TargetsAccess } from '../targets/targets-access';
+import { TargetsController } from '../targets/targets.controller';
+import { TargetsService } from '../targets/targets.service';
 import { TeamsController } from '../teams/teams.controller';
 import { TeamsService } from '../teams/teams.service';
 import { ViewsController } from '../views/views.controller';
@@ -75,8 +101,54 @@ const services: [Type, (em: EntityManager, workspaces: WorkspacesService) => unk
       (em, workspaces) =>
         new MembersService(em, {} as never, workspaces, noPresence as never),
     ],
+    [
+      CostFilesService,
+      (em, workspaces) =>
+        new CostFilesService(em, new CostsAccess(em, workspaces), {} as never),
+    ],
+    [
+      CostsService,
+      (em, workspaces) => {
+        const access = new CostsAccess(em, workspaces);
+        return new CostsService(
+          em,
+          access,
+          new CostFilesService(em, access, {} as never),
+        );
+      },
+    ],
+    [
+      ExchangeRatesService,
+      (em, workspaces) => new ExchangeRatesService(em, new CostsAccess(em, workspaces)),
+    ],
+    [
+      TargetsService,
+      (em, workspaces) => new TargetsService(em, new TargetsAccess(em, workspaces)),
+    ],
+    [
+      TargetEntriesService,
+      (em, workspaces) => new TargetEntriesService(em, new TargetsAccess(em, workspaces)),
+    ],
+    [
+      TargetReminderSettingsService,
+      (em, workspaces) =>
+        new TargetReminderSettingsService(em, new TargetsAccess(em, workspaces)),
+    ],
+    [
+      DocumentsService,
+      (em, workspaces) => new DocumentsService(em, new DocumentsAccess(em, workspaces)),
+    ],
+    [
+      FoldersService,
+      (em, workspaces) => new FoldersService(new DocumentsAccess(em, workspaces)),
+    ],
+    [
+      SearchService,
+      (em, workspaces) => new SearchService(em, new DocumentsAccess(em, workspaces)),
+    ],
+    [MonitorsService, (em, workspaces) => new MonitorsService(em, workspaces)],
   ];
-const controllers: [Type, Type][] = [
+const controllers: [Type, ...Type[]][] = [
   [WorkspacesController, WorkspacesService],
   [IssuesController, IssuesService],
   [ProjectsController, ProjectsService],
@@ -88,10 +160,23 @@ const controllers: [Type, Type][] = [
   [ViewsController, ViewsService],
   [TeamsController, TeamsService],
   [MembersController, MembersService],
+  [CostsController, CostsService, CostFilesService],
+  [ExchangeRatesController, ExchangeRatesService],
+  [
+    TargetsController,
+    TargetsService,
+    TargetEntriesService,
+    TargetReminderSettingsService,
+  ],
+  [FoldersController, FoldersService],
+  [SearchController, SearchService],
+  [DocumentsController, DocumentsService],
+  [WorkspaceMonitorsController, MonitorsService],
+  [MonitorsController, MonitorsService],
 ];
-// tsx does not emit Nest's design metadata, so name each controller's service here.
-for (const [controller, service] of controllers)
-  Inject(service)(controller, undefined, 0);
+// tsx does not emit Nest's design metadata, so name each controller's services here.
+for (const [controller, ...injected] of controllers)
+  injected.forEach((service, index) => Inject(service)(controller, undefined, index));
 
 @Module({
   imports: [
@@ -132,6 +217,12 @@ interface Seeded {
   cycle: string;
   initiative: string;
   view: string;
+  bill: string;
+  target: string;
+  entry: string;
+  document: string;
+  projectDocument: string;
+  folder: string;
 }
 
 describe('Agent access', () => {
@@ -154,6 +245,13 @@ describe('Agent access', () => {
     return response.body;
   };
 
+  const entryOf = (reason: string) => ({
+    id: randomUUID(),
+    amount: 1,
+    reason,
+    occurredAt: '2026-12-01T00:00:00Z',
+  });
+
   /** Fills a workspace through the API as a normal session; every name holds the workspace id. */
   async function seed(workspaceId: string): Promise<Seeded> {
     const name = `secret-${workspaceId}`;
@@ -175,7 +273,53 @@ describe('Agent access', () => {
       workspaceId,
       type: 'issue',
     });
+    const costs = { workspaceId, month: '2026-12' };
+    const { ids } = await create('/costs/bills', {
+      ...costs,
+      projectId: project.id,
+      bills: [{ name, amount: 1, currency: 'VND' }],
+    });
+    await create('/costs/bills', {
+      ...costs,
+      projectId: null,
+      bills: [{ name: `${name} shared`, amount: 1, currency: 'VND' }],
+    });
+    await send(session, 'put', '/costs/rates/2026-12', {
+      workspaceId,
+      rate: 26_000,
+      scope: 'onward',
+    });
+    const target = await create('/targets', {
+      workspaceId,
+      label: name,
+      unit: 'VND',
+      targetValue: 10,
+    });
+    const entry = await create(`/targets/${target.id}/entries`, entryOf(name));
+    const folder = await create('/documents/folders', { workspaceId, name });
+    const document = await create('/documents', { workspaceId, name, content: name });
+    const projectDocument = await create('/documents', {
+      workspaceId,
+      projectId: project.id,
+      name,
+    });
+    const em = orm.em.fork();
+    em.persist(
+      new ProjectMonitor({
+        projectId: project.id,
+        name,
+        url: 'https://example.com/',
+        createdBy: 'tuan',
+      }),
+    );
+    await em.flush();
     return {
+      bill: ids[0],
+      target: target.id,
+      entry: entry.id,
+      folder: folder.id,
+      document: document.id,
+      projectDocument: projectDocument.id,
       team: teamId,
       project: project.id,
       cycle: cycle.id,
@@ -390,6 +534,150 @@ describe('Agent access', () => {
     const path = `/issues/${created.body.identifier}`;
     assert.equal((await send(agent, 'patch', path, { title: 'Edited' })).status, 200);
     assert.equal((await send(session, 'get', path)).body.title, 'Edited');
+  });
+
+  /** Costs, targets, documents and servers; each answer holds the name of the workspace. */
+  const workspaceData = (workspaceId: 'one' | 'two') => {
+    const ids = seeded[workspaceId];
+    return [
+      `/costs/bills?workspaceId=${workspaceId}&from=2026-12&to=2026-12`,
+      `/targets?workspaceId=${workspaceId}`,
+      `/targets/${ids.target}/entries`,
+      `/documents/browse?workspaceId=${workspaceId}`,
+      `/documents/browse?projectId=${ids.project}`,
+      `/documents/search?workspaceId=${workspaceId}&q=secret`,
+      `/documents/${ids.document}`,
+      `/documents/${ids.projectDocument}`,
+      `/monitors?workspaceId=${workspaceId}`,
+      `/projects/${ids.project}/monitors`,
+    ];
+  };
+
+  it('reads costs, targets, documents and servers of its own workspace only', async () => {
+    await Promise.all(
+      workspaceData('one').map(async (path) => {
+        const response = await send(agent, 'get', path);
+        assert.equal(response.status, 200, `${path}: ${JSON.stringify(response.body)}`);
+        assert.match(JSON.stringify(response.body), /secret-one/, path);
+      }),
+    );
+    await Promise.all(
+      [...workspaceData('two'), '/documents/projects?workspaceId=two'].map(
+        async (path) => {
+          const response = await send(agent, 'get', path);
+          assert.ok([403, 404].includes(response.status), `${path}: ${response.status}`);
+        },
+      ),
+    );
+    const bills = '/costs/bills?workspaceId=one&from=2026-12&to=2026-12';
+    const mixed = await send(agent, 'get', `${bills}&projectId=${seeded.two.project}`);
+    assert.doesNotMatch(JSON.stringify(mixed.body), /secret-two/);
+  });
+
+  it('cannot change costs, targets or documents of the other workspace', async () => {
+    const { one, two } = seeded;
+    const bill = { name: 'changed', amount: 2, currency: 'VND', month: '2026-12' };
+    const bills = { month: '2026-12', bills: [bill] };
+    const target = { label: 'changed', unit: 'VND', targetValue: 1 };
+    const writes: [Method, string, object?][] = [
+      ['post', '/costs/bills', { ...bills, workspaceId: 'two', projectId: null }],
+      ['post', '/costs/bills', { ...bills, workspaceId: 'one', projectId: two.project }],
+      ['put', `/costs/bills/${two.bill}`, { ...bill, projectId: two.project }],
+      ['put', `/costs/bills/${one.bill}`, { ...bill, projectId: two.project }],
+      ['delete', `/costs/bills/${two.bill}`],
+      ['put', '/costs/rates/2027-01', { workspaceId: 'two', rate: 1, scope: 'onward' }],
+      ['delete', '/costs/rates/2026-12?workspaceId=two'],
+      ['post', '/targets', { ...target, workspaceId: 'two' }],
+      ['patch', `/targets/${two.target}`, { label: 'changed' }],
+      ['post', `/targets/${two.target}/entries`, entryOf('changed')],
+      ['delete', `/targets/${two.target}/entries/${two.entry}`],
+      ['post', '/documents', { workspaceId: 'two', name: 'changed' }],
+      [
+        'post',
+        '/documents',
+        { workspaceId: 'one', projectId: two.project, name: 'changed' },
+      ],
+      ['patch', `/documents/${two.document}`, { name: 'changed' }],
+      ['patch', `/documents/${two.projectDocument}`, { name: 'changed' }],
+      ['patch', `/documents/${one.document}`, { folderId: two.folder }],
+      ['post', '/documents/folders', { workspaceId: 'two', name: 'changed' }],
+      ['patch', `/documents/folders/${two.folder}`, { name: 'changed' }],
+    ];
+    const initial = await Promise.all(
+      workspaceData('two').map((path) => send(session, 'get', path)),
+    );
+    await Promise.all(
+      writes.map(async ([method, path, body]) => {
+        const { status } = await send(agent, method, path, body);
+        assert.ok([403, 404].includes(status), `${method} ${path}: ${status}`);
+      }),
+    );
+    const final = await Promise.all(
+      workspaceData('two').map((path) => send(session, 'get', path)),
+    );
+    assert.deepEqual(
+      final.map(({ body }) => body),
+      initial.map(({ body }) => body),
+    );
+  });
+
+  it('writes costs, targets and documents in its own workspace', async () => {
+    const { target, project } = seeded.one;
+    const writes: [Method, string, object, number][] = [
+      [
+        'post',
+        '/costs/bills',
+        {
+          workspaceId: 'one',
+          projectId: project,
+          month: '2026-11',
+          bills: [{ name: 'VPS', amount: 5, currency: 'USD', exchangeRate: null }],
+        },
+        201,
+      ],
+      [
+        'put',
+        '/costs/rates/2027-02',
+        { workspaceId: 'one', rate: 27_000, scope: 'onward' },
+        200,
+      ],
+      ['post', `/targets/${target}/entries`, entryOf('By agent'), 201],
+      ['patch', `/targets/${target}`, { targetValue: 20 }, 200],
+      ['post', '/documents', { workspaceId: 'one', name: 'By agent' }, 201],
+      ['post', '/documents/folders', { workspaceId: 'one', name: 'By agent' }, 201],
+    ];
+    await Promise.all(
+      writes.map(async ([method, path, body, expected]) => {
+        const response = await send(agent, method, path, body);
+        assert.equal(
+          response.status,
+          expected,
+          `${method} ${path}: ${JSON.stringify(response.body)}`,
+        );
+      }),
+    );
+  });
+
+  it('has no route to files, trash, deleted documents or reminders', () => {
+    const refused: [string, string][] = [
+      ['POST', '/costs/bills/b1/files'],
+      ['GET', '/costs/files/f1/download'],
+      ['DELETE', '/costs/files/f1'],
+      ['GET', '/targets/reminder-settings'],
+      ['PUT', '/targets/reminder-settings'],
+      ['POST', '/documents/files/presign'],
+      ['GET', '/documents/d1/download'],
+      ['GET', '/documents/trash'],
+      ['GET', '/documents/TRASH'],
+      ['DELETE', '/documents/d1'],
+      ['DELETE', '/documents/folders/f1'],
+      ['DELETE', '/documents/d1/permanent'],
+      ['POST', '/documents/d1/restore'],
+      ['POST', '/monitors'],
+    ];
+    for (const [method, path] of refused) {
+      assert.equal(isAgentRoute(method, `/circle/api${path}`), false, path);
+    }
   });
 
   it('stays out of accounts, workspaces and invitations', async () => {

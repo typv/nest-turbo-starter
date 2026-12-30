@@ -133,7 +133,34 @@ describe('call text', () => {
     );
   });
 
+  it('tells which bill, target entry and amounts a call is about', () => {
+    const names = collectNames({
+      items: [
+        { id: 'b1', name: 'VPS', month: '2026-12' },
+        { id: 't1', label: 'Doanh thu' },
+        { id: 'e1', reason: 'Hợp đồng Acme' },
+      ],
+      rates: [{ month: '2026-12', rate: 26_000 }],
+    });
+    const text = (tool: string, args: Record<string, unknown>) =>
+      describeCall(call(tool, args), names);
+    expect(text('cost_delete_bill', { id: 'b1' })).toBe('Xoá hoá đơn VPS (2026-12)');
+    expect(
+      text('target_manage_entry', { action: 'delete', id: 't1', entryId: 'e1' }),
+    ).toBe('Xoá tiến độ của target Doanh thu (mục: Hợp đồng Acme)');
+    const bills = [
+      { name: 'VPS', amount: 12, currency: 'USD', exchangeRate: null },
+      { name: 'Domain', amount: 300_000, currency: 'VND' },
+    ];
+    expect(text('cost_create_bills', { month: '2026-12', bills })).toBe(
+      'Ghi hoá đơn (tháng: 2026-12, hoá đơn: VPS 12 USD, Domain 300000 VND)',
+    );
+  });
+
   it.each([
+    ['cost_create_bills', {}, { ids: ['b1'] }, '/costs'],
+    ['target_manage_entry', { id: 't1' }, { id: 'e1' }, '/targets'],
+    ['document_create', {}, { id: 'd1', kind: 'page' }, '/documents/d1'],
     ['issue_add_comment', { identifier: 'CAP-1' }, {}, '/issue/CAP-1'],
     ['project_manage_milestone', { id: 'p 1' }, { id: 'ms1' }, '/project/p%201/overview'],
     ['project_create', { name: 'Web' }, { id: 'p1' }, '/project/p1/overview'],
@@ -148,6 +175,9 @@ describe('call text', () => {
   it('has no link for deleted items, labels, or without a web address', () => {
     expect(linkOf(call('issue_delete', { identifier: 'A-1' }), {}, URL)).toBeUndefined();
     expect(linkOf(call('label_update', { id: 'l1' }), {}, URL)).toBeUndefined();
+    expect(
+      linkOf(call('document_manage_folder', { id: 'f1' }), { id: 'f1' }, URL),
+    ).toBeUndefined();
     expect(
       linkOf(call('issue_update', { identifier: 'A-1' }), {}, '/cap'),
     ).toBeUndefined();

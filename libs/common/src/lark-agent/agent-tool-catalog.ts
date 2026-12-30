@@ -145,6 +145,43 @@ const TOOLS: Record<string, ToolEntry | { actions: ActionEntries }> = {
   view_create: write('Tạo view'),
   view_update: write('Sửa view'),
   view_delete: confirm('Xoá view'),
+
+  cost_list_bills: read,
+  cost_create_bills: write('Ghi hoá đơn'),
+  cost_update_bill: write('Sửa hoá đơn'),
+  cost_delete_bill: confirm('Xoá hoá đơn'),
+  // Changes the VND amount of every USD bill that follows the rate.
+  cost_set_exchange_rate: confirm('Đặt tỷ giá USD'),
+  cost_delete_exchange_rate: confirm('Xoá tỷ giá USD'),
+
+  target_list: read,
+  target_list_entries: read,
+  target_create: write('Tạo target'),
+  target_update: write('Sửa target'),
+  target_manage_entry: {
+    actions: {
+      record: write('Ghi tiến độ cho target'),
+      delete: confirm('Xoá tiến độ của target'),
+    },
+  },
+
+  // Without document_update_content: long pages reach the model cut, so writing one back
+  // would lose the rest.
+  document_browse: read,
+  document_list_projects: read,
+  document_search: read,
+  document_get: read,
+  document_create: write('Tạo tài liệu'),
+  document_update: write('Sửa tài liệu'),
+  document_manage_folder: {
+    actions: {
+      create: write('Tạo thư mục tài liệu'),
+      update: write('Sửa thư mục tài liệu'),
+    },
+  },
+
+  uptime_list: read,
+  uptime_get_project: read,
 };
 
 /** `tool`, or `tool:action` for a tool whose actions differ in access. */

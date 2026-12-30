@@ -60,7 +60,7 @@ describe('MCP HTTP server', () => {
       connect('circle_alice'),
       connect('circle_bob'),
     ]);
-    expect((await alice.listTools()).tools).toHaveLength(71);
+    expect((await alice.listTools()).tools).toHaveLength(92);
 
     const results = await Promise.all(
       [alice, bob, alice].map((client) =>

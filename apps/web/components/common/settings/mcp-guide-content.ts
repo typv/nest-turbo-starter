@@ -110,6 +110,10 @@ export const TOOL_GROUPS = [
    { nameKey: 'mcpToolsInitiatives', descriptionKey: 'mcpToolsInitiativesDescription' },
    { nameKey: 'mcpToolsLabelsAndViews', descriptionKey: 'mcpToolsLabelsAndViewsDescription' },
    { nameKey: 'mcpToolsTeamsAndMembers', descriptionKey: 'mcpToolsTeamsAndMembersDescription' },
+   { nameKey: 'mcpToolsCosts', descriptionKey: 'mcpToolsCostsDescription' },
+   { nameKey: 'mcpToolsTargets', descriptionKey: 'mcpToolsTargetsDescription' },
+   { nameKey: 'mcpToolsDocuments', descriptionKey: 'mcpToolsDocumentsDescription' },
+   { nameKey: 'mcpToolsUptime', descriptionKey: 'mcpToolsUptimeDescription' },
    { nameKey: 'mcpToolsWorkspaces', descriptionKey: 'mcpToolsWorkspacesDescription' },
 ] as const;
 
