@@ -238,6 +238,10 @@ for attempt in {1..30}; do
   sleep 2
 done
 
+# Recreated containers get new addresses, and APISIX can keep using the old ones.
+echo "Reloading the API gateway..."
+"${COMPOSE[@]}" exec -T apisix apisix reload
+
 echo "Deployment completed. Authenticated runtime smoke tests remain local-only."
 "${COMPOSE[@]}" ps
 
