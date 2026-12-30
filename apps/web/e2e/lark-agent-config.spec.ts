@@ -66,6 +66,9 @@ async function openSettings(page: Page, locale: 'en' | 'vi', api: Partial<Api> =
    await page.route('**/circle/api/workspaces/*/lark-integration', (route) =>
       route.fulfill({ json: integration })
    );
+   await page.route('**/circle/api/workspaces/*/integrations/telegram/members', (route) =>
+      route.fulfill({ json: { members: [] } })
+   );
    await page.route('**/circle/api/workspaces/*/lark-agent-config', (route) => {
       if (state.failWith) {
          return route.fulfill({ status: state.failWith, json: { message: 'Refused by the API' } });
