@@ -15,7 +15,11 @@ import { DropHandlers, useDragEntry, useDropTarget } from './use-document-drag-d
 export const ROW_GRID =
    'grid grid-cols-[1fr_32px] md:grid-cols-[1fr_110px_110px_32px_32px] items-center gap-2 px-6';
 
-interface DocumentsRowProps {
+export const ROW_CLASS = 'h-11 border-b border-border/30 text-sm hover:bg-sidebar/50';
+export const ROW_LABEL_CLASS = 'flex min-w-0 items-center gap-2 h-full text-left';
+
+/** Shared by the list row and the grid card. */
+export interface DocumentsEntryProps {
    target: DriveEntry;
    /** Pages and folders navigate; files call `onOpen` instead. */
    href?: string;
@@ -24,7 +28,7 @@ interface DocumentsRowProps {
    drop: DropHandlers;
 }
 
-export function DocumentsRow({ target, href, onOpen, actions, drop }: DocumentsRowProps) {
+export function DocumentsRow({ target, href, onOpen, actions, drop }: DocumentsEntryProps) {
    const { formatDate } = useFormatters();
    const day = (value: string) => formatDate(parseISO(value), 'MMM d, yyyy');
    const { entry } = target;
@@ -32,7 +36,6 @@ export function DocumentsRow({ target, href, onOpen, actions, drop }: DocumentsR
    const isFolder = target.type === 'folder';
    const { drag, isDragging } = useDragEntry(target);
    const dropTarget = useDropTarget(entry.id, drop);
-   const labelClass = 'flex min-w-0 items-center gap-2 h-full text-left';
    const label = (
       <>
          <span aria-hidden className="text-base leading-none">
@@ -52,19 +55,19 @@ export function DocumentsRow({ target, href, onOpen, actions, drop }: DocumentsR
             }}
             className={cn(
                ROW_GRID,
-               'h-11 border-b border-border/30 text-sm hover:bg-sidebar/50',
+               ROW_CLASS,
                isDragging && 'opacity-50',
                isFolder && dropTarget.isOver && 'bg-primary/10 ring-1 ring-inset ring-primary'
             )}
          >
             {href ? (
-               <Link href={href} className={labelClass} draggable={false}>
+               <Link href={href} className={ROW_LABEL_CLASS} draggable={false}>
                   {label}
                </Link>
             ) : (
                <Button
                   variant="ghost"
-                  className={cn(labelClass, 'justify-start px-0 hover:bg-transparent')}
+                  className={cn(ROW_LABEL_CLASS, 'justify-start px-0 hover:bg-transparent')}
                   onClick={onOpen}
                >
                   {label}

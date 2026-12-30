@@ -87,6 +87,8 @@ export const documentKeys = {
    folders: (drive: Drive) => [...documentKeys.lists(), 'folders', drive] as const,
    search: (drive: Drive, q: string) => [...documentKeys.lists(), 'search', drive, q] as const,
    trash: (drive: Drive) => [...documentKeys.lists(), 'trash', drive] as const,
+   openProjects: (workspaceId: string) =>
+      [...documentKeys.all, 'open-projects', workspaceId] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
 };
@@ -161,6 +163,12 @@ export const workspaceKeys = {
 
 export const apiKeyKeys = {
    all: ['api-keys'] as const,
+};
+
+export const monitorKeys = {
+   all: ['monitors'] as const,
+   workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
+   project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
 };
 
 export const larkAgentConfigKeys = {

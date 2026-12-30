@@ -666,6 +666,38 @@ describe('Workspace drive API', () => {
       });
     }
 
+    for (const [member, expected] of [
+      ['owner', ['apollo', 'gone', 'zeus']],
+      ['admin', ['apollo', 'gone', 'zeus']],
+      ['lead', ['apollo', 'gone']],
+      ['teammate', ['apollo']],
+      ['colleague', ['zeus']],
+      ['guest', []],
+    ] as const) {
+      it(`lists for the ${member} exactly the projects that open`, async () => {
+        const { status, body } = await as(member).get(
+          '/documents/projects?workspaceId=acme',
+        );
+        assert.equal(status, 200, JSON.stringify(body));
+        assert.deepEqual([...body.projectIds].sort(), expected);
+
+        const drives = await Promise.all(
+          ['apollo', 'gone', 'zeus'].map(async (id) => {
+            const drive = await as(member).get(
+              `/documents/browse?workspaceId=acme&projectId=${id}`,
+            );
+            return drive.status === 200 ? [id] : [];
+          }),
+        );
+        assert.deepEqual(drives.flat(), expected);
+      });
+    }
+
+    it('does not list projects to outsiders', async () => {
+      const response = await as('outsider').get('/documents/projects?workspaceId=acme');
+      assert.equal(response.status, 404);
+    });
+
     for (const [member, listStatus] of [
       ['colleague', 403],
       ['guest', 403],

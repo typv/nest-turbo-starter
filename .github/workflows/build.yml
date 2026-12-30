@@ -160,6 +160,9 @@ jobs:
       - name: Run targets API regression
         run: pnpm --filter project-service test:target-persistence
 
+      - name: Run server monitoring regression
+        run: pnpm --filter project-service test:monitor-persistence
+
       - name: Run Telegram integration regression
         run: pnpm --filter project-service test:integration-events
 
