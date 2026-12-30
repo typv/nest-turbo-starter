@@ -97,6 +97,13 @@ export const documentsService = {
       return listing;
    },
 
+   /** Projects whose private documents the signed-in member can open. */
+   listOpenProjects(workspaceId: string) {
+      return apiClient<{ projectIds: string[] }>('/documents/projects', {
+         params: { workspaceId },
+      });
+   },
+
    listFolders(drive: Drive) {
       return apiClient<DriveFolder[]>('/documents/folders', { params: { ...drive } });
    },

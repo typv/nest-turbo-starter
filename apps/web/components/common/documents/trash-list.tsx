@@ -41,7 +41,9 @@ export default function TrashList({ drive }: { drive: Drive }) {
    const [pending, setPending] = React.useState<DriveEntry | null>(null);
    const busy = restore.isPending || purge.isPending;
 
-   if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
+   if (error instanceof ApiError && error.status === 403) {
+      return <PrivateDocumentsNotice drive={drive} />;
+   }
    if (isError) {
       return (
          <QueryErrorState

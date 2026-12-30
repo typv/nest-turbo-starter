@@ -12,6 +12,15 @@ export function useDriveListing(drive: Drive, folderId?: string) {
    });
 }
 
+/** Project members change elsewhere, so this is checked again on every visit. */
+export function useOpenDriveProjects(workspaceId: string) {
+   return useQuery({
+      queryKey: documentKeys.openProjects(workspaceId),
+      queryFn: () => documentsService.listOpenProjects(workspaceId),
+      staleTime: 0,
+   });
+}
+
 export function useDriveFolders(drive: Drive, enabled: boolean) {
    return useQuery({
       queryKey: documentKeys.folders(drive),

@@ -18,14 +18,17 @@ import {
    useUpdateDriveEntry,
 } from '@/hooks/queries/use-documents-query';
 import { sortDocuments } from '@/lib/documents-tree';
-import { type Drive, driveRoutes } from '@/lib/drive';
+import { useDriveRoutes } from '@/hooks/use-drive-routes';
+import type { Drive } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/services/api-client';
 import type { DriveEntry, DriveItem } from '@/services/documents.service';
 import { useDocumentsDisplayStore } from '@/store/documents-display-store';
 import { DocumentsBreadcrumbs } from './documents-breadcrumbs';
 import { DocumentsDisplayOptions } from './documents-display-options';
+import { CARD_GRID, DocumentsCard, DocumentsGridSection, GalleryCard } from './documents-grid';
 import type { EntryActions } from './documents-item-menu';
+import { DocumentsProjects } from './documents-projects';
 import { DocumentsRow, ROW_GRID } from './documents-row';
 import { canPreview, downloadFile, FilePreviewDialog } from './file-preview-dialog';
 import { SearchResults } from './document-search';
@@ -85,11 +88,11 @@ function DocumentsListing({ drive }: { drive: Drive }) {
    const t = useTranslations('workspace');
    const tCommon = useTranslations('common');
 
-   const routes = driveRoutes(drive);
+   const { routes } = useDriveRoutes(drive);
    const router = useRouter();
    const folderId = useSearchParams().get('folder') ?? undefined;
    const { data, isLoading, isError, error, refetch } = useDriveListing(drive, folderId);
-   const { ordering, pinToTop } = useDocumentsDisplayStore();
+   const { viewType, ordering, pinToTop } = useDocumentsDisplayStore();
    const createFolder = useCreateDriveFolder();
    const createPage = useCreateDrivePage();
    const update = useUpdateDriveEntry();
@@ -125,7 +128,9 @@ function DocumentsListing({ drive }: { drive: Drive }) {
       trash: (target) => trash.mutate(target),
    };
 
-   if (error instanceof ApiError && error.status === 403) return <PrivateDocumentsNotice />;
+   if (error instanceof ApiError && error.status === 403) {
+      return <PrivateDocumentsNotice drive={drive} />;
+   }
    if (isError) {
       return (
          <QueryErrorState
@@ -138,6 +143,30 @@ function DocumentsListing({ drive }: { drive: Drive }) {
 
    const folders = sortDocuments(data?.folders ?? [], ordering, false);
    const items = sortDocuments(data?.items ?? [], ordering, pinToTop);
+   const isList = viewType === 'list';
+   const isGallery = viewType === 'gallery';
+   const FolderEntry = isList ? DocumentsRow : DocumentsCard;
+   const ItemEntry = isGallery ? GalleryCard : FolderEntry;
+   const folderEntries = folders.map((folder) => (
+      <FolderEntry
+         key={folder.id}
+         target={{ type: 'folder', entry: folder }}
+         href={routes.folder(folder.id)}
+         actions={actions}
+         drop={drop}
+      />
+   ));
+   const itemEntries = items.map((item) => (
+      <ItemEntry
+         key={item.id}
+         target={{ type: 'document', entry: item }}
+         href={item.kind === 'page' ? routes.document(item.id) : undefined}
+         onOpen={() => openFile(item)}
+         actions={actions}
+         drop={drop}
+      />
+   ));
+   const showsProjects = !drive.projectId && !folderId;
    const isEmpty = !isLoading && folders.length === 0 && items.length === 0;
 
    return (
@@ -188,18 +217,33 @@ function DocumentsListing({ drive }: { drive: Drive }) {
             />
          ) : (
             <>
-               <div
-                  className={`${ROW_GRID} h-9 border-b border-border/50 text-xs text-muted-foreground`}
-               >
-                  <span className="font-medium">{tCommon('name')}</span>
-                  <span className="hidden md:block">{tCommon('created')}</span>
-                  <span className="hidden md:block">{t('lastEdited')}</span>
-                  <span className="hidden md:block" />
-                  <span />
-               </div>
+               {isList && (
+                  <div
+                     className={`${ROW_GRID} h-9 border-b border-border/50 text-xs text-muted-foreground`}
+                  >
+                     <span className="font-medium">{tCommon('name')}</span>
+                     <span className="hidden md:block">{tCommon('created')}</span>
+                     <span className="hidden md:block">{t('lastEdited')}</span>
+                     <span className="hidden md:block" />
+                     <span />
+                  </div>
+               )}
+
+               {showsProjects && <DocumentsProjects workspaceId={drive.workspaceId} />}
+               {showsProjects && isList && (
+                  <h2 className="px-6 pt-4 pb-2 text-xs font-medium text-muted-foreground">
+                     {t('sharedDocuments')}
+                  </h2>
+               )}
 
                <CurrentFolderDropZone folderId={folderId ?? null} drop={drop}>
-                  {isLoading ? (
+                  {isLoading && !isList ? (
+                     <div className={cn(CARD_GRID, 'px-6 py-4')}>
+                        {[1, 2, 3].map((card) => (
+                           <Skeleton key={card} className="h-28 w-full" />
+                        ))}
+                     </div>
+                  ) : isLoading ? (
                      <div className="px-6 py-4 space-y-3">
                         {[1, 2, 3].map((row) => (
                            <Skeleton key={row} className="h-6 w-full" />
@@ -209,27 +253,19 @@ function DocumentsListing({ drive }: { drive: Drive }) {
                      <p className="px-6 py-10 text-center text-sm text-muted-foreground">
                         {t('thisFolderIsEmptyDrop')}
                      </p>
+                  ) : !isList ? (
+                     <>
+                        <DocumentsGridSection title={t('folders')}>
+                           {folderEntries}
+                        </DocumentsGridSection>
+                        <DocumentsGridSection title={t('documents')} large={isGallery}>
+                           {itemEntries}
+                        </DocumentsGridSection>
+                     </>
                   ) : (
                      <ul>
-                        {folders.map((folder) => (
-                           <DocumentsRow
-                              key={folder.id}
-                              target={{ type: 'folder', entry: folder }}
-                              href={routes.folder(folder.id)}
-                              actions={actions}
-                              drop={drop}
-                           />
-                        ))}
-                        {items.map((item) => (
-                           <DocumentsRow
-                              key={item.id}
-                              target={{ type: 'document', entry: item }}
-                              href={item.kind === 'page' ? routes.document(item.id) : undefined}
-                              onOpen={() => openFile(item)}
-                              actions={actions}
-                              drop={drop}
-                           />
-                        ))}
+                        {folderEntries}
+                        {itemEntries}
                      </ul>
                   )}
                </CurrentFolderDropZone>

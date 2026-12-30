@@ -17,4 +17,12 @@ describe('driveRoutes', () => {
          assert.ok(path.startsWith('/acme/project/apollo/documents'), path);
       }
    });
+
+   it('keeps a project opened from the workspace documents there', () => {
+      const routes = driveRoutes({ workspaceId: 'acme', projectId: 'a b' }, 'workspace');
+      assert.equal(routes.root, '/acme/documents?project=a%20b');
+      assert.equal(routes.folder('f1'), '/acme/documents?project=a%20b&folder=f1');
+      assert.equal(routes.document('d1'), '/acme/documents/d1');
+      assert.equal(routes.trash, '/acme/documents/trash?project=a%20b');
+   });
 });
