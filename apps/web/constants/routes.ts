@@ -30,6 +30,7 @@ export const ROUTES = {
       PROJECT_ISSUES: (orgId: string, projectId: string) => `/${orgId}/project/${projectId}/issues`,
       PROJECT_ACTIVITY: (orgId: string, projectId: string) =>
          `/${orgId}/project/${projectId}/activity`,
+      PROJECT_COSTS: (orgId: string, projectId: string) => `/${orgId}/project/${projectId}/costs`,
       VIEWS: (orgId: string) => `/${orgId}/views`,
       TEAMS: (orgId: string) => `/${orgId}/teams`,
       MEMBERS: (orgId: string) => `/${orgId}/members`,

@@ -2,12 +2,12 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { useParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
+   BillPlace,
+   BillLine,
    costsService,
    CostReportQuery,
-   CreateCostPayload,
-   SetCostPricePayload,
+   CreateBillsPayload,
    SetExchangeRatePayload,
-   UpdateCostPayload,
 } from '@/services/costs.service';
 import { costKeys } from './keys';
 import { useWorkspaces } from './use-workspaces-query';
@@ -52,42 +52,81 @@ function useCostMutation<TInput>(
    });
 }
 
-export function useCreateCost() {
-   const t = useTranslations('shared');
+export interface FailedUpload {
+   file: File;
+   error: string;
+}
 
-   return useCostMutation((payload: CreateCostPayload) => costsService.create(payload), {
-      success: t('costAdded'),
-      failure: t('failedToAddCost'),
+interface SaveBillInput {
+   workspaceId: string;
+   /** Null for a new bill. */
+   id: string | null;
+   bill: BillLine & BillPlace;
+   files: File[];
+   removedFileIds: string[];
+}
+
+/**
+ * Saves a bill, then its files. A file that fails does not undo the bill: it
+ * is returned, so it can be sent again with the id of the bill.
+ */
+export function useSaveBill() {
+   const t = useTranslations('shared');
+   const queryClient = useQueryClient();
+
+   return useMutation({
+      mutationFn: async ({ workspaceId, id, bill, files, removedFileIds }: SaveBillInput) => {
+         const { projectId, month, ...line } = bill;
+         const billId = id
+            ? (await costsService.update(id, bill)).id
+            : (await costsService.create({ workspaceId, projectId, month, bills: [line] })).ids[0];
+         // Removed first, so that they do not count towards the limit of a bill.
+         const removals = await Promise.allSettled(
+            removedFileIds.map((fileId) => costsService.removeFile(fileId))
+         );
+         const uploads = await Promise.allSettled(
+            files.map((file) => costsService.uploadFile(billId, file))
+         );
+         const failed: FailedUpload[] = uploads.flatMap((upload, index) =>
+            upload.status === 'rejected'
+               ? [
+                    {
+                       file: files[index],
+                       error:
+                          upload.reason instanceof Error
+                             ? upload.reason.message
+                             : t('failedToUploadAttachment'),
+                    },
+                 ]
+               : []
+         );
+         return {
+            billId,
+            uploaded: uploads.flatMap((upload) =>
+               upload.status === 'fulfilled' ? [upload.value] : []
+            ),
+            failed,
+            failedRemovals: removedFileIds.filter((_, i) => removals[i].status === 'rejected'),
+         };
+      },
+      onSuccess: ({ failed, failedRemovals }) => {
+         if (failed.length + failedRemovals.length === 0) toast.success(t('billSaved'));
+         else toast.error(t('billSavedWithoutSomeFiles'));
+      },
+      onError: (error: Error) => {
+         toast.error(error.message || t('failedToSaveBill'));
+      },
+      onSettled: () => queryClient.invalidateQueries({ queryKey: costKeys.all }),
    });
 }
 
-export function useUpdateCost() {
+export function useCopyBills() {
    const t = useTranslations('shared');
 
-   return useCostMutation(
-      ({ id, changes }: { id: string; changes: UpdateCostPayload }) =>
-         costsService.update(id, changes),
-      { success: t('costSaved'), failure: t('failedToSaveCost') }
-   );
-}
-
-export function useSetCostPrice() {
-   const t = useTranslations('shared');
-
-   return useCostMutation(
-      ({ id, month, price }: { id: string; month: string; price: SetCostPricePayload }) =>
-         costsService.setPrice(id, month, price),
-      { success: t('priceChanged'), failure: t('failedToChangePrice') }
-   );
-}
-
-export function useRemoveCostPrice() {
-   const t = useTranslations('shared');
-
-   return useCostMutation(
-      ({ id, month }: { id: string; month: string }) => costsService.removePrice(id, month),
-      { success: t('priceRemoved'), failure: t('failedToRemovePrice') }
-   );
+   return useCostMutation((payload: CreateBillsPayload) => costsService.create(payload), {
+      success: t('billsSaved'),
+      failure: t('failedToSaveBill'),
+   });
 }
 
 export function useSetExchangeRate() {
@@ -110,11 +149,11 @@ export function useRemoveExchangeRate() {
    );
 }
 
-export function useRemoveCost() {
+export function useRemoveBill() {
    const t = useTranslations('shared');
 
    return useCostMutation((id: string) => costsService.remove(id), {
-      success: t('costDeleted'),
-      failure: t('failedToDeleteCost'),
+      success: t('billDeleted'),
+      failure: t('failedToDeleteBill'),
    });
 }

@@ -1,7 +1,9 @@
-import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsIn,
   IsInt,
   IsNotEmpty,
@@ -14,9 +16,10 @@ import {
   MaxLength,
   Min,
   ValidateIf,
+  ValidateNested,
 } from 'class-validator';
-import type { CostBilling, CostCurrency, CostKind } from '../../../data-access';
-import type { PriceScope } from '../cost-timeline';
+import type { CostCurrency } from '../../../data-access';
+import { MAX_DRIVE_FILE_SIZE } from '../../documents/dto/drive-file.dto';
 import type { RateScope } from '../exchange-rates';
 
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -31,13 +34,6 @@ const Trim = () =>
  * Validating the value that was sent keeps an empty amount from being saved.
  */
 const AsSent = () => Transform(({ obj, key }) => obj[key]);
-
-/** A day of the month, or null when only the month is known. */
-const IsOptionalDay = () =>
-  applyDecorators(AsSent(), IsOptional(), IsInt(), Min(1), Max(31));
-
-/** Optional on PATCH, but never null. */
-const Present = () => ValidateIf((_, value) => value !== undefined);
 
 export class CostAmountDto {
   @ApiProperty({ example: 200000 })
@@ -61,18 +57,10 @@ export class CostAmountDto {
   exchangeRate?: number | null;
 }
 
-export class CreateCostDto extends CostAmountDto {
-  @ApiProperty({ example: 'acme' })
-  @IsString()
-  @IsNotEmpty()
-  workspaceId: string;
+/** Null is a choice of its own (shared), so a missing project is refused. */
+const IsProjectOrShared = () => ValidateIf((_, value) => value !== null);
 
-  @ApiPropertyOptional({ nullable: true, description: 'Omit or null for a shared cost' })
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  projectId?: string | null;
-
+export class BillLineDto extends CostAmountDto {
   @ApiProperty({ example: 'VPS' })
   @Trim()
   @IsString()
@@ -80,83 +68,69 @@ export class CreateCostDto extends CostAmountDto {
   @MaxLength(255)
   name: string;
 
-  @ApiProperty({ enum: ['monthly', 'one_time'] })
-  @IsIn(['monthly', 'one_time'])
-  kind: CostKind;
+  @ApiPropertyOptional({ nullable: true, example: 'Invoice 1024' })
+  @IsOptional()
+  @Trim()
+  @IsString()
+  @MaxLength(2000)
+  note?: string | null;
+}
 
-  @ApiProperty({ example: '2026-12', description: 'First month, or the only month' })
+export class CreateBillsDto {
+  @ApiProperty({ example: 'acme' })
+  @IsString()
+  @IsNotEmpty()
+  workspaceId: string;
+
+  @ApiProperty({ nullable: true, description: 'null for bills shared by the workspace' })
+  @IsProjectOrShared()
+  @IsString()
+  @IsNotEmpty()
+  projectId: string | null;
+
+  @ApiProperty({ example: '2026-12' })
   @IsMonth()
   month: string;
 
-  @ApiPropertyOptional({
-    nullable: true,
-    example: 15,
-    description: 'First day, on which a prepaid cost is paid every month',
-  })
-  @IsOptionalDay()
-  startDay?: number | null;
-
-  @ApiPropertyOptional({ enum: ['prepaid', 'on_demand'], default: 'prepaid' })
-  @Present()
-  @IsIn(['prepaid', 'on_demand'])
-  billing?: CostBilling;
-
-  @ApiPropertyOptional({ nullable: true, example: '2027-06' })
-  @IsOptional()
-  @IsMonth()
-  endMonth?: string | null;
-
-  @ApiPropertyOptional({ nullable: true, description: 'Last day in use within endMonth' })
-  @IsOptionalDay()
-  endDay?: number | null;
+  @ApiProperty({ type: [BillLineDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(100)
+  @ValidateNested({ each: true })
+  @Type(() => BillLineDto)
+  bills: BillLineDto[];
 }
 
-export class UpdateCostDto {
-  @ApiPropertyOptional()
-  @Present()
-  @Trim()
+export class UpdateBillDto extends BillLineDto {
+  @ApiProperty({ nullable: true, description: 'null for a bill shared by the workspace' })
+  @IsProjectOrShared()
   @IsString()
   @IsNotEmpty()
+  projectId: string | null;
+
+  @ApiProperty({ example: '2026-12' })
+  @IsMonth()
+  month: string;
+}
+
+export class CreateBillFileDto {
+  @ApiProperty({ example: 'Hoá đơn 12.pdf' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(1024)
+  fileName: string;
+
+  @ApiProperty({ example: 'application/pdf' })
+  @IsString()
   @MaxLength(255)
-  name?: string;
+  @Matches(/^[\w.+-]+\/[\w.+-]+$/, { message: 'contentType must be a MIME type' })
+  contentType: string;
 
-  @ApiPropertyOptional({ nullable: true, description: 'null makes it a shared cost' })
-  @IsOptional()
-  @IsString()
-  @IsNotEmpty()
-  projectId?: string | null;
-
-  @ApiPropertyOptional({ example: '2026-12', description: 'Moves the first month' })
-  @Present()
-  @IsMonth()
-  month?: string;
-
-  @ApiPropertyOptional({ nullable: true })
-  @IsOptionalDay()
-  startDay?: number | null;
-
-  @ApiPropertyOptional({ enum: ['prepaid', 'on_demand'] })
-  @Present()
-  @IsIn(['prepaid', 'on_demand'])
-  billing?: CostBilling;
-
-  @ApiPropertyOptional({ nullable: true, description: 'null keeps the cost running' })
-  @IsOptional()
-  @IsMonth()
-  endMonth?: string | null;
-
-  @ApiPropertyOptional({
-    nullable: true,
-    description: 'Last day in use within endMonth; read only together with endMonth',
-  })
-  @IsOptionalDay()
-  endDay?: number | null;
-}
-
-export class SetCostPriceDto extends CostAmountDto {
-  @ApiProperty({ enum: ['month', 'onward'] })
-  @IsIn(['month', 'onward'])
-  scope: PriceScope;
+  @ApiProperty({ example: 102400 })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_DRIVE_FILE_SIZE)
+  fileSize: number;
 }
 
 export class RateWorkspaceDto {
@@ -179,7 +153,7 @@ export class SetExchangeRateDto extends RateWorkspaceDto {
   scope: RateScope;
 }
 
-export class CostReportQueryDto {
+export class BillsQueryDto {
   @ApiProperty({ example: 'acme' })
   @IsString()
   @IsNotEmpty()

@@ -5,13 +5,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { type Cost, Project, Team } from '../../data-access';
+import { type CostBill, Project, Team } from '../../data-access';
 import { resolveWorkspaceRole } from '../workspaces/workspace-role-scope';
 import { WorkspacesService } from '../workspaces/workspaces.service';
 
 export interface CostScope {
   workspaceId: string;
-  /** Costs without a project are visible to workspace managers only. */
+  /** Bills without a project are visible to workspace managers only. */
   canManageShared: boolean;
 }
 
@@ -45,26 +45,29 @@ export class CostsAccess {
     return { workspaceId: workspace.id, canManageShared: canManage };
   }
 
-  /** Checks that a cost may be changed by this member. */
-  async assertEditable(memberId: string, cost: Cost): Promise<CostScope> {
-    const notFound = `Cost ${cost.id} not found`;
-    const scope = await this.resolveScope(memberId, cost.workspaceId, notFound);
-    if (!cost.projectId) {
-      if (!scope.canManageShared) throw new NotFoundException(notFound);
-      return scope;
-    }
+  /** Checks that this member may see a bill. */
+  async assertVisible(memberId: string, bill: CostBill): Promise<CostScope> {
+    const notFound = `Bill ${bill.id} not found`;
+    const scope = await this.resolveScope(memberId, bill.workspaceId, notFound);
+    if (!bill.projectId && !scope.canManageShared) throw new NotFoundException(notFound);
+    return scope;
+  }
+
+  /** Checks that a bill may be changed by this member. */
+  async assertEditable(memberId: string, bill: CostBill): Promise<CostScope> {
+    const scope = await this.assertVisible(memberId, bill);
     // Deleted projects are left out by the entity's default filter.
-    if (!(await this.em.findOne(Project, { id: cost.projectId }))) {
-      throw new BadRequestException('Costs of a deleted project are read-only');
+    if (bill.projectId && !(await this.em.findOne(Project, { id: bill.projectId }))) {
+      throw new BadRequestException('Bills of a deleted project are read-only');
     }
     return scope;
   }
 
-  /** Checks where a cost is about to be stored. */
+  /** Checks where a bill is about to be stored. */
   async assertTarget(scope: CostScope, projectId: string | null) {
     if (!projectId) {
       if (scope.canManageShared) return;
-      throw new ForbiddenException('Only workspace admins can manage shared costs');
+      throw new ForbiddenException('Only workspace admins can manage shared bills');
     }
     const project = await this.em.findOne(Project, { id: projectId });
     const team = project && (await this.em.findOne(Team, { id: project.teamId }));

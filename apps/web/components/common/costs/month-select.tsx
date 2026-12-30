@@ -10,7 +10,7 @@ import {
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
 
-const YEARS_AROUND = 5;
+export const YEARS_AROUND = 5;
 const MONTH_NUMBERS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'));
 
 interface MonthSelectProps {
