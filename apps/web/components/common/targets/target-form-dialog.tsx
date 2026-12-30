@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import {
    Dialog,
@@ -101,12 +102,11 @@ export function TargetFormDialog({ workspaceId, target, onClose }: TargetFormDia
                </div>
                <div className="space-y-2">
                   <Label htmlFor="target-due-date">{t('dueDateOptional')}</Label>
-                  <Input
+                  <DateField
                      id="target-due-date"
-                     type="date"
+                     label={t('dueDateOptional')}
                      value={dueDate}
-                     onChange={(event) => setDueDate(event.target.value)}
-                     max="9999-12-31"
+                     onChange={setDueDate}
                      disabled={isPending}
                   />
                </div>

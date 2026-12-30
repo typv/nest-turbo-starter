@@ -1,5 +1,6 @@
 'use client';
 
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -68,7 +69,11 @@ export function AddMilestonePopover({ projectId }: AddMilestonePopoverProps) {
                value={description}
                onChange={(e) => setDescription(e.target.value)}
             />
-            <Input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} />
+            <DateField
+               label={t('milestoneTargetDate')}
+               value={targetDate}
+               onChange={setTargetDate}
+            />
             <Button size="sm" onClick={handleSubmit} disabled={!name.trim() || isPending}>
                {t('addMilestone')}
             </Button>

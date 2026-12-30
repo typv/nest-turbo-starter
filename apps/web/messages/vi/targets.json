@@ -78,6 +78,7 @@
    "noMatchingGroup": "Không tìm thấy nhóm.",
    "loadingLarkGroups": "Đang tải nhóm Lark",
    "linked": "Đã nối",
+   "groupNotListed": "Không thấy nhóm cần tìm? Thêm bot vào nhóm đó trên Lark rồi mở lại danh sách này.",
    "botInNoGroup": "Bot chưa ở trong nhóm nào. Thêm bot vào nhóm Lark rồi tải lại.",
    "reload": "Tải lại",
    "larkMissingScope": "App Lark cần quyền im:chat:readonly. Thêm quyền, phát hành bản mới rồi thử lại.",

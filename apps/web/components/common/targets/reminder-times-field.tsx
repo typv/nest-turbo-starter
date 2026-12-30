@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { useTranslations } from 'use-intl';
+import { TimeField } from '@/components/common/time-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { MAX_REMINDER_TIMES, reminderTimeProblem } from '@/lib/target-reminders';
 
@@ -52,22 +52,14 @@ export function ReminderTimesField({ times, onChange, disabled }: ReminderTimesF
             </ul>
          )}
          <div className="flex gap-2">
-            <Input
+            <TimeField
                id="reminder-new-time"
-               type="time"
-               aria-label={t('newTime')}
-               aria-invalid={problem !== null}
-               aria-describedby="reminder-time-hint"
-               className="w-36"
+               label={t('newTime')}
                value={newTime}
-               onChange={(event) => setNewTime(event.target.value)}
-               onKeyDown={(event) => {
-                  // Enter adds the time instead of saving the form without it.
-                  if (event.key !== 'Enter' || !newTime) return;
-                  event.preventDefault();
-                  addTime();
-               }}
+               onChange={setNewTime}
                disabled={disabled}
+               invalid={problem !== null}
+               describedBy="reminder-time-hint"
             />
             <Button
                type="button"

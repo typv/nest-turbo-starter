@@ -96,5 +96,11 @@
    "returnToHome": "Return to home",
    "siteTitle": "Circle — Project Management Platform",
    "siteDescription": "Modern project management platform for high-performing engineering teams.",
-   "language": "Language"
+   "language": "Language",
+   "chooseDate": "Choose a date",
+   "clearDate": "Clear date",
+   "shownMonth": "Shown month",
+   "labelValue": "{label}: {value}",
+   "labelHour": "{label}: hour",
+   "labelMinute": "{label}: minute"
 }

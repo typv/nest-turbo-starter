@@ -10,6 +10,7 @@ import {
    AlertDialogHeader,
    AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import {
    Dialog,
@@ -241,11 +242,10 @@ export function ProjectMilestoneRow({
                      value={description}
                      onChange={(event) => setDescription(event.target.value)}
                   />
-                  <Input
-                     aria-label={t('milestoneTargetDate')}
-                     type="date"
+                  <DateField
+                     label={t('milestoneTargetDate')}
                      value={targetDate}
-                     onChange={(event) => setTargetDate(event.target.value)}
+                     onChange={setTargetDate}
                   />
                </div>
                <DialogFooter>

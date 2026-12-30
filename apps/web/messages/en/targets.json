@@ -78,6 +78,7 @@
    "noMatchingGroup": "No group found.",
    "loadingLarkGroups": "Loading Lark groups",
    "linked": "Linked",
+   "groupNotListed": "Don't see a group? Add the bot to it in Lark, then open this list again.",
    "botInNoGroup": "The bot is not in any group yet. Add it to a Lark group, then reload.",
    "reload": "Reload",
    "larkMissingScope": "The Lark app needs the im:chat:readonly permission. Add it, publish a new version, then try again.",
