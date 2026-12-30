@@ -121,6 +121,28 @@ export class DocumentsAccess {
     return { drive: { workspaceId: team.workspaceId, projectId }, canOpen };
   }
 
+  /** The projects of a workspace that pass the same rule as `projectAccess`. */
+  async openProjectIds(memberId: string, workspaceRef?: string): Promise<string[]> {
+    const workspaceId = await this.resolveWorkspaceId(memberId, workspaceRef);
+    const teams = await this.em.find(Team, { workspaceId });
+    const projects = await this.em.find(
+      Project,
+      { teamId: { $in: teams.map((team) => team.id) } },
+      { fields: ['id', 'leadId'] },
+    );
+    if (await this.isWorkspaceAdmin(memberId, workspaceId)) {
+      return projects.map((project) => project.id);
+    }
+    const memberships = await this.em.find(ProjectMember, {
+      memberId,
+      projectId: { $in: projects.map((project) => project.id) },
+    });
+    const joined = new Set(memberships.map((membership) => membership.projectId));
+    return projects
+      .filter((project) => project.leadId === memberId || joined.has(project.id))
+      .map((project) => project.id);
+  }
+
   canPurge(memberId: string, { workspaceId }: Drive) {
     return this.isWorkspaceAdmin(memberId, workspaceId);
   }

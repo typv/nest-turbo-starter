@@ -87,6 +87,8 @@ export const documentKeys = {
    folders: (drive: Drive) => [...documentKeys.lists(), 'folders', drive] as const,
    search: (drive: Drive, q: string) => [...documentKeys.lists(), 'search', drive, q] as const,
    trash: (drive: Drive) => [...documentKeys.lists(), 'trash', drive] as const,
+   openProjects: (workspaceId: string) =>
+      [...documentKeys.all, 'open-projects', workspaceId] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
 };

@@ -64,6 +64,10 @@ export class DocumentsService {
     };
   }
 
+  async listOpenProjects(memberId: string, workspaceRef?: string) {
+    return { projectIds: await this.access.openProjectIds(memberId, workspaceRef) };
+  }
+
   async findOne(id: string, memberId: string) {
     const { document, folders, drive } = await this.getLive(id, memberId);
     const creators = await this.access.creators(drive, [document.creatorId]);

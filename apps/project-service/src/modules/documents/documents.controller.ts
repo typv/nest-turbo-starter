@@ -24,6 +24,16 @@ export class DocumentsController {
     return this.documentsService.browse(memberId, workspaceId, folderId, projectId);
   }
 
+  @ApiOperation({ summary: 'List the projects whose documents the member can open' })
+  @ApiQuery({ name: 'workspaceId', required: false })
+  @Get('projects')
+  listOpenProjects(
+    @User('id') memberId: string,
+    @Query('workspaceId') workspaceId?: string,
+  ) {
+    return this.documentsService.listOpenProjects(memberId, workspaceId);
+  }
+
   @ApiOperation({ summary: 'Get document by ID' })
   @Get(':id')
   findOne(@Param('id') id: string, @User('id') memberId: string) {

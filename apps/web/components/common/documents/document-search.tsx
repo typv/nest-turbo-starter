@@ -6,7 +6,8 @@ import QueryErrorState from '@/components/common/query-error-state';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDriveSearch } from '@/hooks/queries/use-documents-query';
-import { type Drive, driveRoutes } from '@/lib/drive';
+import { useDriveRoutes } from '@/hooks/use-drive-routes';
+import type { Drive } from '@/lib/drive';
 import type { DriveCrumb, DriveItem } from '@/services/documents.service';
 import { useTranslations } from 'use-intl';
 
@@ -25,7 +26,7 @@ export function SearchResults({ drive, query, onOpenFile, onNavigate }: SearchRe
       [t('documents'), ...path.map((crumb) => crumb.name)].join(' / ');
 
    const { data, isLoading, isError, error, refetch } = useDriveSearch(drive, query);
-   const routes = driveRoutes(drive);
+   const { routes } = useDriveRoutes(drive);
 
    if (isError) {
       return (

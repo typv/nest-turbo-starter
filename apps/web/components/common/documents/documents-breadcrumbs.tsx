@@ -10,6 +10,8 @@ import {
    BreadcrumbPage,
    BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb';
+import { useProject } from '@/hooks/queries/use-projects-query';
+import { useDriveRoutes } from '@/hooks/use-drive-routes';
 import { type Drive, driveRoutes } from '@/lib/drive';
 import { cn } from '@/lib/utils';
 import type { DriveCrumb } from '@/services/documents.service';
@@ -51,17 +53,31 @@ interface DocumentsBreadcrumbsProps {
 export function DocumentsBreadcrumbs({ drive, crumbs, current, drop }: DocumentsBreadcrumbsProps) {
    const t = useTranslations('workspace');
 
-   const routes = driveRoutes(drive);
+   const { routes, location } = useDriveRoutes(drive);
+   const { workspaceId, projectId } = drive;
+   const isProjectInWorkspace = Boolean(projectId) && location === 'workspace';
+   const { data: project } = useProject(projectId ?? '', isProjectInWorkspace);
    const items = [
+      // The workspace is another drive, so nothing can be dropped on its crumb.
+      ...(isProjectInWorkspace
+         ? [
+              {
+                 key: 'workspace',
+                 folderId: undefined,
+                 label: t('documents'),
+                 href: driveRoutes({ workspaceId }).root,
+              },
+           ]
+         : []),
       {
          key: 'root',
-         folderId: null as string | null,
-         label: t('documents'),
+         folderId: null as string | null | undefined,
+         label: isProjectInWorkspace ? (project?.name ?? '…') : t('documents'),
          href: routes.root,
       },
       ...crumbs.map((crumb) => ({
          key: crumb.id,
-         folderId: crumb.id as string | null,
+         folderId: crumb.id,
          label: crumb.name,
          href: routes.folder(crumb.id),
       })),
@@ -86,7 +102,7 @@ export function DocumentsBreadcrumbs({ drive, crumbs, current, drop }: Documents
                                  </Link>
                               </BreadcrumbLink>
                            );
-                           return drop ? (
+                           return drop && item.folderId !== undefined ? (
                               <DroppableCrumb folderId={item.folderId} drop={drop}>
                                  {link}
                               </DroppableCrumb>
