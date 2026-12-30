@@ -58,6 +58,12 @@ import { IssueStatusesController } from '../issue-statuses/issue-statuses.contro
 import { IssueStatusesService } from '../issue-statuses/issue-statuses.service';
 import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
+import { MonitorChecksService } from '../monitors/monitor-checks.service';
+import {
+  MonitorsController,
+  WorkspaceMonitorsController,
+} from '../monitors/monitors.controller';
+import { MonitorsService } from '../monitors/monitors.service';
 import { PresenceService } from '../presence/presence.service';
 import { TargetEntriesService } from '../targets/target-entries.service';
 import { TargetReminderSettingsService } from '../targets/target-reminder-settings.service';
@@ -138,6 +144,26 @@ class TelegramBotE2EController {
   }
 }
 
+/** Plays the passing of a minute: checks every server, all with the given result. */
+@Controller('__e2e/monitors')
+class MonitorE2EController {
+  private rounds = 0;
+  private readonly firstRoundAt = Date.now() - 60 * 60_000;
+
+  constructor(private readonly checks: MonitorChecksService) {}
+
+  @Public()
+  @Post('check')
+  async check(@Body() body: { errorCode: string | null }) {
+    this.rounds += 1;
+    await this.checks.run(new Date(this.firstRoundAt + this.rounds * 60_000), {
+      probe: async () => body.errorCode,
+      isOnline: async () => true,
+    });
+    return { rounds: this.rounds };
+  }
+}
+
 // tsx does not emit Nest's constructor type metadata; bind controller tokens explicitly.
 Inject(IntegrationLinkCodeService)(TelegramBotE2EController, undefined, 0);
 Inject(JwtService)(IssueBulkE2ESessionController, undefined, 0);
@@ -163,6 +189,9 @@ Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
 Inject(TargetReminderSettingsService)(TargetsController, undefined, 2);
 Inject(InboxService)(InboxController, undefined, 0);
+Inject(MonitorsService)(MonitorsController, undefined, 0);
+Inject(MonitorsService)(WorkspaceMonitorsController, undefined, 0);
+Inject(MonitorChecksService)(MonitorE2EController, undefined, 0);
 
 const TELEGRAM_CONFIG = {
   get: (key: string) => (key === 'app.telegramBotUsername' ? 'CircleE2EBot' : undefined),
@@ -187,6 +216,9 @@ const TELEGRAM_CONFIG = {
     ExchangeRatesController,
     TargetsController,
     InboxController,
+    MonitorsController,
+    WorkspaceMonitorsController,
+    MonitorE2EController,
   ],
   providers: [
     {
@@ -309,6 +341,17 @@ const TELEGRAM_CONFIG = {
       useFactory: (em: EntityManager, issues: IssuesService) =>
         new InboxService(em, issues),
       inject: [EntityManager, IssuesService],
+    },
+    {
+      provide: MonitorsService,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new MonitorsService(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    },
+    {
+      provide: MonitorChecksService,
+      useFactory: (em: EntityManager) => new MonitorChecksService(em),
+      inject: [EntityManager],
     },
     {
       provide: JwtStrategy,

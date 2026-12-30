@@ -29,6 +29,7 @@ import { LabelsModule } from './labels/labels.module';
 import { LarkIntegrationModule } from './lark-integration/lark-integration.module';
 import { MemberPreferencesModule } from './member-preferences/member-preferences.module';
 import { MembersModule } from './members/members.module';
+import { MonitorsModule } from './monitors/monitors.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { PresenceModule } from './presence/presence.module';
 import { ProjectStatusesModule } from './project-statuses/project-statuses.module';
@@ -98,6 +99,7 @@ import { appConfiguration, dbConfiguration } from '../config';
     DocumentsModule,
     CostsModule,
     TargetsModule,
+    MonitorsModule,
     InboxModule,
     MemberPreferencesModule,
     ViewsModule,

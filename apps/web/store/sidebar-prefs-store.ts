@@ -15,6 +15,7 @@ export type SidebarItemKey =
    | 'documents'
    | 'costs'
    | 'targets'
+   | 'uptime'
    | 'teams'
    | 'members';
 
@@ -42,6 +43,7 @@ const DEFAULT_VISIBILITY: Record<SidebarItemKey, SidebarVisibility> = {
    'documents': 'always',
    'costs': 'always',
    'targets': 'always',
+   'uptime': 'always',
    'teams': 'always',
    'members': 'always',
 };
@@ -60,6 +62,7 @@ const DEFAULT_ORDER: Record<SidebarSection, SidebarItemKey[]> = {
       'documents',
       'costs',
       'targets',
+      'uptime',
       'teams',
       'members',
    ],

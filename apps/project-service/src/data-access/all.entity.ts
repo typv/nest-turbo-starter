@@ -28,6 +28,7 @@ import { LabelGroup } from './label/label-group.entity';
 import { IssueLabel, Label, ProjectLabel } from './label/label.entity';
 import { MemberPreference } from './member/member-preference.entity';
 import { Member } from './member/member.entity';
+import { ProjectMonitor, ProjectMonitorHour, ProjectMonitorIncident } from './monitor';
 import { NotificationPreference } from './notification/notification-preference.entity';
 import { Notification } from './notification/notification.entity';
 import { ProjectActivity } from './project/project-activity.entity';
@@ -69,6 +70,7 @@ export * from './review';
 export * from './integration';
 export * from './api-key';
 export * from './cost';
+export * from './monitor';
 export * from './target';
 
 export const ALL_ENTITIES = [
@@ -100,6 +102,9 @@ export const ALL_ENTITIES = [
   ProjectTeam,
   ProjectUpdate,
   ProjectSubscription,
+  ProjectMonitor,
+  ProjectMonitorHour,
+  ProjectMonitorIncident,
   Cycle,
   CycleHistory,
   CycleSettings,

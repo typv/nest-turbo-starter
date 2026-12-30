@@ -1,6 +1,7 @@
 'use client';
 
 import {
+   Activity,
    Box,
    Compass,
    ContactRound,
@@ -83,6 +84,12 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
       getUrl: (orgId) => ROUTES.WORKSPACE.TARGETS(orgId),
    },
    {
+      key: 'uptime',
+      nameKey: 'uptime',
+      icon: Activity,
+      getUrl: (orgId) => ROUTES.WORKSPACE.UPTIME(orgId),
+   },
+   {
       key: 'teams',
       nameKey: 'teams',
       icon: ContactRound,
@@ -121,7 +128,7 @@ export function NavWorkspace() {
    const items = orderedNav.filter(
       (item) =>
          (item.key !== 'costs' || !costsHidden) &&
-         (item.key !== 'targets' || !isGuest) &&
+         ((item.key !== 'targets' && item.key !== 'uptime') || !isGuest) &&
          (mounted ? isSidebarItemVisible(visibility[item.key], 0) : true)
    );
 
