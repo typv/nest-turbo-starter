@@ -118,7 +118,34 @@ function TimeZone({ workspaceId }: { workspaceId: string }) {
    );
 }
 
-/** The button that opens what all targets share: the linked groups and the time zone. */
+interface TargetGroupsContentProps {
+   workspaceId: string;
+   onCloseAutoFocus?: (event: Event) => void;
+}
+
+/** What all targets share: the linked groups and the time zone. */
+export function TargetGroupsContent({ workspaceId, onCloseAutoFocus }: TargetGroupsContentProps) {
+   const t = useTranslations('targets');
+
+   return (
+      <SheetContent
+         className="w-full overflow-y-auto sm:max-w-md"
+         onCloseAutoFocus={onCloseAutoFocus}
+      >
+         <SheetHeader className="pr-12">
+            <SheetTitle>{t('chatGroups')}</SheetTitle>
+            <SheetDescription>{t('chatGroupsDescription')}</SheetDescription>
+         </SheetHeader>
+         <div className="space-y-8 px-4 pb-6">
+            <TelegramGroups workspaceId={workspaceId} />
+            <LarkGroups workspaceId={workspaceId} />
+            <TimeZone workspaceId={workspaceId} />
+         </div>
+      </SheetContent>
+   );
+}
+
+/** The button in the page header that opens the linked groups. */
 export function TargetGroupsSheet() {
    const t = useTranslations('targets');
    const { orgId } = useParams<{ orgId: string }>();
@@ -131,17 +158,7 @@ export function TargetGroupsSheet() {
                {t('chatGroups')}
             </Button>
          </SheetTrigger>
-         <SheetContent className="w-full overflow-y-auto sm:max-w-md">
-            <SheetHeader className="pr-12">
-               <SheetTitle>{t('chatGroups')}</SheetTitle>
-               <SheetDescription>{t('chatGroupsDescription')}</SheetDescription>
-            </SheetHeader>
-            <div className="space-y-8 px-4 pb-6">
-               <TelegramGroups workspaceId={orgId} />
-               <LarkGroups workspaceId={orgId} />
-               <TimeZone workspaceId={orgId} />
-            </div>
-         </SheetContent>
+         <TargetGroupsContent workspaceId={orgId} />
       </Sheet>
    );
 }

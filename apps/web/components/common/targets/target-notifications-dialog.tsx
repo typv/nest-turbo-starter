@@ -74,8 +74,7 @@ function GroupsField({ groups, isLarkEnabled, chosenIds, onChange, disabled }: G
          {renderChannel('lark', t('larkGroups'), tProjects('larkGroup'))}
          {renderChannel('telegram', t('telegramGroups'), tProjects('telegramGroup'))}
          <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
-            {groups.length === 0 && t('noGroupsToChoose')}
-            {groups.length > 0 && isNoneChosen && t('noGroupChosen')}
+            {isNoneChosen && t('noGroupChosen')}
          </p>
       </div>
    );
@@ -131,6 +130,7 @@ interface TargetNotificationsDialogProps {
    target: Target;
    saved: TargetNotifications;
    timezone: string;
+   onConnectGroup: () => void;
    onClose: () => void;
 }
 
@@ -140,10 +140,12 @@ export function TargetNotificationsDialog({
    target,
    saved,
    timezone,
+   onConnectGroup,
    onClose,
 }: TargetNotificationsDialogProps) {
    const t = useTranslations('targets');
    const tCommon = useTranslations('common');
+   const tProjects = useTranslations('projects');
    const returnFocus = useReturnFocus();
    const save = useSaveTargetNotifications(workspaceId, target.id);
    const { groups, isLarkEnabled, isReady, isError, retry } = useTargetGroups(workspaceId);
@@ -159,6 +161,9 @@ export function TargetNotificationsDialog({
    const hasLarkGroup = groups.some(
       ({ id, channel }) => channel === 'lark' && draft.groupIds.includes(id)
    );
+   const needsGroup = isReady && groups.length === 0;
+   // Reminders without a group reach nobody. Unknown groups may well be chosen.
+   const canRemind = !isReady || input.groupIds.length > 0;
    const canSubmit =
       isReady && !save.isPending && (!input.remindersEnabled || input.times.length > 0);
 
@@ -180,7 +185,11 @@ export function TargetNotificationsDialog({
                   </DialogTitle>
                   <DialogDescription>{t('notificationsDescription')}</DialogDescription>
                </DialogHeader>
-               {isReady ? (
+               {needsGroup ? (
+                  <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                     {t('noGroupsToChoose')}
+                  </p>
+               ) : isReady ? (
                   <GroupsField
                      groups={groups}
                      isLarkEnabled={isLarkEnabled}
@@ -191,22 +200,24 @@ export function TargetNotificationsDialog({
                ) : (
                   <GroupsNotLoaded isError={isError} onRetry={retry} />
                )}
-               <div className="space-y-1 border-t pt-4">
-                  <div className="flex items-center justify-between gap-2">
-                     <Label htmlFor="target-reminders-enabled">{t('dailyReminders')}</Label>
-                     <Switch
-                        id="target-reminders-enabled"
-                        aria-describedby="target-reminders-hint"
-                        checked={draft.remindersEnabled}
-                        onCheckedChange={(remindersEnabled) => change({ remindersEnabled })}
-                        disabled={save.isPending}
-                     />
+               {canRemind && (
+                  <div className="space-y-1 border-t pt-4">
+                     <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="target-reminders-enabled">{t('dailyReminders')}</Label>
+                        <Switch
+                           id="target-reminders-enabled"
+                           aria-describedby="target-reminders-hint"
+                           checked={draft.remindersEnabled}
+                           onCheckedChange={(remindersEnabled) => change({ remindersEnabled })}
+                           disabled={save.isPending}
+                        />
+                     </div>
+                     <p id="target-reminders-hint" className="text-xs text-muted-foreground">
+                        {t('dailyRemindersHint', { timezone })}
+                     </p>
                   </div>
-                  <p id="target-reminders-hint" className="text-xs text-muted-foreground">
-                     {t('dailyRemindersHint', { timezone })}
-                  </p>
-               </div>
-               {draft.remindersEnabled && (
+               )}
+               {canRemind && draft.remindersEnabled && (
                   <ReminderTimesField
                      times={draft.times}
                      onChange={(times) => change({ times })}
@@ -225,10 +236,16 @@ export function TargetNotificationsDialog({
                   <Button type="button" variant="ghost" onClick={onClose}>
                      {tCommon('cancel')}
                   </Button>
-                  <Button type="submit" disabled={!canSubmit}>
-                     {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                     {tCommon('save')}
-                  </Button>
+                  {needsGroup ? (
+                     <Button type="button" onClick={onConnectGroup}>
+                        {tProjects('connectGroup')}
+                     </Button>
+                  ) : (
+                     <Button type="submit" disabled={!canSubmit}>
+                        {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                        {tCommon('save')}
+                     </Button>
+                  )}
                </DialogFooter>
             </form>
          </DialogContent>

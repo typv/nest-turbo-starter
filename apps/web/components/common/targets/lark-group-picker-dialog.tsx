@@ -154,11 +154,14 @@ export function LarkGroupPickerDialog({
          );
       }
       return (
-         <ChatList
-            chats={data.items}
-            linkingId={link.isPending ? link.variables : undefined}
-            onSelect={(chatId) => link.mutate(chatId, { onSuccess: onClose })}
-         />
+         <>
+            <ChatList
+               chats={data.items}
+               linkingId={link.isPending ? link.variables : undefined}
+               onSelect={(chatId) => link.mutate(chatId, { onSuccess: onClose })}
+            />
+            <p className="text-xs text-muted-foreground">{t('groupNotListed')}</p>
+         </>
       );
    };
 

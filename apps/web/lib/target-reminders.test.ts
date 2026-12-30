@@ -63,6 +63,12 @@ test('nobody is mentioned without a Lark group', () => {
    assert.deepEqual(toNotificationsInput(notifications(), [telegram]).mentionMemberIds, []);
 });
 
+test('nothing is reminded without a group', () => {
+   const input = toNotificationsInput(notifications(), []);
+   assert.equal(input.remindersEnabled, false);
+   assert.deepEqual(input.groupIds, []);
+});
+
 test('only active groups are reached', () => {
    const { groupIds } = notifications();
    const ids = (groups: TargetGroup[], isLarkEnabled = true) =>

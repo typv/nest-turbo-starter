@@ -43,7 +43,7 @@ export function toNotificationsInput(
    const canMention = chosen.some(({ channel }) => channel === 'lark');
    return {
       groupIds: chosen.map(({ id }) => id),
-      remindersEnabled,
+      remindersEnabled: remindersEnabled && chosen.length > 0,
       times,
       mentionMemberIds: canMention ? mentionMemberIds : [],
    };
