@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { useRemoveExchangeRate, useSetExchangeRate } from '@/hooks/queries/use-costs-query';
 import { parseRate, rateAt, rateImpact } from '@/lib/exchange-rates';
-import type { CostPriceScope, ExchangeRate } from '@/services/costs.service';
+import type { ExchangeRate, RateScope } from '@/services/costs.service';
 import { MonthSelect } from './month-select';
 import { useTranslations } from 'use-intl';
 import { useCostFormatters } from '@/i18n/use-formatters';
@@ -42,7 +42,7 @@ function useImpactText(rates: ExchangeRate[], currentMonth: string) {
    const { formatMonth } = useCostFormatters();
    const t = useTranslations('workspace');
 
-   return (month: string, scope: CostPriceScope) => {
+   return (month: string, scope: RateScope) => {
       const { from, to } = rateImpact(rates, month, scope);
       if (!from && !to) return t('rateAppliesToEveryMonth');
       const changes =
@@ -80,7 +80,7 @@ export function ExchangeRatesDialog({
    const isPending = setExchangeRate.isPending || removeRate.isPending;
    const [month, setMonth] = useState(currentMonth);
    const [text, setText] = useState(() => String(rateAt(rates, currentMonth) ?? ''));
-   const [scope, setScope] = useState<CostPriceScope>('onward');
+   const [scope, setScope] = useState<RateScope>('onward');
    const [removing, setRemoving] = useState<string | null>(null);
    const impactText = useImpactText(rates, currentMonth);
 
@@ -147,7 +147,7 @@ export function ExchangeRatesDialog({
                      <Label htmlFor="rate-scope">{t('appliesTo')}</Label>
                      <Select
                         value={scope}
-                        onValueChange={(value) => setScope(value as CostPriceScope)}
+                        onValueChange={(value) => setScope(value as RateScope)}
                         disabled={isPending}
                      >
                         <SelectTrigger id="rate-scope" aria-describedby="rate-impact">

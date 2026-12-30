@@ -1,11 +1,10 @@
 import { apiClient } from './api-client';
+import { validateAttachment } from './uploads.service';
+import { storeText } from '@/i18n/store-text';
 
-export type CostKind = 'monthly' | 'one_time';
-/** `prepaid` counts whole months; `on_demand` counts the days in use. */
-export type CostBilling = 'prepaid' | 'on_demand';
 export type CostCurrency = 'VND' | 'USD';
-/** `month` changes one month only; `onward` lasts until the next price. */
-export type CostPriceScope = 'month' | 'onward';
+/** `month` changes one month only; `onward` lasts until the next rate. */
+export type RateScope = 'month' | 'onward';
 
 export interface CostAmount {
    amount: number;
@@ -20,39 +19,25 @@ export interface ExchangeRate {
    rate: number;
 }
 
-export interface CostPrice extends CostAmount {
-   /** YYYY-MM */
-   month: string;
-}
-
-/** What a cost adds to one month of the report. */
-export interface CostMonth {
-   month: string;
-   vnd: number;
-   priceMonth: string;
-   /** Day of the payment, when it is known. */
-   paidDay: number | null;
-   /** Days in use of an on-demand cost. */
-   usedDays: number | null;
-}
-
-export interface CostItem {
+/** Evidence of a bill, such as an invoice. */
+export interface BillFile {
    id: string;
    name: string;
-   kind: CostKind;
-   /** Null for a cost shared by the whole workspace. */
+   contentType: string;
+   fileSize: number;
+}
+
+/** One amount recorded for one month. */
+export interface CostBill extends CostAmount {
+   id: string;
+   /** YYYY-MM */
+   month: string;
+   name: string;
+   note: string | null;
+   /** Null for a bill shared by the whole workspace. */
    project: { id: string; name: string; deleted: boolean } | null;
-   billing: CostBilling;
-   startMonth: string;
-   /** Null when only the month is known. */
-   startDay: number | null;
-   endMonth: string | null;
-   /** Null when the cost runs through the whole last month. */
-   endDay: number | null;
-   /** Sorted by month. */
-   prices: CostPrice[];
-   /** Months of the report in which this cost counts. */
-   monthly: CostMonth[];
+   vnd: number;
+   files: BillFile[];
 }
 
 export interface CostReport {
@@ -61,7 +46,8 @@ export interface CostReport {
    months: string[];
    /** Sorted by month. */
    rates: ExchangeRate[];
-   items: CostItem[];
+   /** Sorted by month. */
+   items: CostBill[];
 }
 
 export interface CostReportQuery {
@@ -71,74 +57,84 @@ export interface CostReportQuery {
    projectId?: string;
 }
 
-export interface CreateCostPayload extends CostAmount {
-   workspaceId: string;
-   projectId: string | null;
+export interface BillLine extends CostAmount {
    name: string;
-   kind: CostKind;
-   billing: CostBilling;
+   note: string | null;
+}
+
+export interface BillPlace {
+   projectId: string | null;
    month: string;
-   startDay: number | null;
-   endMonth: string | null;
-   endDay: number | null;
 }
 
-export type UpdateCostPayload = Partial<
-   Omit<CreateCostPayload, keyof CostAmount | 'workspaceId' | 'kind'>
->;
-
-export interface SetCostPricePayload extends CostAmount {
-   scope: CostPriceScope;
+export interface CreateBillsPayload extends BillPlace {
+   workspaceId: string;
+   bills: BillLine[];
 }
+
+export type UpdateBillPayload = BillLine & BillPlace;
 
 export interface SetExchangeRatePayload {
    workspaceId: string;
    rate: number;
-   scope: CostPriceScope;
+   scope: RateScope;
 }
+
+const BASE = '/circle/api/costs';
+const json = (method: string, body: unknown) => ({ method, body: JSON.stringify(body) });
 
 export const costsService = {
    getReport(query: CostReportQuery): Promise<CostReport> {
-      return apiClient<CostReport>('/circle/api/costs/report', { params: { ...query } });
+      return apiClient<CostReport>(`${BASE}/bills`, { params: { ...query } });
    },
 
-   create(payload: CreateCostPayload): Promise<{ id: string }> {
-      return apiClient('/circle/api/costs', { method: 'POST', body: JSON.stringify(payload) });
+   create(payload: CreateBillsPayload): Promise<{ ids: string[] }> {
+      return apiClient(`${BASE}/bills`, json('POST', payload));
    },
 
-   update(id: string, payload: UpdateCostPayload): Promise<{ id: string }> {
-      return apiClient(`/circle/api/costs/${id}`, {
-         method: 'PATCH',
-         body: JSON.stringify(payload),
-      });
-   },
-
-   setPrice(id: string, month: string, payload: SetCostPricePayload): Promise<{ id: string }> {
-      return apiClient(`/circle/api/costs/${id}/prices/${month}`, {
-         method: 'PUT',
-         body: JSON.stringify(payload),
-      });
-   },
-
-   removePrice(id: string, month: string): Promise<{ id: string }> {
-      return apiClient(`/circle/api/costs/${id}/prices/${month}`, { method: 'DELETE' });
-   },
-
-   setRate(month: string, payload: SetExchangeRatePayload): Promise<{ rates: ExchangeRate[] }> {
-      return apiClient(`/circle/api/costs/rates/${month}`, {
-         method: 'PUT',
-         body: JSON.stringify(payload),
-      });
-   },
-
-   removeRate(month: string, workspaceId: string): Promise<{ rates: ExchangeRate[] }> {
-      return apiClient(`/circle/api/costs/rates/${month}`, {
-         method: 'DELETE',
-         params: { workspaceId },
-      });
+   update(id: string, payload: UpdateBillPayload): Promise<{ id: string }> {
+      return apiClient(`${BASE}/bills/${id}`, json('PUT', payload));
    },
 
    remove(id: string): Promise<{ id: string }> {
-      return apiClient(`/circle/api/costs/${id}`, { method: 'DELETE' });
+      return apiClient(`${BASE}/bills/${id}`, { method: 'DELETE' });
+   },
+
+   /** Presign, send the bytes straight to storage, then ask the API to verify them. */
+   async uploadFile(billId: string, file: File): Promise<BillFile> {
+      validateAttachment(file);
+      const contentType = file.type || 'application/octet-stream';
+      const { id, uploadUrl } = await apiClient<{ id: string; uploadUrl: string }>(
+         `${BASE}/bills/${billId}/files`,
+         json('POST', { fileName: file.name, contentType, fileSize: file.size })
+      );
+      const response = await fetch(uploadUrl, {
+         method: 'PUT',
+         headers: { 'Content-Type': contentType },
+         body: file,
+      });
+      if (!response.ok)
+         throw new Error(storeText('fileUploadFailedStatus', { status: response.status }));
+      return apiClient<BillFile>(`${BASE}/files/${id}/complete`, { method: 'POST' });
+   },
+
+   getDownloadUrl(fileId: string): Promise<{ downloadUrl: string }> {
+      return apiClient(`${BASE}/files/${fileId}/download`);
+   },
+
+   getPreviewUrl(fileId: string): Promise<{ previewUrl: string }> {
+      return apiClient(`${BASE}/files/${fileId}/preview`);
+   },
+
+   removeFile(fileId: string): Promise<{ id: string }> {
+      return apiClient(`${BASE}/files/${fileId}`, { method: 'DELETE' });
+   },
+
+   setRate(month: string, payload: SetExchangeRatePayload): Promise<{ rates: ExchangeRate[] }> {
+      return apiClient(`${BASE}/rates/${month}`, json('PUT', payload));
+   },
+
+   removeRate(month: string, workspaceId: string): Promise<{ rates: ExchangeRate[] }> {
+      return apiClient(`${BASE}/rates/${month}`, { method: 'DELETE', params: { workspaceId } });
    },
 };

@@ -1,100 +1,37 @@
-import { EntityManager, LockMode } from '@mikro-orm/core';
+import { EntityManager } from '@mikro-orm/core';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { v7 } from 'uuid';
+import { CostFilesService } from './cost-files.service';
+import { CostsAccess } from './costs-access';
 import {
-  type CostAmount,
-  type CostPriceValue,
-  type CostTimeline,
-  dayInMonth,
-  daysInMonth,
-  lastMonthOfDeletedProject,
-  monthlyAmounts,
-  monthsBetween,
-  moveStart,
-  reprice,
-  sortPrices,
-  toVnd,
-} from './cost-timeline';
-import { CostsAccess, type CostScope } from './costs-access';
-import {
-  CostAmountDto,
-  CostReportQueryDto,
-  CreateCostDto,
-  MONTH_PATTERN,
-  SetCostPriceDto,
-  UpdateCostDto,
+  BillLineDto,
+  BillsQueryDto,
+  CreateBillsDto,
+  UpdateBillDto,
 } from './dto/cost.dto';
-import type { MonthRate } from './exchange-rates';
+import { type MonthRate, rateAt, toVnd } from './exchange-rates';
 import { loadExchangeRates } from './exchange-rates.service';
-import { Cost, CostPrice, Project } from '../../data-access';
+import { monthsBetween } from './months';
+import { CostBill, Project } from '../../data-access';
 
 const MAX_REPORT_MONTHS = 24;
 const MAX_VND = 1_000_000_000_000;
 
-function toPriceValue(price: CostPrice): CostPriceValue {
-  return {
-    month: price.effectiveMonth,
-    amount: Number(price.amount),
-    currency: price.currency,
-    exchangeRate: price.exchangeRate == null ? null : Number(price.exchangeRate),
-  };
-}
-
-function toAmount(dto: CostAmountDto, rates: MonthRate[]): CostAmount {
-  const value = {
-    amount: dto.amount,
-    currency: dto.currency,
-    exchangeRate: dto.currency === 'USD' ? (dto.exchangeRate ?? null) : 1,
-  };
-  if (value.exchangeRate === null && rates.length === 0) {
+function toRow(line: BillLineDto, rates: MonthRate[]) {
+  const exchangeRate = line.currency === 'USD' ? (line.exchangeRate ?? null) : 1;
+  if (exchangeRate === null && rates.length === 0) {
     throw new BadRequestException('This workspace has no exchange rate yet');
   }
-  const highest = value.exchangeRate ?? Math.max(...rates.map(({ rate }) => rate));
-  if (toVnd(value.amount, highest) > MAX_VND) {
-    throw new BadRequestException(`A cost cannot exceed ${MAX_VND} VND`);
+  const highest = exchangeRate ?? Math.max(...rates.map(({ rate }) => rate));
+  if (toVnd(line.amount, highest) > MAX_VND) {
+    throw new BadRequestException(`A bill cannot exceed ${MAX_VND} VND`);
   }
-  return value;
-}
-
-function assertMonth(month: string) {
-  if (!MONTH_PATTERN.test(month)) throw new BadRequestException('month must be YYYY-MM');
-}
-
-function assertDay(name: string, month: string, day: number | null) {
-  if (day !== null && day > daysInMonth(month)) {
-    throw new BadRequestException(`${name} is not a day of ${month}`);
-  }
-}
-
-/** The billing and the end must suit both the kind of cost and its start. */
-function assertTerms(
-  cost: Pick<Cost, 'kind' | 'billing' | 'startDay' | 'endMonth' | 'endDay'>,
-  startMonth: string,
-) {
-  if (cost.kind !== 'monthly' && cost.billing !== 'prepaid') {
-    throw new BadRequestException('Only monthly costs can be on demand');
-  }
-  if (!cost.endMonth) return;
-  if (cost.kind !== 'monthly') {
-    throw new BadRequestException('Only monthly costs have an end month');
-  }
-  if (cost.endMonth < startMonth) {
-    throw new BadRequestException(`endMonth cannot be before ${startMonth}`);
-  }
-  const startDay = dayInMonth(cost.startDay ?? 1, startMonth);
-  if (cost.endMonth === startMonth && cost.endDay && cost.endDay < startDay) {
-    throw new BadRequestException(`The cost cannot end before day ${startDay}`);
-  }
-}
-
-function toTimeline(cost: Cost, prices: CostPriceValue[]): CostTimeline {
   return {
-    kind: cost.kind,
-    billing: cost.billing,
-    prices,
-    startDay: cost.startDay ?? null,
-    endMonth: cost.endMonth ?? null,
-    endDay: cost.endDay ?? null,
+    name: line.name,
+    note: line.note || null,
+    amount: String(line.amount),
+    currency: line.currency,
+    exchangeRate: exchangeRate === null ? null : String(exchangeRate),
   };
 }
 
@@ -103,10 +40,11 @@ export class CostsService {
   constructor(
     private readonly em: EntityManager,
     private readonly access: CostsAccess,
+    private readonly files: CostFilesService,
   ) {}
 
-  /** Every cost the member can see, with its VND amount in each month of the range. */
-  async report(query: CostReportQueryDto, memberId: string) {
+  /** The bills of a period that the member can see, each with its VND amount. */
+  async findBills(query: BillsQueryDto, memberId: string) {
     const scope = await this.access.resolveScope(memberId, query.workspaceId);
     if (query.from > query.to) throw new BadRequestException('from cannot be after to');
     const [fromYear, fromIndex] = query.from.split('-').map(Number);
@@ -116,200 +54,107 @@ export class CostsService {
         `A report covers at most ${MAX_REPORT_MONTHS} months`,
       );
     }
-    const months = monthsBetween(query.from, query.to);
 
-    const costs = await this.em.find(
-      Cost,
+    const bills = await this.em.find(
+      CostBill,
       {
         workspaceId: scope.workspaceId,
+        month: { $gte: query.from, $lte: query.to },
         ...(query.projectId
           ? { projectId: query.projectId }
           : scope.canManageShared
             ? {}
             : { projectId: { $ne: null } }),
       },
-      { orderBy: { createdAt: 'asc', id: 'asc' } },
+      { orderBy: { month: 'asc', createdAt: 'asc', id: 'asc' } },
     );
-    const [pricesByCost, projects, rates] = await Promise.all([
-      this.loadPrices(costs),
-      this.loadProjects(costs),
+    const [files, projects, rates] = await Promise.all([
+      this.files.findByBill(bills.map((bill) => bill.id)),
+      this.loadProjects(bills),
       loadExchangeRates(this.em, scope.workspaceId),
     ]);
 
     return {
       workspaceId: scope.workspaceId,
       canManageShared: scope.canManageShared,
-      months,
+      months: monthsBetween(query.from, query.to),
       rates,
-      items: costs.map((cost) => {
-        const project = cost.projectId ? projects.get(cost.projectId) : undefined;
-        const prices = pricesByCost.get(cost.id) ?? [];
-        const timeline = toTimeline(cost, prices);
-        const cutoff = project?.deletedAt
-          ? lastMonthOfDeletedProject(project.deletedAt)
-          : null;
+      items: bills.map((bill) => {
+        const project = bill.projectId ? projects.get(bill.projectId) : undefined;
+        const amount = Number(bill.amount);
+        const exchangeRate = bill.exchangeRate == null ? null : Number(bill.exchangeRate);
         return {
-          id: cost.id,
-          name: cost.name,
-          kind: cost.kind,
+          id: bill.id,
+          month: bill.month,
+          name: bill.name,
+          note: bill.note ?? null,
           project: project
             ? { id: project.id, name: project.name, deleted: Boolean(project.deletedAt) }
             : null,
-          billing: cost.billing,
-          startMonth: prices[0]?.month ?? null,
-          startDay: timeline.startDay,
-          endMonth: timeline.endMonth,
-          endDay: timeline.endDay,
-          prices,
-          monthly: monthlyAmounts(timeline, months, cutoff, rates),
+          amount,
+          currency: bill.currency,
+          exchangeRate,
+          vnd: toVnd(amount, exchangeRate ?? rateAt(rates, bill.month) ?? 0),
+          files: files.get(bill.id) ?? [],
         };
       }),
     };
   }
 
-  async create(dto: CreateCostDto, memberId: string) {
+  /** Records several bills of one month together: all of them or none. */
+  async create(dto: CreateBillsDto, memberId: string) {
     const scope = await this.access.resolveScope(memberId, dto.workspaceId);
-    const projectId = dto.projectId ?? null;
-    await this.access.assertTarget(scope, projectId);
+    await this.access.assertTarget(scope, dto.projectId);
     const rates = await loadExchangeRates(this.em, scope.workspaceId);
-    const price = { ...toAmount(dto, rates), month: dto.month };
-    const cost = new Cost({
-      id: v7(),
-      workspaceId: scope.workspaceId,
-      projectId,
-      name: dto.name,
-      kind: dto.kind,
-      billing: dto.billing ?? 'prepaid',
-      startDay: dto.startDay ?? null,
-      endMonth: dto.endMonth ?? null,
-      endDay: dto.endMonth ? (dto.endDay ?? null) : null,
-      creatorId: memberId,
-    });
-    assertDay('startDay', dto.month, cost.startDay ?? null);
-    if (cost.endMonth) assertDay('endDay', cost.endMonth, cost.endDay ?? null);
-    assertTerms(cost, dto.month);
-
-    await this.em.transactional(async (tx) => {
-      tx.persist(cost);
-      await tx.flush();
-      await this.savePrices(tx, cost.id, [price]);
-    });
-    return { id: cost.id };
-  }
-
-  update(id: string, dto: UpdateCostDto, memberId: string) {
-    return this.change(id, memberId, async (tx, cost, prices, scope) => {
-      if (dto.projectId !== undefined && dto.projectId !== cost.projectId) {
-        await this.access.assertTarget(scope, dto.projectId);
-        cost.projectId = dto.projectId;
-      }
-      if (dto.name !== undefined) cost.name = dto.name;
-      if (dto.billing !== undefined) cost.billing = dto.billing;
-
-      const startMonth = dto.month ?? prices[0].month;
-      if (dto.startDay !== undefined) {
-        assertDay('startDay', startMonth, dto.startDay);
-        cost.startDay = dto.startDay;
-      }
-      if (dto.endMonth !== undefined) {
-        cost.endMonth = dto.endMonth;
-        cost.endDay = dto.endMonth ? (dto.endDay ?? null) : null;
-        if (cost.endMonth) assertDay('endDay', cost.endMonth, cost.endDay);
-      }
-      assertTerms(cost, startMonth);
-      if (startMonth !== prices[0].month) {
-        await this.savePrices(tx, id, moveStart(prices, startMonth));
-      }
-    });
-  }
-
-  setPrice(id: string, month: string, dto: SetCostPriceDto, memberId: string) {
-    assertMonth(month);
-    return this.change(id, memberId, async (tx, cost, prices) => {
-      const amount = toAmount(dto, await loadExchangeRates(tx, cost.workspaceId));
-      const timeline = toTimeline(cost, prices);
-      await this.savePrices(tx, id, reprice(timeline, month, amount, dto.scope));
-    });
-  }
-
-  removePrice(id: string, month: string, memberId: string) {
-    assertMonth(month);
-    return this.change(id, memberId, async (tx, cost, prices) => {
-      const remaining = prices.filter((price) => price.month !== month);
-      if (remaining.length === prices.length) {
-        throw new NotFoundException(`This cost has no price set in ${month}`);
-      }
-      if (remaining.length === 0) {
-        throw new BadRequestException('A cost must keep at least one price');
-      }
-      assertTerms(cost, remaining[0].month);
-      await this.savePrices(tx, id, remaining);
-    });
-  }
-
-  remove(id: string, memberId: string) {
-    return this.change(id, memberId, async (tx, cost) => {
-      await tx.nativeDelete(CostPrice, { costId: id });
-      tx.remove(cost);
-    });
-  }
-
-  /** Locks the cost, so concurrent price changes cannot overwrite each other. */
-  private change(
-    id: string,
-    memberId: string,
-    apply: (
-      tx: EntityManager,
-      cost: Cost,
-      prices: CostPriceValue[],
-      scope: CostScope,
-    ) => Promise<void>,
-  ) {
-    return this.em.transactional(async (tx) => {
-      const cost = await tx.findOne(
-        Cost,
-        { id },
-        { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true },
-      );
-      if (!cost) throw new NotFoundException(`Cost ${id} not found`);
-      const scope = await this.access.assertEditable(memberId, cost);
-      const prices = (await this.loadPrices([cost], tx)).get(id) ?? [];
-      await apply(tx, cost, prices, scope);
-      return { id };
-    });
-  }
-
-  private async savePrices(tx: EntityManager, costId: string, prices: CostPriceValue[]) {
-    await tx.nativeDelete(CostPrice, { costId });
-    await tx.insertMany(
-      CostPrice,
-      prices.map((price) => ({
-        costId,
-        effectiveMonth: price.month,
-        amount: String(price.amount),
-        currency: price.currency,
-        exchangeRate: price.exchangeRate === null ? null : String(price.exchangeRate),
-      })),
+    const bills = dto.bills.map(
+      (line) =>
+        new CostBill({
+          ...toRow(line, rates),
+          id: v7(),
+          workspaceId: scope.workspaceId,
+          projectId: dto.projectId,
+          month: dto.month,
+          creatorId: memberId,
+        }),
     );
+    this.em.persist(bills);
+    await this.em.flush();
+    return { ids: bills.map((bill) => bill.id) };
   }
 
-  private async loadPrices(costs: Cost[], em: EntityManager = this.em) {
-    const rows = costs.length
-      ? await em.find(
-          CostPrice,
-          { costId: { $in: costs.map((cost) => cost.id) } },
-          { disableIdentityMap: true },
-        )
-      : [];
-    const byCost = Map.groupBy(rows, (row) => row.costId);
-    return new Map(
-      [...byCost].map(([costId, group]) => [costId, sortPrices(group.map(toPriceValue))]),
-    );
+  async update(id: string, dto: UpdateBillDto, memberId: string) {
+    const bill = await this.getBill(id);
+    const scope = await this.access.assertEditable(memberId, bill);
+    if (dto.projectId !== (bill.projectId ?? null)) {
+      await this.access.assertTarget(scope, dto.projectId);
+    }
+    const rates = await loadExchangeRates(this.em, scope.workspaceId);
+    this.em.assign(bill, {
+      ...toRow(dto, rates),
+      projectId: dto.projectId,
+      month: dto.month,
+    });
+    await this.em.flush();
+    return { id };
+  }
+
+  /** Deletes a bill together with its files. */
+  async remove(id: string, memberId: string) {
+    const bill = await this.getBill(id);
+    await this.access.assertEditable(memberId, bill);
+    await this.files.removeWithBill(id);
+    return { id };
+  }
+
+  private async getBill(id: string) {
+    const bill = await this.em.findOne(CostBill, { id }, { refresh: true });
+    if (!bill) throw new NotFoundException(`Bill ${id} not found`);
+    return bill;
   }
 
   /** Includes deleted projects: money already spent stays in the totals. */
-  private async loadProjects(costs: Cost[]) {
-    const ids = [...new Set(costs.flatMap((cost) => cost.projectId ?? []))];
+  private async loadProjects(bills: CostBill[]) {
+    const ids = [...new Set(bills.flatMap((bill) => bill.projectId ?? []))];
     const projects = ids.length
       ? await this.em.find(
           Project,

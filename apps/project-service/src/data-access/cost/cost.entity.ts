@@ -1,23 +1,18 @@
 import { EntityRepositoryType, PrimaryKeyProp } from '@mikro-orm/core';
 import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
 import {
-  CostPriceRepository,
-  CostRepository,
+  CostBillFileRepository,
+  CostBillRepository,
   ExchangeRateRepository,
 } from './cost.repository';
 
-export type CostKind = 'monthly' | 'one_time';
-/**
- * How a monthly cost counts in a month that it covers only partly: `prepaid` in
- * full on its payment day, `on_demand` for the days in use only.
- */
-export type CostBilling = 'prepaid' | 'on_demand';
 export type CostCurrency = 'VND' | 'USD';
 
-@Entity({ tableName: 'costs', repository: () => CostRepository })
-@Index({ properties: ['workspaceId', 'projectId'] })
-export class Cost {
-  [EntityRepositoryType]?: CostRepository;
+/** One billed amount, recorded by hand for one month. Nothing repeats by itself. */
+@Entity({ tableName: 'cost_bills', repository: () => CostBillRepository })
+@Index({ properties: ['workspaceId', 'month'] })
+export class CostBill {
+  [EntityRepositoryType]?: CostBillRepository;
 
   @PrimaryKey({ type: 'string' })
   id: string;
@@ -25,62 +20,19 @@ export class Cost {
   @Property({ type: 'string' })
   workspaceId: string;
 
-  /** Null for a cost shared by the whole workspace, visible to its managers only. */
+  /** Null for a bill shared by the whole workspace, visible to its managers only. */
   @Property({ type: 'string', nullable: true })
   projectId?: string | null;
+
+  /** YYYY-MM, so months compare as text and never shift with a time zone. */
+  @Property({ type: 'string', length: 7 })
+  month: string;
 
   @Property({ type: 'string' })
   name: string;
 
-  @Property({ type: 'string' })
-  kind: CostKind;
-
-  @Property({ type: 'string', default: 'prepaid' })
-  billing: CostBilling = 'prepaid';
-
-  /**
-   * Day of the first month on which the cost starts, and on which a prepaid cost
-   * is paid every month. Null when only the month is known.
-   */
-  @Property({ type: 'smallint', nullable: true })
-  startDay?: number | null;
-
-  /** Last month (YYYY-MM) of a monthly cost; null while it is still running. */
-  @Property({ type: 'string', length: 7, nullable: true })
-  endMonth?: string | null;
-
-  /** Last day in use within `endMonth`; null for the whole month. */
-  @Property({ type: 'smallint', nullable: true })
-  endDay?: number | null;
-
-  @Property({ type: 'string' })
-  creatorId: string;
-
-  @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
-  createdAt: Date = new Date();
-
-  @Property({ type: 'timestamp with time zone', onUpdate: () => new Date() })
-  updatedAt: Date = new Date();
-
-  constructor(partial?: Partial<Cost>) {
-    if (partial) {
-      Object.assign(this, partial);
-    }
-  }
-}
-
-/** The amount of a cost from one month until its next price. */
-@Entity({ tableName: 'cost_prices', repository: () => CostPriceRepository })
-export class CostPrice {
-  [EntityRepositoryType]?: CostPriceRepository;
-  [PrimaryKeyProp]?: ['costId', 'effectiveMonth'];
-
-  @PrimaryKey({ type: 'string' })
-  costId: string;
-
-  /** YYYY-MM, so months compare as text and never shift with a time zone. */
-  @PrimaryKey({ type: 'string', length: 7 })
-  effectiveMonth: string;
+  @Property({ type: 'text', nullable: true })
+  note?: string | null;
 
   /** PostgreSQL returns numeric columns as text. */
   @Property({ type: 'decimal', precision: 18, scale: 2 })
@@ -93,7 +45,60 @@ export class CostPrice {
   @Property({ type: 'decimal', precision: 18, scale: 4, nullable: true })
   exchangeRate?: string | null;
 
-  constructor(partial?: Partial<CostPrice>) {
+  @Property({ type: 'string' })
+  creatorId: string;
+
+  @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
+  createdAt: Date = new Date();
+
+  @Property({ type: 'timestamp with time zone', onUpdate: () => new Date() })
+  updatedAt: Date = new Date();
+
+  constructor(partial?: Partial<CostBill>) {
+    if (partial) {
+      Object.assign(this, partial);
+    }
+  }
+}
+
+/**
+ * Evidence of a bill, such as an invoice. Kept apart from `file_attachments`,
+ * whose files are open to everyone who can see the project, guests included.
+ */
+@Entity({ tableName: 'cost_bill_files', repository: () => CostBillFileRepository })
+@Index({ properties: ['billId'] })
+export class CostBillFile {
+  [EntityRepositoryType]?: CostBillFileRepository;
+
+  @PrimaryKey({ type: 'string' })
+  id: string;
+
+  @Property({ type: 'string' })
+  billId: string;
+
+  @Property({ type: 'string' })
+  name: string;
+
+  @Property({ type: 'string' })
+  contentType: string;
+
+  @Property({ type: 'integer' })
+  fileSize: number;
+
+  @Property({ type: 'string' })
+  fileKey: string;
+
+  /** Only completed files are shown. */
+  @Property({ type: 'string', default: 'pending' })
+  status: 'pending' | 'completed' = 'pending';
+
+  @Property({ type: 'string' })
+  uploaderId: string;
+
+  @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })
+  createdAt: Date = new Date();
+
+  constructor(partial?: Partial<CostBillFile>) {
     if (partial) {
       Object.assign(this, partial);
     }

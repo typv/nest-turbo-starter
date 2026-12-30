@@ -1,5 +1,6 @@
 // oxlint-disable-next-line import/no-unassigned-import -- MikroORM's legacy decorators require reflect metadata.
 import { Public } from '@app/common';
+import type { AwsS3Service } from '@app/core';
 import { EntityManager, MikroORM, RequestContext } from '@mikro-orm/core';
 import { PostgreSqlDriver } from '@mikro-orm/postgresql';
 import {
@@ -36,6 +37,7 @@ import {
 import { ALL_ENTITIES } from '../../data-access/all.entity';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { JwtStrategy } from '../auth/strategies/jwt.strategy';
+import { CostFilesService } from '../costs/cost-files.service';
 import { CostsAccess } from '../costs/costs-access';
 import { CostsController } from '../costs/costs.controller';
 import { CostsService } from '../costs/costs.service';
@@ -87,6 +89,19 @@ const OTHER_USERS = [
   },
 ];
 const DEFAULT_PORT = 3305;
+
+/** Accepts every upload; the browser test answers requests to this address. */
+const E2E_STORAGE = {
+  isConfigured: () => true,
+  getPresignedUploadUrl: async (name: string, _type: string, folder: string) => ({
+    uploadUrl: `https://storage.test/${folder}/${name}`,
+    fileKey: `${folder}/${name}`,
+  }),
+  getObjectMetadata: async () => ({ size: 10 }),
+  deleteObject: async () => undefined,
+  getPresignedDownloadUrl: async (key: string) => `https://storage.test/${key}`,
+  getPresignedPreviewUrl: async (key: string) => `https://storage.test/${key}`,
+};
 
 let testOrm: MikroORM<PostgreSqlDriver> | undefined;
 
@@ -142,6 +157,7 @@ Inject(WorkspaceTelegramIntegrationService)(
   0,
 );
 Inject(CostsService)(CostsController, undefined, 0);
+Inject(CostFilesService)(CostsController, undefined, 1);
 Inject(ExchangeRatesService)(ExchangeRatesController, undefined, 0);
 Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
@@ -257,11 +273,24 @@ const TELEGRAM_CONFIG = {
         new CostsAccess(em, workspaces),
       inject: [EntityManager, WorkspacesService],
     },
-    ...[CostsService, ExchangeRatesService].map((Service) => ({
-      provide: Service,
-      useFactory: (em: EntityManager, access: CostsAccess) => new Service(em, access),
+    {
+      provide: CostFilesService,
+      useFactory: (em: EntityManager, access: CostsAccess) =>
+        new CostFilesService(em, access, E2E_STORAGE as unknown as AwsS3Service),
       inject: [EntityManager, CostsAccess],
-    })),
+    },
+    {
+      provide: CostsService,
+      useFactory: (em: EntityManager, access: CostsAccess, files: CostFilesService) =>
+        new CostsService(em, access, files),
+      inject: [EntityManager, CostsAccess, CostFilesService],
+    },
+    {
+      provide: ExchangeRatesService,
+      useFactory: (em: EntityManager, access: CostsAccess) =>
+        new ExchangeRatesService(em, access),
+      inject: [EntityManager, CostsAccess],
+    },
     {
       provide: TargetsAccess,
       useFactory: (em: EntityManager, workspaces: WorkspacesService) =>

@@ -36,7 +36,7 @@ export class ExchangeRatesService {
     );
   }
 
-  /** The last rate stays, because prices may follow it. */
+  /** The last rate stays, because bills may follow it. */
   removeRate(month: string, workspaceRef: string, memberId: string) {
     return this.change(workspaceRef, month, memberId, (rates) => {
       const remaining = rates.filter((entry) => entry.month !== month);

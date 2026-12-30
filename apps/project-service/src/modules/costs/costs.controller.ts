@@ -1,75 +1,82 @@
 import { User } from '@app/common';
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  Patch,
-  Post,
-  Put,
-  Query,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CostFilesService } from './cost-files.service';
 import { CostsService } from './costs.service';
 import {
-  CostReportQueryDto,
-  CreateCostDto,
-  SetCostPriceDto,
-  UpdateCostDto,
+  BillsQueryDto,
+  CreateBillFileDto,
+  CreateBillsDto,
+  UpdateBillDto,
 } from './dto/cost.dto';
 
 @ApiTags('Costs')
 @Controller('costs')
 export class CostsController {
-  constructor(private readonly costsService: CostsService) {}
+  constructor(
+    private readonly costsService: CostsService,
+    private readonly filesService: CostFilesService,
+  ) {}
 
-  @ApiOperation({ summary: 'Get costs with their VND amount per month' })
-  @Get('report')
-  report(@Query() query: CostReportQueryDto, @User('id') memberId: string) {
-    return this.costsService.report(query, memberId);
+  @ApiOperation({ summary: 'Get the bills recorded for a period' })
+  @Get('bills')
+  findBills(@Query() query: BillsQueryDto, @User('id') memberId: string) {
+    return this.costsService.findBills(query, memberId);
   }
 
-  @ApiOperation({ summary: 'Create a monthly or one-time cost' })
-  @Post()
-  create(@Body() dto: CreateCostDto, @User('id') memberId: string) {
+  @ApiOperation({ summary: 'Record one or more bills of a month' })
+  @Post('bills')
+  create(@Body() dto: CreateBillsDto, @User('id') memberId: string) {
     return this.costsService.create(dto, memberId);
   }
 
-  @ApiOperation({ summary: 'Rename, move or end a cost' })
-  @Patch(':id')
+  @ApiOperation({ summary: 'Replace the details of a bill' })
+  @Put('bills/:id')
   update(
     @Param('id') id: string,
-    @Body() dto: UpdateCostDto,
+    @Body() dto: UpdateBillDto,
     @User('id') memberId: string,
   ) {
     return this.costsService.update(id, dto, memberId);
   }
 
-  @ApiOperation({ summary: 'Set the price from a month, or for that month only' })
-  @Put(':id/prices/:month')
-  setPrice(
-    @Param('id') id: string,
-    @Param('month') month: string,
-    @Body() dto: SetCostPriceDto,
-    @User('id') memberId: string,
-  ) {
-    return this.costsService.setPrice(id, month, dto, memberId);
-  }
-
-  @ApiOperation({ summary: 'Remove one price change' })
-  @Delete(':id/prices/:month')
-  removePrice(
-    @Param('id') id: string,
-    @Param('month') month: string,
-    @User('id') memberId: string,
-  ) {
-    return this.costsService.removePrice(id, month, memberId);
-  }
-
-  @ApiOperation({ summary: 'Delete a cost from every month' })
-  @Delete(':id')
+  @ApiOperation({ summary: 'Delete a bill and its files' })
+  @Delete('bills/:id')
   remove(@Param('id') id: string, @User('id') memberId: string) {
     return this.costsService.remove(id, memberId);
+  }
+
+  @ApiOperation({ summary: 'Create a presigned upload for a file of a bill' })
+  @Post('bills/:id/files')
+  createUpload(
+    @Param('id') id: string,
+    @Body() dto: CreateBillFileDto,
+    @User('id') memberId: string,
+  ) {
+    return this.filesService.createUpload(id, dto, memberId);
+  }
+
+  @ApiOperation({ summary: 'Verify and complete a presigned upload' })
+  @Post('files/:id/complete')
+  completeUpload(@Param('id') id: string, @User('id') memberId: string) {
+    return this.filesService.completeUpload(id, memberId);
+  }
+
+  @ApiOperation({ summary: 'Create a signed download URL' })
+  @Get('files/:id/download')
+  getDownloadUrl(@Param('id') id: string, @User('id') memberId: string) {
+    return this.filesService.getDownloadUrl(id, memberId);
+  }
+
+  @ApiOperation({ summary: 'Create a signed URL that displays the file' })
+  @Get('files/:id/preview')
+  getPreviewUrl(@Param('id') id: string, @User('id') memberId: string) {
+    return this.filesService.getPreviewUrl(id, memberId);
+  }
+
+  @ApiOperation({ summary: 'Delete a file of a bill' })
+  @Delete('files/:id')
+  removeFile(@Param('id') id: string, @User('id') memberId: string) {
+    return this.filesService.remove(id, memberId);
   }
 }

@@ -44,7 +44,7 @@ export function toAmountDraft(
 interface AmountFieldsProps {
    draft: AmountDraft;
    onChange: (draft: AmountDraft) => void;
-   /** Month in which the amount starts, for its rate. */
+   /** Month of the amount, for its rate. */
    month: string;
    rates: ExchangeRate[];
    disabled?: boolean;

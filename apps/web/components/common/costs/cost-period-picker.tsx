@@ -5,7 +5,7 @@ import { CalendarRange, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { periodProblem } from '@/lib/cost-report';
+import { MAX_PERIOD_MONTHS, periodProblem } from '@/lib/cost-report';
 import { MonthSelect } from './month-select';
 import type { CostView } from './use-cost-view';
 import { useTranslations } from 'use-intl';
@@ -19,6 +19,7 @@ const PRESETS = [
 /** Mounted only while open, so its fields always start from the period on screen. */
 function PeriodForm({ view, onClose }: { view: CostView; onClose: () => void }) {
    const t = useTranslations('workspace');
+   const tCatalog = useTranslations('catalog');
 
    const [from, setFrom] = useState(view.from);
    const [to, setTo] = useState(view.to);
@@ -59,7 +60,7 @@ function PeriodForm({ view, onClose }: { view: CostView; onClose: () => void }) 
             <MonthSelect id="period-to" label={t('endMonth')} value={to} onChange={setTo} />
          </div>
          <p aria-live="polite" className="text-xs text-destructive empty:hidden">
-            {problem}
+            {problem && tCatalog(`cost.${problem}`, { count: MAX_PERIOD_MONTHS })}
          </p>
          <Button type="submit" size="sm" className="w-full" disabled={Boolean(problem)}>
             {t('apply')}

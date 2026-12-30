@@ -2,37 +2,46 @@
 
 import { useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { Lock, Plus, Wallet } from 'lucide-react';
+import { Lock, Wallet } from 'lucide-react';
 import QueryErrorState from '@/components/common/query-error-state';
-import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useCostReport, useIsCostsHidden } from '@/hooks/queries/use-costs-query';
 import {
+   changeRows,
    chartRows,
    chartSeries,
-   filterCosts,
+   filterBills,
    groupCosts,
+   type PendingCopy,
    projectOptions,
-   toDate,
+   toMonth,
 } from '@/lib/cost-report';
 import { cn } from '@/lib/utils';
 import { ApiError } from '@/services/api-client';
-import type { CostItem } from '@/services/costs.service';
+import { type BillFile, type CostBill, costsService } from '@/services/costs.service';
+import { canPreview, downloadFile, FilePreviewDialog } from '../documents/file-preview-dialog';
+import { BillFormDialog } from './bill-form-dialog';
+import { BillHistory } from './bill-history';
+import type { BillActions } from './bill-list';
+import { CopyBillsDialog } from './copy-bills-dialog';
+import { CostChangeChart } from './cost-change-chart';
 import { CostChart } from './cost-chart';
-import { CostFormDialog } from './cost-form-dialog';
-import { type CostActions, CostList } from './cost-list';
+import { CostGroupCharts } from './cost-group-charts';
 import { CostMonthTable } from './cost-month-table';
-import { CostPriceDialog } from './cost-price-dialog';
+import { CostShareChart } from './cost-share-chart';
 import { CostSummary } from './cost-summary';
 import { CostToolbar } from './cost-toolbar';
-import { DeleteCostDialog } from './delete-cost-dialog';
+import { DeleteBillDialog } from './delete-bill-dialog';
 import { ExchangeRatesDialog } from './exchange-rates-dialog';
 import { useCostView } from './use-cost-view';
 import { useTranslations } from 'use-intl';
 
 type OpenDialog =
-   | { kind: 'create' | 'rates' }
-   | { kind: 'edit' | 'stop' | 'price' | 'delete'; itemId: string };
+   | { kind: 'rates' }
+   | { kind: 'add'; month: string }
+   | { kind: 'copy'; month: string; source: PendingCopy }
+   | { kind: 'edit' | 'delete'; bill: CostBill }
+   | { kind: 'file'; file: BillFile };
 
 function Notice({
    icon: Icon,
@@ -79,33 +88,36 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    const [dialog, setDialog] = useState<OpenDialog | null>(null);
    const closeDialog = () => setDialog(null);
 
-   const today = toDate(new Date());
-   const currentMonth = today.slice(0, 7);
+   const currentMonth = toMonth(new Date());
    const { data, error, isPending, isPlaceholderData, refetch } = useCostReport(
       { workspaceId: orgId, from: view.from, to: view.to, projectId },
       !isHidden
    );
 
-   const { groupBy, projectId: projectFilter, kind } = view;
+   const { groupBy, projectId: projectFilter } = view;
    const shown = useMemo(() => {
       if (!data) return null;
       const projects = projectOptions(data.items, tCatalog);
-      // The project in the URL may have lost its last cost.
+      // The project in the URL may have no bill in this period.
       const activeProject = projects.some((option) => option.value === projectFilter)
          ? projectFilter
          : null;
-      const items = filterCosts(data.items, { projectId: activeProject, kind });
-      const groups = groupCosts(items, groupBy, tCatalog);
+      const bills = filterBills(data.items, activeProject);
+      const groups = groupCosts(bills, groupBy, tCatalog);
       const series = chartSeries(groupCosts(data.items, groupBy, tCatalog), groups, tCatalog);
       return {
          projects,
          activeProject,
-         items,
+         bills,
          groups,
          series,
          rows: chartRows(data.months, groups, series),
+         changes: changeRows(data.months, groups),
+         colors: new Map(
+            series.flatMap(({ groupKeys, color }) => groupKeys.map((key) => [key, color] as const))
+         ),
       };
-   }, [data, tCatalog, projectFilter, kind, groupBy]);
+   }, [data, tCatalog, projectFilter, groupBy]);
 
    if (isHidden || (error instanceof ApiError && error.status === 403)) {
       return <Notice icon={Lock} title={t('youDontHaveAccessTo')} />;
@@ -121,99 +133,104 @@ export default function CostsView({ projectId }: { projectId?: string }) {
    }
    if (isPending || !shown) return <CostsSkeleton />;
 
-   // An older server does not send the rates yet.
-   const rates = data.rates ?? [];
+   const { rates } = data;
    const editRates = data.canManageShared ? () => setDialog({ kind: 'rates' }) : undefined;
-   const actions: CostActions = {
-      edit: (item) => setDialog({ kind: 'edit', itemId: item.id }),
-      changePrice: (item) => setDialog({ kind: 'price', itemId: item.id }),
-      stop: (item) => setDialog({ kind: 'stop', itemId: item.id }),
-      remove: (item) => setDialog({ kind: 'delete', itemId: item.id }),
+   const actions: BillActions = {
+      add: (month) => setDialog({ kind: 'add', month }),
+      copy: (month, source) => setDialog({ kind: 'copy', month, source }),
+      edit: (bill) => setDialog({ kind: 'edit', bill }),
+      remove: (bill) => setDialog({ kind: 'delete', bill }),
+      openFile: (file) => {
+         if (canPreview(file)) setDialog({ kind: 'file', file });
+         else void downloadFile(file.id, costsService);
+      },
    };
-   // Looked up on every render, so an open dialog follows the refreshed report.
-   const target: CostItem | undefined =
-      dialog && 'itemId' in dialog
-         ? data.items.find((item) => item.id === dialog.itemId)
-         : undefined;
 
    return (
       <>
-         {data.items.length === 0 ? (
-            <Notice icon={Wallet} title={t('noCostsYet')}>
-               <p className="max-w-sm text-sm text-muted-foreground">{t('addAMonthlyCostSuch')}</p>
-               <div className="flex flex-wrap justify-center gap-2">
-                  {editRates && (
-                     <Button size="sm" variant="outline" onClick={editRates}>
-                        {t('exchangeRates')}
-                     </Button>
-                  )}
-                  <Button size="sm" onClick={() => setDialog({ kind: 'create' })}>
-                     <Plus className="size-4" />
-                     {t('addCost')}
-                  </Button>
-               </div>
-            </Notice>
-         ) : (
-            <div className="space-y-4 p-4 sm:p-6">
-               <CostToolbar
-                  view={{ ...view, projectId: shown.activeProject }}
-                  projects={projectId ? undefined : shown.projects}
-                  onEditRates={editRates}
-                  onAdd={() => setDialog({ kind: 'create' })}
-               />
+         <div className="space-y-4 p-4 sm:p-6">
+            <CostToolbar
+               view={{ ...view, projectId: shown.activeProject }}
+               projects={projectId ? undefined : shown.projects}
+               onEditRates={editRates}
+               onAdd={() => actions.add(currentMonth)}
+            />
+            {data.items.length === 0 ? (
+               <Notice icon={Wallet} title={t('noBillsInPeriod')}>
+                  <p className="max-w-sm text-sm text-muted-foreground">
+                     {t('recordBillsMonthly')}
+                  </p>
+               </Notice>
+            ) : (
                <div
                   className={cn('space-y-4 transition-opacity', isPlaceholderData && 'opacity-60')}
                   aria-busy={isPlaceholderData}
                >
                   <CostSummary
                      months={data.months}
-                     items={shown.items}
+                     bills={shown.bills}
                      currentMonth={currentMonth}
                   />
-                  {shown.groups.length > 0 ? (
+                  {shown.groups.length > 0 && (
                      <>
-                        <CostChart rows={shown.rows} series={shown.series} />
+                        <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+                           <CostChart rows={shown.rows} series={shown.series} />
+                           <CostChangeChart
+                              rows={shown.changes}
+                              colors={shown.colors}
+                              openMonth={
+                                 data.months.at(-1) === currentMonth ? currentMonth : undefined
+                              }
+                           />
+                        </div>
+                        {shown.groups.length > 1 && (
+                           <div className="grid items-start gap-4 xl:grid-cols-[2fr_3fr]">
+                              <CostShareChart
+                                 rows={shown.rows}
+                                 series={shown.series}
+                                 groupBy={groupBy}
+                              />
+                              <CostGroupCharts
+                                 months={data.months}
+                                 groups={shown.groups}
+                                 groupBy={groupBy}
+                                 colors={shown.colors}
+                              />
+                           </div>
+                        )}
                         <CostMonthTable months={data.months} groups={shown.groups} />
                      </>
-                  ) : (
-                     <p className="rounded-lg border px-4 py-12 text-center text-sm text-muted-foreground">
-                        {t('noCostsMatchThisPeriod')}
-                     </p>
-                  )}
-                  {shown.items.length > 0 && (
-                     <section className="space-y-2">
-                        <h2 className="text-sm font-medium">{t('allCosts')}</h2>
-                        <CostList
-                           items={shown.items}
-                           today={today}
-                           rates={rates}
-                           showProject={!projectId}
-                           actions={actions}
-                        />
-                     </section>
                   )}
                </div>
-            </div>
-         )}
+            )}
+            <BillHistory
+               month={view.historyMonth ?? currentMonth}
+               currentMonth={currentMonth}
+               projectId={projectId}
+               projectFilter={shown.activeProject}
+               actions={actions}
+               onMonthChange={view.setHistoryMonth}
+            />
+         </div>
 
-         {dialog?.kind === 'create' && (
-            <CostFormDialog
+         {(dialog?.kind === 'add' || dialog?.kind === 'edit') && (
+            <BillFormDialog
                workspaceId={data.workspaceId}
                canManageShared={data.canManageShared}
-               today={today}
                rates={rates}
-               projectId={projectId}
+               projectId={projectId ?? shown.activeProject ?? undefined}
+               month={dialog.kind === 'add' ? dialog.month : dialog.bill.month}
+               bill={dialog.kind === 'edit' ? dialog.bill : undefined}
+               onSaved={view.setHistoryMonth}
                onClose={closeDialog}
             />
          )}
-         {target && (dialog?.kind === 'edit' || dialog?.kind === 'stop') && (
-            <CostFormDialog
+         {dialog?.kind === 'copy' && (
+            <CopyBillsDialog
                workspaceId={data.workspaceId}
-               canManageShared={data.canManageShared}
-               today={today}
+               month={dialog.month}
+               source={dialog.source}
                rates={rates}
-               item={target}
-               isStopping={dialog.kind === 'stop'}
                onClose={closeDialog}
             />
          )}
@@ -225,16 +242,11 @@ export default function CostsView({ projectId }: { projectId?: string }) {
                onClose={closeDialog}
             />
          )}
-         {target && dialog?.kind === 'price' && (
-            <CostPriceDialog
-               item={target}
-               currentMonth={currentMonth}
-               rates={rates}
-               onClose={closeDialog}
-            />
+         {dialog?.kind === 'delete' && (
+            <DeleteBillDialog bill={dialog.bill} onClose={closeDialog} />
          )}
-         {target && dialog?.kind === 'delete' && (
-            <DeleteCostDialog item={target} onClose={closeDialog} />
+         {dialog?.kind === 'file' && (
+            <FilePreviewDialog file={dialog.file} source={costsService} onClose={closeDialog} />
          )}
       </>
    );
