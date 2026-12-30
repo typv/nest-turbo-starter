@@ -1,6 +1,6 @@
 export type ToolAccess = 'read' | 'write' | 'confirm';
 
-interface ToolEntry {
+export interface ToolEntry {
   access: ToolAccess;
   /** What the call does, as shown to the sender; reads are never shown. */
   label: string;
@@ -147,6 +147,25 @@ const TOOLS: Record<string, ToolEntry | { actions: ActionEntries }> = {
   view_delete: confirm('Xoá view'),
 };
 
+/** `tool`, or `tool:action` for a tool whose actions differ in access. */
+export type ToolKey = string;
+
+export interface ToolListing {
+  key: ToolKey;
+  access: ToolAccess;
+}
+
+/** Every call an administrator can set the access of. */
+export const TOOL_LISTINGS: readonly ToolListing[] = Object.entries(TOOLS).flatMap(
+  ([tool, entry]) =>
+    'actions' in entry
+      ? Object.entries(entry.actions).map(([action, { access }]) => ({
+          key: `${tool}:${action}`,
+          access,
+        }))
+      : [{ key: tool, access: entry.access }],
+);
+
 export const EXPOSED_TOOLS: ReadonlySet<string> = new Set(Object.keys(TOOLS));
 
 /** Undefined for a tool or an action that is not in the list. */
@@ -157,4 +176,10 @@ export function findToolEntry(tool: string, action: unknown): ToolEntry | undefi
   return typeof action === 'string' && Object.hasOwn(entry.actions, action)
     ? entry.actions[action]
     : undefined;
+}
+
+/** Undefined for a tool or an action that is not in the list. */
+export function toolKey(tool: string, action: unknown): ToolKey | undefined {
+  if (!findToolEntry(tool, action)) return undefined;
+  return 'actions' in TOOLS[tool] ? `${tool}:${String(action)}` : tool;
 }
