@@ -46,6 +46,8 @@ export type CustomView = View & { filter: CustomViewFilter };
 
 export interface CreateViewPayload {
    id?: string;
+   /** Workspace id or slug. */
+   workspaceId?: string;
    name: string;
    description?: string;
    icon?: string;
