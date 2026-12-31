@@ -20,6 +20,7 @@ import {
 } from '../../data-access';
 import { Migration20261230130000 } from '../../database/migrations/Migration20261230130000';
 import { Migration20261230140000 } from '../../database/migrations/Migration20261230140000';
+import { Migration20261231120000 } from '../../database/migrations/Migration20261231120000';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
@@ -33,6 +34,8 @@ const OUTSIDER = 'member-outsider';
 /** A public address, so nothing has to be looked up. */
 const URL_A = 'http://8.8.8.8/health?token=secret';
 const minute = (count: number) => new Date(Date.UTC(2027, 0, 1, 8, count));
+
+const failed = (errorCode: string) => ({ errorCode, durationMs: 5, detail: null });
 
 const status = (code: number) => (error: unknown) =>
   (error as { getStatus?: () => number }).getStatus?.() === code;
@@ -54,7 +57,7 @@ describe('Project monitors', () => {
     network: Partial<MonitorNetwork> = {},
   ) =>
     new MonitorChecksService(fork()).run(at, {
-      probe: async () => errorCode,
+      probe: async () => (errorCode === null ? null : failed(errorCode)),
       isOnline: async () => true,
       ...network,
     });
@@ -197,7 +200,7 @@ describe('Project monitors', () => {
         await check(minute(0), null, {
           probe: async () => {
             await change(id);
-            return 'http_500';
+            return failed('http_500');
           },
         });
         return checksOf(id);
@@ -236,8 +239,8 @@ describe('Project monitors', () => {
       const broken = await add({ url: 'http://8.8.8.8/broken' });
       const fast = await add({ url: 'http://8.8.8.8/fast' });
       let release = () => {};
-      const hanging = new Promise<string>((resolve) => {
-        release = () => resolve('timeout');
+      const hanging = new Promise<ReturnType<typeof failed>>((resolve) => {
+        release = () => resolve(failed('timeout'));
       });
       const round = check(minute(0), null, {
         probe: (url) => {
@@ -460,9 +463,11 @@ describe('Project monitors', () => {
       );
     const schema = `${orm!.config.get('schema')}_migration`;
     const migrate = async (direction: 'up' | 'down') => {
-      const migrations = [Migration20261230130000, Migration20261230140000].map(
-        (Migration) => new Migration(orm!.driver, orm!.config),
-      );
+      const migrations = [
+        Migration20261230130000,
+        Migration20261230140000,
+        Migration20261231120000,
+      ].map((Migration) => new Migration(orm!.driver, orm!.config));
       // The latest migration is the first to be reverted.
       if (direction === 'down') migrations.reverse();
       for (const migration of migrations) await migration[direction]();
@@ -486,7 +491,7 @@ describe('Project monitors', () => {
     try {
       await migrate('up');
       const migrated = await describeTables(schema);
-      assert.equal(migrated.length, 33);
+      assert.equal(migrated.length, 38);
       assert.deepEqual(migrated, await describeTables(orm!.config.get('schema')!));
       await migrate('down');
       assert.deepEqual(await describeTables(schema), []);

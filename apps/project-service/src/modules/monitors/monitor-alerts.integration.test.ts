@@ -63,7 +63,8 @@ describe('Server alerts', () => {
   const check = async (from: number, to: number, errorCode: string | null) => {
     for (let at = from; at <= to; at += 1) {
       await new MonitorChecksService(fork()).run(minute(at), {
-        probe: async () => errorCode,
+        probe: async () =>
+          errorCode === null ? null : { errorCode, durationMs: 5, detail: null },
         isOnline: async () => true,
       });
     }

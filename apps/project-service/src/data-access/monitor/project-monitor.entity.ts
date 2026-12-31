@@ -88,6 +88,35 @@ export class ProjectMonitorHour {
   }
 }
 
+/** One failed check. Successful ones are only counted, in `ProjectMonitorHour`. */
+@Entity({ tableName: 'project_monitor_failures' })
+export class ProjectMonitorFailure {
+  @PrimaryKey({ type: 'uuid' })
+  monitorId: string;
+
+  /** When the round of the check started, like `lastCheckedAt`. */
+  @PrimaryKey({ type: 'timestamp with time zone' })
+  checkedAt: Date;
+
+  @Property({ type: 'string', length: 40 })
+  errorCode: string;
+
+  /** From the call until the server answered or the call failed. */
+  @Property({ type: 'integer' })
+  durationMs: number;
+
+  /**
+   * Start of the answer, or the error of the system. It may repeat the address with its
+   * token: only shown to people who manage the project, never logged.
+   */
+  @Property({ type: 'text', nullable: true })
+  detail?: string | null;
+
+  constructor(partial?: Partial<ProjectMonitorFailure>) {
+    if (partial) Object.assign(this, partial);
+  }
+}
+
 /** One period during which a server was down; open while `endedAt` is null. */
 @Entity({ tableName: 'project_monitor_incidents' })
 @Index({

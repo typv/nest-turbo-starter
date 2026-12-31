@@ -71,6 +71,7 @@ import { MembersController } from '../members/members.controller';
 import { MembersService } from '../members/members.service';
 import { MonitorAlertsService } from '../monitors/monitor-alerts.service';
 import { MonitorChecksService } from '../monitors/monitor-checks.service';
+import { MonitorHistoryService } from '../monitors/monitor-history.service';
 import {
   MonitorsController,
   WorkspaceMonitorsController,
@@ -205,10 +206,13 @@ class MonitorE2EController {
 
   @Public()
   @Post('check')
-  async check(@Body() body: { errorCode: string | null }) {
+  async check(@Body() body: { errorCode: string | null; detail?: string }) {
     this.rounds += 1;
     await this.checks.run(new Date(this.firstRoundAt + this.rounds * 60_000), {
-      probe: async () => body.errorCode,
+      probe: async () =>
+        body.errorCode === null
+          ? null
+          : { errorCode: body.errorCode, durationMs: 212, detail: body.detail ?? null },
       isOnline: async () => true,
     });
     return { rounds: this.rounds };
@@ -245,6 +249,7 @@ Inject(TargetNotificationsService)(TargetNotificationsController, undefined, 0);
 Inject(InboxService)(InboxController, undefined, 0);
 Inject(MonitorsService)(MonitorsController, undefined, 0);
 Inject(MonitorAlertsService)(MonitorsController, undefined, 1);
+Inject(MonitorHistoryService)(MonitorsController, undefined, 2);
 Inject(ProjectLarkGroupsService)(ProjectLarkGroupsController, undefined, 0);
 Inject(WorkspaceTelegramMembersService)(WorkspaceTelegramMembersController, undefined, 0);
 Inject(MonitorsService)(WorkspaceMonitorsController, undefined, 0);
@@ -378,12 +383,14 @@ const TELEGRAM_CONFIG = {
       ) => new WorkspaceLarkGroupsService(em, workspaces, lark),
       inject: [EntityManager, WorkspacesService, LarkApiClient],
     },
-    ...[MonitorAlertsService, WorkspaceTelegramMembersService].map((Service) => ({
-      provide: Service,
-      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
-        new Service(em, workspaces),
-      inject: [EntityManager, WorkspacesService],
-    })),
+    ...[MonitorAlertsService, MonitorHistoryService, WorkspaceTelegramMembersService].map(
+      (Service) => ({
+        provide: Service,
+        useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+          new Service(em, workspaces),
+        inject: [EntityManager, WorkspacesService],
+      }),
+    ),
     {
       provide: ProjectLarkGroupsService,
       useFactory: (
