@@ -47,9 +47,14 @@ import { ExchangeRatesController } from '../costs/exchange-rates.controller';
 import { ExchangeRatesService } from '../costs/exchange-rates.service';
 import { CyclesController } from '../cycles/cycles.controller';
 import { CyclesService } from '../cycles/cycles.service';
+import { ArchitectureController } from '../documents/architecture.controller';
+import { ArchitectureService } from '../documents/architecture.service';
 import { DocumentsAccess } from '../documents/documents-access';
+import { useDocumentsBodyLimit } from '../documents/documents-body-limit';
 import { DocumentsController } from '../documents/documents.controller';
 import { DocumentsService } from '../documents/documents.service';
+import { DrawingsController } from '../documents/drawings.controller';
+import { DrawingsService } from '../documents/drawings.service';
 import { DriveFilesController } from '../documents/drive-files.controller';
 import { DriveFilesService } from '../documents/drive-files.service';
 import { FoldersController } from '../documents/folders.controller';
@@ -258,6 +263,8 @@ Inject(MonitorsService)(WorkspaceMonitorsController, undefined, 0);
 Inject(MonitorChecksService)(MonitorE2EController, undefined, 0);
 Inject(FoldersService)(FoldersController, undefined, 0);
 Inject(DriveFilesService)(DriveFilesController, undefined, 0);
+Inject(ArchitectureService)(ArchitectureController, undefined, 0);
+Inject(DrawingsService)(DrawingsController, undefined, 0);
 Inject(DocumentsService)(DocumentsController, undefined, 0);
 
 const TELEGRAM_CONFIG = {
@@ -294,6 +301,8 @@ const TELEGRAM_CONFIG = {
     MonitorE2EController,
     FoldersController,
     DriveFilesController,
+    ArchitectureController,
+    DrawingsController,
     DocumentsController,
   ],
   providers: [
@@ -454,6 +463,18 @@ const TELEGRAM_CONFIG = {
       useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
         new MonitorsService(em, workspaces),
       inject: [EntityManager, WorkspacesService],
+    },
+    {
+      provide: ArchitectureService,
+      useFactory: (em: EntityManager, access: DocumentsAccess) =>
+        new ArchitectureService(em, access),
+      inject: [EntityManager, DocumentsAccess],
+    },
+    {
+      provide: DrawingsService,
+      useFactory: (em: EntityManager, documents: DocumentsService) =>
+        new DrawingsService(em, documents),
+      inject: [EntityManager, DocumentsService],
     },
     {
       provide: MonitorChecksService,
@@ -687,6 +708,7 @@ async function start() {
       logger: false,
     });
     app.setGlobalPrefix('circle/api');
+    useDocumentsBodyLimit(app, '/circle/api');
     app.enableCors({ origin: 'http://127.0.0.1:3001', credentials: true });
     app.use((_request, _response, next) => {
       if (!testOrm) throw new Error('E2E database was closed while handling a request');

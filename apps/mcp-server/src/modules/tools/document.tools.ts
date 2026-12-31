@@ -68,6 +68,37 @@ export function registerDocumentTools(server: McpServer, ctx: ToolContext): void
   registerJsonTool(
     server,
     ctx,
+    'document_get_architecture',
+    {
+      description:
+        'GET /documents/architecture — find the page behind the Architecture tab of a project, which describes how ' +
+        'the project is deployed. documentId is null when there is none yet; otherwise read it with document_get.',
+      inputSchema: { projectId: z.string().describe('Project id') },
+    },
+    (args, client) => client.get('/documents/architecture', args),
+  );
+
+  registerJsonTool(
+    server,
+    ctx,
+    'document_create_architecture',
+    {
+      description:
+        'POST /documents/architecture — create the page behind the Architecture tab of a project. When it exists ' +
+        'already, it is returned unchanged with created: false; change it with document_update_content. Draw ' +
+        'diagrams as ```mermaid blocks and never include passwords or keys.',
+      inputSchema: {
+        projectId: z.string().describe('Project id'),
+        name,
+        content: content.optional(),
+      },
+    },
+    (args, client) => client.post('/documents/architecture', args),
+  );
+
+  registerJsonTool(
+    server,
+    ctx,
     'document_create',
     {
       description: 'POST /documents — create a page.',
@@ -116,7 +147,8 @@ export function registerDocumentTools(server: McpServer, ctx: ToolContext): void
     {
       description:
         'PATCH /documents/:id — replace the whole content of a page; the old content cannot be restored. Read it ' +
-        'with document_get first and keep what should stay.',
+        'with document_get first and keep what should stay. Write diagrams as ```mermaid blocks. An ```excalidraw ' +
+        'block holds the id of a drawing made by a person: keep every one unchanged, or the update is refused.',
       inputSchema: {
         id: z.string().describe('Document id'),
         content,
