@@ -11,6 +11,8 @@ import workspace from './workspace.json';
 import targets from './targets.json';
 import uptime from './uptime.json';
 import larkAgentConfig from './lark-agent-config.json';
+import architecture from './architecture.json';
+import diagrams from './diagrams.json';
 
 const messages = {
    common,
@@ -26,6 +28,8 @@ const messages = {
    targets,
    uptime,
    larkAgentConfig,
+   architecture,
+   diagrams,
 };
 
 export default messages;

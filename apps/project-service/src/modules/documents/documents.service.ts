@@ -14,13 +14,21 @@ import {
   type Folders,
 } from './documents-access';
 import { toFolderView, toItemView } from './documents-presenter';
+import { removedDrawings } from './drawing-references';
 import { CreateDocumentDto, UpdateDocumentDto } from './dto/document.dto';
-import { TeamDocument } from '../../data-access';
+import { DocumentDrawing, TeamDocument } from '../../data-access';
 
 /** Uploads that were presigned but never completed are not items yet. */
 export const COMPLETED_ONLY = {
   $or: [{ uploadStatus: null }, { uploadStatus: 'completed' as const }],
 };
+
+/** Its tab would turn up empty, and a restore could leave the project with two. */
+function assertNotArchitecture(document: TeamDocument, action: string) {
+  if (document.purpose === 'architecture') {
+    throw new BadRequestException(`The architecture page cannot be ${action}`);
+  }
+}
 
 @Injectable()
 export class DocumentsService {
@@ -118,11 +126,17 @@ export class DocumentsService {
         if (document.contentVersion !== dto.baseContentVersion) {
           throw new ConflictException('This page was changed by someone else');
         }
+        if (!dto.allowDrawingRemoval) {
+          await this.assertDrawingsKept(tx, document, dto.content);
+        }
         document.content = dto.content;
         document.contentVersion += 1;
       }
       if (dto.folderId !== undefined) {
-        if (dto.folderId) assertLiveFolder(folders, dto.folderId);
+        if (dto.folderId) {
+          assertNotArchitecture(document, 'moved to a folder');
+          assertLiveFolder(folders, dto.folderId);
+        }
         document.folderId = dto.folderId || null;
       }
       if (dto.name !== undefined) document.name = dto.name;
@@ -134,6 +148,7 @@ export class DocumentsService {
 
   async deleteDocument(id: string, memberId: string) {
     await this.withLiveDocument(id, memberId, async (_tx, document) => {
+      assertNotArchitecture(document, 'moved to the trash');
       document.deletedAt = new Date();
     });
     return { success: true };
@@ -148,6 +163,26 @@ export class DocumentsService {
     const folders = await this.access.loadFolders(drive);
     this.assertVisible(document, folders, notFound);
     return { document, folders, drive };
+  }
+
+  /** Tools replace the whole text, so a drawing left out by mistake must not vanish. */
+  private async assertDrawingsKept(
+    tx: EntityManager,
+    document: TeamDocument,
+    content: string,
+  ) {
+    const removed = removedDrawings(document.content ?? '', content);
+    if (removed.length === 0) return;
+    const drawings = await tx.find(
+      DocumentDrawing,
+      { documentId: document.id, id: { $in: removed } },
+      { fields: ['id'] },
+    );
+    if (drawings.length === 0) return;
+    const ids = drawings.map((drawing) => drawing.id).join(', ');
+    throw new BadRequestException(
+      `The new content leaves out drawings of this page. Keep their \`\`\`excalidraw blocks: ${ids}`,
+    );
   }
 
   private assertVisible(document: TeamDocument, folders: Folders, notFound: string) {

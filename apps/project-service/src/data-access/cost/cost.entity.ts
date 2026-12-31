@@ -28,6 +28,10 @@ export class CostBill {
   @Property({ type: 'string', length: 7 })
   month: string;
 
+  /** YYYY-MM-DD inside `month`; null for bills recorded by month only. */
+  @Property({ type: 'string', length: 10, nullable: true })
+  paymentDate?: string | null;
+
   @Property({ type: 'string' })
   name: string;
 

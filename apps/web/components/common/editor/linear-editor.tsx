@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { useEditor, EditorContent } from '@tiptap/react';
+import { useEditor, EditorContent, type Editor, type Extensions } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import TaskList from '@tiptap/extension-task-list';
@@ -10,7 +10,12 @@ import Link from '@tiptap/extension-link';
 import Underline from '@tiptap/extension-underline';
 import { Markdown } from 'tiptap-markdown';
 import { cn } from '@/lib/utils';
-import { createSlashCommandExtension, SlashCommandState } from './slash-command';
+import {
+   createSlashCommandExtension,
+   DOCUMENT_COMMAND_ITEMS,
+   SLASH_COMMAND_ITEMS,
+   SlashCommandState,
+} from './slash-command';
 import { SlashCommandMenu } from './slash-command-menu';
 import { LinearBubbleMenu } from './linear-bubble-menu';
 import { useTranslations } from 'use-intl';
@@ -28,6 +33,10 @@ export interface LinearEditorProps {
    autoFocus?: boolean;
    className?: string;
    minHeight?: string;
+   /** Tables, diagrams and drawings, for pages. Fixed once the editor is open. */
+   documentBlocks?: Extensions;
+   /** Hands out the editor once it holds the content. */
+   onReady?: (editor: Editor) => void;
 }
 
 export function LinearEditor({
@@ -42,6 +51,8 @@ export function LinearEditor({
    autoFocus = false,
    className,
    minHeight = 'min-h-[70px]',
+   documentBlocks,
+   onReady,
 }: LinearEditorProps) {
    const t = useTranslations('issues');
    const placeholder = placeholderProp ?? t('editorPlaceholder');
@@ -121,11 +132,13 @@ export function LinearEditor({
             heading: {
                levels: [1, 2, 3, 4],
             },
-            codeBlock: {
-               HTMLAttributes: {
-                  class: 'rounded-lg border border-border/60 bg-muted/40 p-4 font-mono text-[13px] leading-6',
-               },
-            },
+            codeBlock: documentBlocks
+               ? false
+               : {
+                    HTMLAttributes: {
+                       class: 'rounded-lg border border-border/60 bg-muted/40 p-4 font-mono text-[13px] leading-6',
+                    },
+                 },
          }),
          Placeholder.configure({
             placeholder,
@@ -156,6 +169,7 @@ export function LinearEditor({
             tightLists: true,
             bulletListMarker: '-',
          }),
+         ...(documentBlocks ?? []),
          slashCommandExt,
       ],
       content: value,
@@ -200,6 +214,7 @@ export function LinearEditor({
          lastReportedValue.current = md;
          lastSavedValue.current = md;
          lastExternalValue.current = value;
+         onReady?.(ed);
       },
       onBlur: ({ editor: ed }) => {
          const md =
@@ -323,6 +338,7 @@ export function LinearEditor({
       >
          <EditorContent editor={editor} />
          <SlashCommandMenu
+            items={documentBlocks ? DOCUMENT_COMMAND_ITEMS : SLASH_COMMAND_ITEMS}
             state={slashState}
             onClose={closeSlashMenu}
             onKeyDownRef={onKeyDownRef}

@@ -45,6 +45,7 @@ function bills(
                  note: null,
                  project: ALPHA,
                  month: MONTHS[index],
+                 paymentDate: null,
                  amount: vnd,
                  currency: 'VND',
                  exchangeRate: 1,

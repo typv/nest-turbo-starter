@@ -10,7 +10,7 @@ import { breadcrumbs, descendantIds, isHidden } from './document-tree';
 import { DocumentsAccess, type Drive, driveKey } from './documents-access';
 import { toFolderView, toItemView } from './documents-presenter';
 import { COMPLETED_ONLY } from './documents.service';
-import { DocumentFolder, TeamDocument } from '../../data-access';
+import { DocumentDrawing, DocumentFolder, TeamDocument } from '../../data-access';
 
 @Injectable()
 export class TrashService {
@@ -96,6 +96,9 @@ export class TrashService {
       const where = { ...driveKey(drive), folderId: { $in: folderIds } };
       const documents = await tx.find(TeamDocument, where, { exclude: ['content'] });
       const keys = documents.flatMap((document) => document.fileKey ?? []);
+      await tx.nativeDelete(DocumentDrawing, {
+        documentId: { $in: documents.map((document) => document.id) },
+      });
       await tx.nativeDelete(TeamDocument, where);
       await tx.nativeDelete(DocumentFolder, {
         ...driveKey(drive),
@@ -116,6 +119,7 @@ export class TrashService {
       if (!document?.deletedAt) {
         throw new NotFoundException(`Document ${id} not found in the trash`);
       }
+      await tx.nativeDelete(DocumentDrawing, { documentId: id });
       await tx.nativeDelete(TeamDocument, { id });
       return document.fileKey ? [document.fileKey] : [];
     });

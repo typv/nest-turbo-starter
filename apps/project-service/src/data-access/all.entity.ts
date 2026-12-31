@@ -5,6 +5,7 @@ import { CycleCalendarSubscription } from './cycle/cycle-calendar-subscription.e
 import { CycleHistory } from './cycle/cycle-history.entity';
 import { CycleSettings } from './cycle/cycle-settings.entity';
 import { Cycle } from './cycle/cycle.entity';
+import { DocumentDrawing } from './document/document-drawing.entity';
 import { DocumentFolder, TeamDocument } from './document/document.entity';
 import { InitiativeActivity } from './initiative/initiative-activity.entity';
 import { InitiativeHierarchy } from './initiative/initiative-hierarchy.entity';
@@ -138,6 +139,7 @@ export const ALL_ENTITIES = [
   InitiativeUpdate,
   DocumentFolder,
   TeamDocument,
+  DocumentDrawing,
   CostBill,
   CostBillFile,
   ExchangeRate,

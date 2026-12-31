@@ -109,13 +109,14 @@ function DocumentsListing({ drive }: { drive: Drive }) {
       canPreview(file) ? setDialog({ kind: 'preview', file }) : void downloadFile(file.id);
    const uploads = useUploadQueue(drive);
    const { mutate: updateEntry } = update;
-   const { add: addUploads } = uploads;
+   const { add: addUploads, addEntries } = uploads;
    const drop = React.useMemo<DropHandlers>(
       () => ({
          move: (target, destinationId) => updateEntry({ target, changes: { destinationId } }),
          upload: addUploads,
+         uploadEntries: addEntries,
       }),
-      [updateEntry, addUploads]
+      [updateEntry, addUploads, addEntries]
    );
 
    const actions: EntryActions = {
@@ -186,7 +187,10 @@ function DocumentsListing({ drive }: { drive: Drive }) {
                   <FolderPlus className="size-4" />
                   {t('newFolder')}
                </Button>
-               <UploadButton onFiles={(files) => uploads.add(files, folderId ?? null)} />
+               <UploadButton
+                  onFiles={(files) => uploads.add(files, folderId ?? null)}
+                  onFolder={(files) => uploads.addPicked(files, folderId ?? null)}
+               />
                <Button
                   size="xs"
                   variant="secondary"

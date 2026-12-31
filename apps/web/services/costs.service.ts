@@ -32,6 +32,8 @@ export interface CostBill extends CostAmount {
    id: string;
    /** YYYY-MM */
    month: string;
+   /** YYYY-MM-DD in that month; null for a bill recorded by month only. */
+   paymentDate: string | null;
    name: string;
    note: string | null;
    /** Null for a bill shared by the whole workspace. */
@@ -65,6 +67,8 @@ export interface BillLine extends CostAmount {
 export interface BillPlace {
    projectId: string | null;
    month: string;
+   /** Must be in `month`. */
+   paymentDate?: string | null;
 }
 
 export interface CreateBillsPayload extends BillPlace {

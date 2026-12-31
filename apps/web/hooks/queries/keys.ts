@@ -89,8 +89,14 @@ export const documentKeys = {
    trash: (drive: Drive) => [...documentKeys.lists(), 'trash', drive] as const,
    openProjects: (workspaceId: string) =>
       [...documentKeys.all, 'open-projects', workspaceId] as const,
+   architecture: (projectId: string) => [...documentKeys.all, 'architecture', projectId] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
+};
+
+export const drawingKeys = {
+   all: ['drawings'] as const,
+   detail: (documentId: string, id: string) => [...drawingKeys.all, documentId, id] as const,
 };
 
 export const costKeys = {

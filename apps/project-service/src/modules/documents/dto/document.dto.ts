@@ -151,4 +151,11 @@ export class UpdateDocumentDto {
   @IsInt()
   @Min(0)
   baseContentVersion?: number;
+
+  @ApiPropertyOptional({
+    description: 'Without it, content that leaves out a drawing of the page is refused',
+  })
+  @Present()
+  @IsBoolean()
+  allowDrawingRemoval?: boolean;
 }

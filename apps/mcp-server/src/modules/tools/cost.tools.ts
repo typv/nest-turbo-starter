@@ -8,6 +8,14 @@ const month = () =>
     .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
     .describe('YYYY-MM');
 
+const paymentDate = (description: string) =>
+  z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .optional()
+    .describe(`YYYY-MM-DD, in the same month. ${description}`);
+
 const workspaceId = z.string().describe('Workspace id or slug');
 const projectId = z
   .string()
@@ -52,6 +60,7 @@ export function registerCostTools(server: McpServer, ctx: ToolContext): void {
         workspaceId,
         projectId,
         month: month(),
+        paymentDate: paymentDate('The day the bills were paid'),
         bills: z
           .array(
             z.object({
@@ -84,6 +93,9 @@ export function registerCostTools(server: McpServer, ctx: ToolContext): void {
         id: z.string().describe('Bill id'),
         projectId,
         month: month(),
+        paymentDate: paymentDate(
+          'Omit to keep the current date, unless the month changes; null removes it',
+        ),
         ...billFields,
         exchangeRate: z.number().positive().nullable().describe(EXCHANGE_RATE),
         note: z.string().nullable().describe('null removes the note'),

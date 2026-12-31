@@ -28,9 +28,13 @@ export interface EntryActions {
 
 function menuItems(target: DriveEntry, actions: EntryActions, t: Translator<'workspace'>) {
    const pinned = target.type === 'document' && target.entry.pinned;
+   // The page of a project tab stays where the tab finds it.
+   const isFixed = target.type === 'document' && target.entry.purpose === 'architecture';
    return [
       { label: t('renameItem'), icon: Pencil, run: () => actions.rename(target) },
-      { label: t('moveTo'), icon: FolderInput, run: () => actions.move(target) },
+      ...(isFixed
+         ? []
+         : [{ label: t('moveTo'), icon: FolderInput, run: () => actions.move(target) }]),
       ...(target.type === 'document'
          ? [
               {
@@ -40,7 +44,9 @@ function menuItems(target: DriveEntry, actions: EntryActions, t: Translator<'wor
               },
            ]
          : []),
-      { label: t('moveToTrash'), icon: Trash2, run: () => actions.trash(target) },
+      ...(isFixed
+         ? []
+         : [{ label: t('moveToTrash'), icon: Trash2, run: () => actions.trash(target) }]),
    ];
 }
 

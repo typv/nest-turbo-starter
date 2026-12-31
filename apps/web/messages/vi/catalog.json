@@ -191,6 +191,7 @@
       "Application": "Ứng dụng"
    },
    "subject": {
+      "architecture": "trang kiến trúc",
       "assignees": "danh sách người phụ trách",
       "attachments": "file đính kèm",
       "automationPreferences": "tùy chọn tự động hóa",

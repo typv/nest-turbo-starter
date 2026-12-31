@@ -665,6 +665,10 @@ describe('Agent access', () => {
       ['DELETE', '/documents/folders/f1'],
       ['DELETE', '/documents/d1/permanent'],
       ['POST', '/documents/d1/restore'],
+      ['POST', '/documents/architecture'],
+      ['GET', '/documents/d1/drawings/x1'],
+      ['POST', '/documents/d1/drawings'],
+      ['PATCH', '/documents/d1/drawings/x1'],
       ['POST', '/monitors'],
     ];
     for (const [method, path] of refused) {

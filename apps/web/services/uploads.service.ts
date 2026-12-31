@@ -26,7 +26,7 @@ interface PresignedUpload extends FileAttachment {
    uploadUrl: string;
 }
 
-export const MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024;
+export const MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024;
 
 export function validateAttachment(file: File) {
    if (!file.name.trim()) {

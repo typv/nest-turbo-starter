@@ -20,7 +20,7 @@ import {
 } from '../../data-access';
 import { Migration20261230130000 } from '../../database/migrations/Migration20261230130000';
 import { Migration20261230140000 } from '../../database/migrations/Migration20261230140000';
-import { Migration20261231120000 } from '../../database/migrations/Migration20261231120000';
+import { Migration20261231130000 } from '../../database/migrations/Migration20261231130000';
 import {
   createIntegrationTestOrm,
   dropIntegrationTestOrm,
@@ -466,7 +466,7 @@ describe('Project monitors', () => {
       const migrations = [
         Migration20261230130000,
         Migration20261230140000,
-        Migration20261231120000,
+        Migration20261231130000,
       ].map((Migration) => new Migration(orm!.driver, orm!.config));
       // The latest migration is the first to be reverted.
       if (direction === 'down') migrations.reverse();

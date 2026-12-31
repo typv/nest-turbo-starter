@@ -76,10 +76,11 @@ export function useSaveBill() {
 
    return useMutation({
       mutationFn: async ({ workspaceId, id, bill, files, removedFileIds }: SaveBillInput) => {
-         const { projectId, month, ...line } = bill;
+         const { projectId, month, paymentDate, ...line } = bill;
+         const place = { projectId, month, paymentDate };
          const billId = id
             ? (await costsService.update(id, bill)).id
-            : (await costsService.create({ workspaceId, projectId, month, bills: [line] })).ids[0];
+            : (await costsService.create({ workspaceId, ...place, bills: [line] })).ids[0];
          // Removed first, so that they do not count towards the limit of a bill.
          const removals = await Promise.allSettled(
             removedFileIds.map((fileId) => costsService.removeFile(fileId))
