@@ -1,7 +1,9 @@
 'use client';
 
 import { type FormEvent, useState } from 'react';
+import { format, parseISO } from 'date-fns';
 import { Loader2 } from 'lucide-react';
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import {
    Dialog,
@@ -20,15 +22,15 @@ import { parseAmount, SHARED_COSTS } from '@/lib/cost-report';
 import type { CostBill, ExchangeRate } from '@/services/costs.service';
 import { AmountFields, emptyAmount, toAmountDraft } from './amount-fields';
 import { BillFilesField, MAX_BILL_FILES, type NewFile } from './bill-files-field';
-import { MonthSelect } from './month-select';
 import { ProjectCombobox } from './project-combobox';
 import { useTranslations } from 'use-intl';
+import { useCostFormatters } from '@/i18n/use-formatters';
 
 interface BillFormDialogProps {
    workspaceId: string;
    canManageShared: boolean;
    rates: ExchangeRate[];
-   /** Preselected month of a new bill. */
+   /** Month of the bill, or the one a new bill is added to. */
    month: string;
    /** Preselected project of a new bill. */
    projectId?: string;
@@ -37,6 +39,12 @@ interface BillFormDialogProps {
    /** Receives the month of the bill. */
    onSaved: (month: string) => void;
    onClose: () => void;
+}
+
+/** Today when it is in the month a new bill is added to; otherwise the user chooses. */
+function defaultPaymentDate(month: string) {
+   const today = format(new Date(), 'yyyy-MM-dd');
+   return today.startsWith(month) ? today : '';
 }
 
 /** Mounted only while open, so its fields always start from the initial values. */
@@ -52,6 +60,7 @@ export function BillFormDialog({
 }: BillFormDialogProps) {
    const t = useTranslations('workspace');
    const tCommon = useTranslations('common');
+   const { formatMonth } = useCostFormatters();
 
    const { data: projects = [] } = useProjects(undefined, workspaceId);
    const save = useSaveBill();
@@ -63,7 +72,11 @@ export function BillFormDialog({
    const [owner, setOwner] = useState(
       bill ? (bill.project?.id ?? SHARED_COSTS) : (projectId ?? '')
    );
-   const [month, setMonth] = useState(bill?.month ?? initialMonth);
+   const [paymentDate, setPaymentDate] = useState(() =>
+      bill ? (bill.paymentDate ?? '') : defaultPaymentDate(initialMonth)
+   );
+   // A bill counts in the month it was paid.
+   const month = paymentDate ? paymentDate.slice(0, 7) : initialMonth;
    const [draft, setDraft] = useState(() =>
       bill ? toAmountDraft(bill, rates) : emptyAmount(rates)
    );
@@ -79,6 +92,8 @@ export function BillFormDialog({
    const canSubmit =
       name.trim() &&
       hasOwner &&
+      // A bill from before payment dates may stay without one.
+      (paymentDate || bill) &&
       amount &&
       keptFiles.length + newFiles.length <= MAX_BILL_FILES &&
       !isPending;
@@ -96,6 +111,7 @@ export function BillFormDialog({
                note: note.trim() || null,
                projectId: owner === SHARED_COSTS ? null : owner,
                month,
+               paymentDate: paymentDate || null,
             },
             files: newFiles.map(({ file }) => file),
             removedFileIds,
@@ -146,14 +162,22 @@ export function BillFormDialog({
                   />
                </div>
                <div className="space-y-2">
-                  <Label htmlFor="bill-month">{t('month')}</Label>
-                  <MonthSelect
-                     id="bill-month"
-                     label={t('month')}
-                     value={month}
-                     onChange={setMonth}
+                  <Label htmlFor="bill-payment-date">{t('paymentDate')}</Label>
+                  <DateField
+                     id="bill-payment-date"
+                     label={t('paymentDate')}
+                     value={paymentDate}
+                     onChange={setPaymentDate}
+                     openOn={parseISO(`${initialMonth}-01`)}
+                     required
                      disabled={isPending}
+                     describedBy={bill && !paymentDate ? 'bill-payment-date-hint' : undefined}
                   />
+                  {bill && !paymentDate && (
+                     <p id="bill-payment-date-hint" className="text-xs text-muted-foreground">
+                        {t('noPaymentDateYet', { month: formatMonth(month) })}
+                     </p>
+                  )}
                </div>
                <div className="space-y-2">
                   <Label htmlFor="bill-name">{tCommon('name')}</Label>

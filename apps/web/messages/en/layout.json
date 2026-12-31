@@ -239,6 +239,7 @@
    "costs": "Costs",
    "targets": "Targets",
    "uptime": "Uptime",
+   "architecture": "Architecture",
    "projectHasDependencies": "Project has dependencies",
    "projectHasBlockingDependency": "Project has blocking dependency",
    "projectHasBlockedByDependency": "Project has blocked-by dependency",

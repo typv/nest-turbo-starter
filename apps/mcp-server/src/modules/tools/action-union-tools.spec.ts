@@ -265,7 +265,7 @@ describe('tools with one input shape per action', () => {
   };
 
   it('publishes the parameters of every tool that takes any', () => {
-    expect(Object.keys(schemas)).toHaveLength(92);
+    expect(Object.keys(schemas)).toHaveLength(94);
     const withoutParameters = Object.keys(schemas).filter(
       (name) => !Object.keys(schemas[name].properties ?? {}).length,
     );

@@ -10,7 +10,7 @@ import {
   Min,
 } from 'class-validator';
 
-export const MAX_DRIVE_FILE_SIZE = 25 * 1024 * 1024;
+export const MAX_DRIVE_FILE_SIZE = 50 * 1024 * 1024;
 
 export class CreateDriveUploadDto {
   @ApiProperty({ example: 'acme' })

@@ -14,11 +14,16 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UpdateMonitorAlertsDto } from './dto/monitor-alerts.dto';
 import {
+  MonitorFailuresQueryDto,
+  MonitorHistoryQueryDto,
+} from './dto/monitor-history.dto';
+import {
   CreateMonitorDto,
   ListMonitorsQueryDto,
   UpdateMonitorDto,
 } from './dto/monitor.dto';
 import { MonitorAlertsService } from './monitor-alerts.service';
+import { MonitorHistoryService } from './monitor-history.service';
 import { MonitorsService } from './monitors.service';
 
 @ApiTags('Workspace monitors')
@@ -41,6 +46,7 @@ export class MonitorsController {
   constructor(
     private readonly service: MonitorsService,
     private readonly alerts: MonitorAlertsService,
+    private readonly history: MonitorHistoryService,
   ) {}
 
   @Get('alerts')
@@ -84,6 +90,28 @@ export class MonitorsController {
     @User('id') actorId: string,
   ) {
     return this.service.update(projectId, id, dto, actorId);
+  }
+
+  @Get(':id/hours')
+  @ApiOperation({ summary: 'Checks and failures of a server by hour' })
+  hours(
+    @Param('projectId') projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: MonitorHistoryQueryDto,
+    @User('id') actorId: string,
+  ) {
+    return this.history.hours(projectId, id, query.window, actorId);
+  }
+
+  @Get(':id/failures')
+  @ApiOperation({ summary: 'Failed checks of a server with their reasons, newest first' })
+  failures(
+    @Param('projectId') projectId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: MonitorFailuresQueryDto,
+    @User('id') actorId: string,
+  ) {
+    return this.history.failures(projectId, id, query, actorId);
   }
 
   @Get(':id/alerts')

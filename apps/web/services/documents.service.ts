@@ -23,6 +23,8 @@ export interface DriveItem {
    id: string;
    folderId: string | null;
    kind: 'page' | 'file';
+   /** Set on the page behind the Architecture tab of a project. */
+   purpose?: 'architecture' | null;
    name: string;
    icon: string;
    pinned: boolean;
@@ -112,6 +114,21 @@ export const documentsService = {
       return apiClient<DrivePage>(`/documents/${id}`);
    },
 
+   /** The id is null until someone creates the page. */
+   findArchitecture(projectId: string) {
+      return apiClient<{ documentId: string | null }>('/documents/architecture', {
+         params: { projectId },
+      });
+   },
+
+   /** Returns the page that exists already, if there is one. */
+   createArchitecture(payload: { projectId: string; name: string; content: string }) {
+      return apiClient<{ documentId: string; created: boolean }>(
+         '/documents/architecture',
+         json(payload, 'POST')
+      );
+   },
+
    createFolder(payload: Drive & { parentId: string | null; name: string; icon?: string }) {
       return apiClient<DriveFolder>('/documents/folders', json(payload, 'POST'));
    },
@@ -132,7 +149,8 @@ export const documentsService = {
    saveContent(id: string, content: string, baseContentVersion: number) {
       return apiClient<DrivePage>(
          `/documents/${id}`,
-         json({ content, baseContentVersion }, 'PATCH')
+         // In the editor a drawing disappears only when someone removes it.
+         json({ content, baseContentVersion, allowDrawingRemoval: true }, 'PATCH')
       );
    },
 

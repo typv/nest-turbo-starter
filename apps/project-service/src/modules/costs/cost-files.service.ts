@@ -88,7 +88,7 @@ export class CostFilesService {
       if (size > MAX_DRIVE_FILE_SIZE) {
         await this.em.nativeDelete(CostBillFile, { id });
         await this.deleteObjects([file.fileKey]);
-        throw new BadRequestException('Files must be 25 MB or smaller');
+        throw new BadRequestException('Files must be 50 MB or smaller');
       }
       file.fileSize = size;
       file.status = 'completed';

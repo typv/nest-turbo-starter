@@ -19,6 +19,8 @@ interface DateFieldProps {
    /** YYYY-MM-DD, or empty when no date is chosen. */
    value: string;
    onChange: (date: string) => void;
+   /** The month the calendar opens on while no date is chosen; this month unless given. */
+   openOn?: Date;
    /** Later days cannot be chosen. */
    max?: Date;
    /** Leaves out the button that empties the field. */
@@ -53,6 +55,7 @@ export function DateField({
    label,
    value,
    onChange,
+   openOn,
    max,
    required = false,
    disabled,
@@ -98,7 +101,7 @@ export function DateField({
                mode="single"
                required
                selected={selected}
-               defaultMonth={selected}
+               defaultMonth={selected ?? openOn}
                onSelect={(day: Date | undefined) => day && choose(format(day, 'yyyy-MM-dd'))}
                disabled={max && { after: max }}
                components={{ Caption: MonthCaption }}

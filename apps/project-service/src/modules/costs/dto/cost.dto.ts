@@ -6,6 +6,7 @@ import {
   IsArray,
   IsIn,
   IsInt,
+  IsISO8601,
   IsNotEmpty,
   IsNumber,
   IsOptional,
@@ -28,6 +29,15 @@ const IsMonth = () => Matches(MONTH_PATTERN, { message: '$property must be YYYY-
 
 const Trim = () =>
   Transform(({ value }) => (typeof value === 'string' ? value.trim() : value));
+
+/** A real day, so 30 February is refused. */
+const IsDay = () => (target: object, key: string) => {
+  Matches(/^\d{4}-\d{2}-\d{2}$/, { message: '$property must be YYYY-MM-DD' })(
+    target,
+    key,
+  );
+  IsISO8601({ strict: true })(target, key);
+};
 
 /**
  * The global pipe converts types implicitly, which turns '' and null into 0.
@@ -92,6 +102,15 @@ export class CreateBillsDto {
   @IsMonth()
   month: string;
 
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2026-12-25',
+    description: 'The day the bills were paid, in the same month',
+  })
+  @IsOptional()
+  @IsDay()
+  paymentDate?: string | null;
+
   @ApiProperty({ type: [BillLineDto] })
   @IsArray()
   @ArrayMinSize(1)
@@ -111,6 +130,15 @@ export class UpdateBillDto extends BillLineDto {
   @ApiProperty({ example: '2026-12' })
   @IsMonth()
   month: string;
+
+  @ApiPropertyOptional({
+    nullable: true,
+    example: '2026-12-25',
+    description: 'In the same month. Omit to keep the date, unless the month changes',
+  })
+  @IsOptional()
+  @IsDay()
+  paymentDate?: string | null;
 }
 
 export class CreateBillFileDto {

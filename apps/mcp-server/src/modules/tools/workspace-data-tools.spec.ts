@@ -12,6 +12,7 @@ const period = { workspaceId: 'w1', from: '2026-01', to: '2026-12' };
 const bill = {
   projectId: null,
   month: '2026-12',
+  paymentDate: '2026-12-25',
   ...vps,
   exchangeRate: null,
   note: null,
@@ -82,6 +83,20 @@ const VALID_CALLS: [tool: string, args: Args, call: ApiCall][] = [
     ['get', '/documents/search', { workspaceId: 'w1', q: 'spec' }],
   ],
   ['document_get', { id: 'd1' }, ['get', '/documents/d1']],
+  [
+    'document_get_architecture',
+    { projectId: 'p1' },
+    ['get', '/documents/architecture', { projectId: 'p1' }],
+  ],
+  [
+    'document_create_architecture',
+    { projectId: 'p1', name: 'Architecture', content: '# Plan' },
+    [
+      'post',
+      '/documents/architecture',
+      { projectId: 'p1', name: 'Architecture', content: '# Plan' },
+    ],
+  ],
   [
     'document_create',
     { workspaceId: 'w1', name: 'Plan', content: '# Plan' },

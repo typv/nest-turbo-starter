@@ -1,12 +1,13 @@
 import { EntityManager, LockMode } from '@mikro-orm/core';
 import { Injectable, Logger } from '@nestjs/common';
 import { publishServerEvent } from './monitor-events';
-import { isOnline, probeUrl } from './monitor-probe';
+import { isOnline, type ProbeFailure, probeUrl } from './monitor-probe';
 import { nextMonitorState } from './monitor-state';
 import { HOUR_MS, startOfHour } from './uptime';
 import {
   Project,
   ProjectMonitor,
+  ProjectMonitorFailure,
   ProjectMonitorHour,
   ProjectMonitorIncident,
 } from '../../data-access';
@@ -18,7 +19,7 @@ const RETENTION_MS = 90 * 24 * HOUR_MS;
 
 export interface MonitorNetwork {
   /** Null when the server is up, otherwise why it is not. */
-  probe: (url: string) => Promise<string | null>;
+  probe: (url: string) => Promise<ProbeFailure | null>;
   isOnline: () => Promise<boolean>;
 }
 
@@ -38,13 +39,13 @@ export class MonitorChecksService {
     let online: Promise<boolean> | undefined;
     await forEachParallel(monitors, MAX_PARALLEL_CHECKS, async (monitor) => {
       try {
-        const errorCode = await network.probe(monitor.url);
-        if (errorCode) {
+        const failure = await network.probe(monitor.url);
+        if (failure) {
           // While this server is offline every check fails, which says nothing.
           online ??= network.isOnline();
           if (!(await online)) return;
         }
-        await this.record(monitor, startedAt, errorCode);
+        await this.record(monitor, startedAt, failure);
       } catch (error) {
         const detail = error instanceof Error ? error.stack : String(error);
         this.logger.error(`Could not check monitor ${monitor.id}`, detail);
@@ -72,7 +73,7 @@ export class MonitorChecksService {
   private record(
     { id, url }: { id: string; url: string },
     startedAt: Date,
-    errorCode: string | null,
+    failure: ProbeFailure | null,
   ): Promise<void> {
     return this.em.fork().transactional(async (tx) => {
       // It may have been changed, paused or deleted while its server was called.
@@ -83,7 +84,16 @@ export class MonitorChecksService {
       );
       if (!monitor || isRepeatedRound(monitor.lastCheckedAt, startedAt)) return;
 
-      await this.count(tx, id, startedAt, errorCode !== null);
+      await this.count(tx, id, startedAt, failure !== null);
+      if (failure) {
+        tx.persist(
+          new ProjectMonitorFailure({
+            monitorId: id,
+            checkedAt: startedAt,
+            ...failure,
+          }),
+        );
+      }
       const { state, transition } = nextMonitorState(
         {
           status: monitor.status,
@@ -91,18 +101,18 @@ export class MonitorChecksService {
           failingSince: monitor.failingSince ?? null,
           lastCheckedAt: monitor.lastCheckedAt ?? null,
         },
-        { at: startedAt, failed: errorCode !== null },
+        { at: startedAt, failed: failure !== null },
       );
       tx.assign(monitor, {
         ...state,
         lastCheckedAt: startedAt,
-        lastErrorCode: errorCode,
+        lastErrorCode: failure?.errorCode ?? null,
       });
       if (transition === 'down') {
         const incident = new ProjectMonitorIncident({
           monitorId: id,
           startedAt: state.failingSince!,
-          errorCode: errorCode!,
+          errorCode: failure!.errorCode,
         });
         tx.persist(incident);
         await publishServerEvent(tx, 'project.server_down', monitor, incident);
@@ -133,6 +143,7 @@ export class MonitorChecksService {
     const cutoff = new Date(now.getTime() - RETENTION_MS);
     const em = this.em.fork();
     await em.nativeDelete(ProjectMonitorHour, { hour: { $lt: cutoff } });
+    await em.nativeDelete(ProjectMonitorFailure, { checkedAt: { $lt: cutoff } });
     await em.nativeDelete(ProjectMonitorIncident, { endedAt: { $lt: cutoff } });
   }
 }

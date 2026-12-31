@@ -3,7 +3,10 @@
 import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
+import type { Editor } from '@tiptap/react';
 import { toast } from 'sonner';
+import { PageExportMenu } from '@/components/common/architecture/page-export-menu';
+import { documentBlocks } from '@/components/common/editor/diagrams/document-blocks';
 import { LinearEditor } from '@/components/common/editor/linear-editor';
 import QueryErrorState from '@/components/common/query-error-state';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -34,6 +37,8 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
    const { orgId } = useParams<{ orgId: string }>();
    const queryClient = useQueryClient();
    const update = useUpdateDriveEntry();
+   const [blocks] = React.useState(() => documentBlocks(page.id));
+   const [editor, setEditor] = React.useState<Editor | null>(null);
    const [title, setTitle] = React.useState(page.name);
    const [savedTitle, setSavedTitle] = React.useState(page.name);
    const [saveState, setSaveState] = React.useState<SaveState>('saved');
@@ -96,9 +101,14 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
                crumbs={page.breadcrumbs}
                current={savedTitle}
             />
-            <span role="status" className="text-xs text-muted-foreground">
-               {t(STATE_LABEL[saveState])}
-            </span>
+            <div className="flex items-center gap-3">
+               <span role="status" className="text-xs text-muted-foreground">
+                  {t(STATE_LABEL[saveState])}
+               </span>
+               {page.purpose === 'architecture' && (
+                  <PageExportMenu documentId={page.id} title={savedTitle} editor={editor} />
+               )}
+            </div>
          </div>
          <div className="mx-auto w-full max-w-3xl px-6 py-8 space-y-4">
             {saveState === 'conflict' && (
@@ -143,6 +153,8 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
                />
             </div>
             <LinearEditor
+               documentBlocks={blocks}
+               onReady={setEditor}
                value={page.content}
                placeholder={t('writeSomethingOrTypeFor')}
                minHeight="min-h-[50vh]"
@@ -154,9 +166,11 @@ function PageContent({ page, onReload }: { page: DrivePage; onReload: () => void
    );
 }
 
-export default function PageEditor() {
+/** Edits the page in the address, unless it is told which one. */
+export default function PageEditor({ documentId: ownId }: { documentId?: string }) {
    const tCatalog = useTranslations('catalog');
-   const { documentId } = useParams<{ documentId: string }>();
+   const params = useParams<{ documentId: string }>();
+   const documentId = ownId ?? params.documentId;
    const { data: page, isFetching, isError, error, refetch } = useDrivePage(documentId);
    const [revision, setRevision] = React.useState(0);
 

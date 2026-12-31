@@ -17,8 +17,9 @@ import {
 } from '@/lib/cost-report';
 import { previousMonth } from '@/lib/exchange-rates';
 import type { BillFile, CostBill, ExchangeRate } from '@/services/costs.service';
+import { parseISO } from 'date-fns';
 import { useTranslations } from 'use-intl';
-import { useCostFormatters } from '@/i18n/use-formatters';
+import { useCostFormatters, useFormatters } from '@/i18n/use-formatters';
 import { ProjectCostsLink } from './project-costs-link';
 
 export interface BillActions {
@@ -76,6 +77,7 @@ function BillRow({
    const t = useTranslations('workspace');
    const tCatalog = useTranslations('catalog');
    const { formatVnd, formatOriginal } = useCostFormatters();
+   const { formatDate } = useFormatters();
    const rate = exchangeRateOf(bill, bill.month, rates);
 
    return (
@@ -84,6 +86,11 @@ function BillRow({
             <div className="truncate text-sm font-medium" title={bill.name}>
                {bill.name}
             </div>
+            {bill.paymentDate && (
+               <div className="text-xs text-muted-foreground">
+                  {t('paidOn', { date: formatDate(parseISO(bill.paymentDate), 'MMM d, yyyy') })}
+               </div>
+            )}
             {showProject && (
                <div className="text-xs text-muted-foreground break-words">
                   <ProjectCostsLink

@@ -37,7 +37,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
       if (!file) return;
 
       if (file.size > MAX_ATTACHMENT_SIZE) {
-         setFileError(t('filesMustBe25Mb'));
+         setFileError(t('filesMustBeSmaller'));
          uploadMutation.reset();
          return;
       }
@@ -65,7 +65,7 @@ export function FileAttachments({ target }: FileAttachmentsProps) {
          <div className="flex items-center justify-between gap-3">
             <h2 id="attachments-title" className="text-sm font-medium text-muted-foreground">
                {t('attachments')}
-               <span className="ml-2 text-xs font-normal">{t('filesUpTo25Mb')}</span>
+               <span className="ml-2 text-xs font-normal">{t('filesUpToLimit')}</span>
             </h2>
             <>
                <input

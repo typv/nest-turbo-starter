@@ -1,5 +1,5 @@
 import { lookup } from 'node:dns';
-import { request as httpRequest } from 'node:http';
+import { request as httpRequest, type IncomingMessage } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import type { LookupFunction } from 'node:net';
 import { isPrivateAddress, literalAddress } from './public-address';
@@ -22,6 +22,21 @@ const CONNECTIVITY_URLS = [
 ];
 const CONNECTIVITY_TIMEOUT_MS = 5_000;
 
+/** Characters kept of what a failing server answered, or of the error. */
+export const MAX_DETAIL_LENGTH = 1_000;
+const MAX_DETAIL_BYTES = MAX_DETAIL_LENGTH * 4;
+const DETAIL_TIMEOUT_MS = 2_000;
+const READABLE_TYPES = /^$|^text\/|json|xml/i;
+
+export interface ProbeFailure {
+  /** Why it counts as down. */
+  errorCode: string;
+  /** Until the server answered or the call failed. */
+  durationMs: number;
+  /** Start of the answer, or the error of the system. May repeat the address. */
+  detail: string | null;
+}
+
 export interface ProbeOptions {
   timeoutMs?: number;
   isBlocked?: (address: string) => boolean;
@@ -29,19 +44,26 @@ export interface ProbeOptions {
 
 /**
  * Calls a URL once. Returns null when the server answered with a 2xx or 3xx status,
- * otherwise a code telling why it counts as down. Redirects are not followed, so a
+ * otherwise why it counts as down. Redirects are not followed, so a
  * public address cannot send this server to a private one.
  */
 export function probeUrl(
   url: string,
   { timeoutMs = TIMEOUT_MS, isBlocked = isPrivateAddress }: ProbeOptions = {},
-): Promise<string | null> {
+): Promise<ProbeFailure | null> {
+  const startedAt = performance.now();
+  const failure = (code: string, detail: string | null): ProbeFailure => ({
+    errorCode: code,
+    durationMs: Math.round(performance.now() - startedAt),
+    detail,
+  });
   const target = new URL(url);
   // Node connects to a literal address without calling `lookup`.
   const address = literalAddress(target.hostname);
-  if (address && isBlocked(address)) return Promise.resolve(BLOCKED);
+  if (address && isBlocked(address)) return Promise.resolve(failure(BLOCKED, null));
 
   return new Promise((resolve) => {
+    let answered = false;
     const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
     const request = send(
       target,
@@ -53,14 +75,23 @@ export function probeUrl(
         signal: AbortSignal.timeout(timeoutMs),
       },
       (response) => {
+        answered = true;
         const status = response.statusCode ?? 0;
-        resolve(status >= 200 && status < 400 ? null : `http_${status}`);
-        // The body is not needed, and destroying it must not raise a late error.
+        // Destroying the body must not raise a late error.
         response.on('error', () => undefined);
-        response.destroy();
+        if (status >= 200 && status < 400) {
+          resolve(null);
+          response.destroy();
+          return;
+        }
+        const result = failure(`http_${status}`, null);
+        void readStart(response).then((detail) => resolve({ ...result, detail }));
       },
     );
-    request.on('error', (error) => resolve(errorCode(error)));
+    request.on('error', (error) => {
+      // An answer that breaks off is still the answer.
+      if (!answered) resolve(failure(errorCode(error), errorDetail(error)));
+    });
     request.end();
   });
 }
@@ -99,6 +130,47 @@ function publicLookup(isBlocked: (address: string) => boolean): LookupFunction {
       return callback(null, addresses[0].address, addresses[0].family);
     });
   };
+}
+
+/** Reads the first characters of an answer; null when it is empty or not text. */
+async function readStart(response: IncomingMessage): Promise<string | null> {
+  const { 'content-type': type = '', 'content-encoding': encoding = 'identity' } =
+    response.headers;
+  const chunks: Buffer[] = [];
+  const timer = setTimeout(() => response.destroy(), DETAIL_TIMEOUT_MS);
+  try {
+    if (encoding !== 'identity' || !READABLE_TYPES.test(type)) return null;
+    let size = 0;
+    for await (const chunk of response as AsyncIterable<Buffer>) {
+      chunks.push(chunk);
+      size += chunk.length;
+      if (size > MAX_DETAIL_BYTES) break;
+    }
+  } catch {
+    // The answer broke off or took too long; its start is still worth keeping.
+  } finally {
+    clearTimeout(timer);
+    response.destroy();
+  }
+  return shorten(Buffer.concat(chunks).toString('utf8'));
+}
+
+/** What the system said, except where the code already says it all. */
+function errorDetail(error: Error): string | null {
+  const code = errorCode(error);
+  if (code === 'timeout' || code === BLOCKED) return null;
+  // A name with several addresses fails with one error for each of them.
+  const causes = error instanceof AggregateError ? (error.errors as Error[]) : [error];
+  return shorten(causes.map(({ message }) => message).join('\n'));
+}
+
+function shorten(text: string): string | null {
+  // PostgreSQL cannot store the null character.
+  const characters = Array.from(text.replaceAll('\0', '').trim());
+  if (characters.length === 0) return null;
+  return characters.length > MAX_DETAIL_LENGTH
+    ? `${characters.slice(0, MAX_DETAIL_LENGTH).join('')}…`
+    : characters.join('');
 }
 
 function errorCode(error: Error): string {

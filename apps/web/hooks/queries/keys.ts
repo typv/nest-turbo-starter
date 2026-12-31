@@ -89,8 +89,14 @@ export const documentKeys = {
    trash: (drive: Drive) => [...documentKeys.lists(), 'trash', drive] as const,
    openProjects: (workspaceId: string) =>
       [...documentKeys.all, 'open-projects', workspaceId] as const,
+   architecture: (projectId: string) => [...documentKeys.all, 'architecture', projectId] as const,
    details: () => [...documentKeys.all, 'detail'] as const,
    detail: (id: string) => [...documentKeys.details(), id] as const,
+};
+
+export const drawingKeys = {
+   all: ['drawings'] as const,
+   detail: (documentId: string, id: string) => [...drawingKeys.all, documentId, id] as const,
 };
 
 export const costKeys = {
@@ -178,6 +184,10 @@ export const monitorKeys = {
    all: ['monitors'] as const,
    workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
    project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
+   hours: (monitorId: string, window: string) =>
+      [...monitorKeys.all, 'hours', monitorId, window] as const,
+   failures: (monitorId: string, window: string, page: number) =>
+      [...monitorKeys.all, 'failures', monitorId, window, page] as const,
    alerts: (projectId: string, monitorId = 'project') =>
       ['monitor-alerts', projectId, monitorId] as const,
 };

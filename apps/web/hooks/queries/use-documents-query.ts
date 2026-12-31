@@ -21,6 +21,30 @@ export function useOpenDriveProjects(workspaceId: string) {
    });
 }
 
+export function useArchitecturePage(projectId: string) {
+   return useQuery({
+      queryKey: documentKeys.architecture(projectId),
+      queryFn: () => documentsService.findArchitecture(projectId),
+   });
+}
+
+export function useCreateArchitecturePage(projectId: string) {
+   const t = useTranslations('architecture');
+   const queryClient = useQueryClient();
+
+   return useMutation({
+      mutationFn: (page: { name: string; content: string }) =>
+         documentsService.createArchitecture({ projectId, ...page }),
+      onSuccess: ({ documentId }) => {
+         queryClient.setQueryData(documentKeys.architecture(projectId), { documentId });
+         queryClient.invalidateQueries({ queryKey: documentKeys.lists() });
+      },
+      onError: (error: Error) => {
+         toast.error(error.message || t('couldNotCreate'));
+      },
+   });
+}
+
 export function useDriveFolders(drive: Drive, enabled: boolean) {
    return useQuery({
       queryKey: documentKeys.folders(drive),

@@ -42,5 +42,8 @@ next-env.d.ts
 
 /photos
 
+# copied from the Excalidraw package
+/public/excalidraw/
+
 # editors
 .idea/
