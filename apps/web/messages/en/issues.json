@@ -1,8 +1,8 @@
 {
-   "filesMustBe25Mb": "Files must be 25 MB or smaller",
+   "filesMustBeSmaller": "Files must be 50 MB or smaller",
    "failedToOpenAttachment": "Failed to open attachment",
    "attachments": "Attachments",
-   "filesUpTo25Mb": "Files up to 25 MB",
+   "filesUpToLimit": "Files up to 50 MB",
    "uploading": "Uploading…",
    "attachFile": "Attach file",
    "loadingAttachments": "Loading attachments…",

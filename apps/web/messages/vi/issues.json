@@ -1,8 +1,8 @@
 {
-   "filesMustBe25Mb": "File không được quá 25 MB",
+   "filesMustBeSmaller": "File không được quá 50 MB",
    "failedToOpenAttachment": "Không mở được file đính kèm",
    "attachments": "File đính kèm",
-   "filesUpTo25Mb": "File tối đa 25 MB",
+   "filesUpToLimit": "File tối đa 50 MB",
    "uploading": "Đang tải lên…",
    "attachFile": "Đính kèm file",
    "loadingAttachments": "Đang tải file đính kèm…",

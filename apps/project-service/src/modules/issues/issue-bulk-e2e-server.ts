@@ -47,6 +47,13 @@ import { ExchangeRatesController } from '../costs/exchange-rates.controller';
 import { ExchangeRatesService } from '../costs/exchange-rates.service';
 import { CyclesController } from '../cycles/cycles.controller';
 import { CyclesService } from '../cycles/cycles.service';
+import { DocumentsAccess } from '../documents/documents-access';
+import { DocumentsController } from '../documents/documents.controller';
+import { DocumentsService } from '../documents/documents.service';
+import { DriveFilesController } from '../documents/drive-files.controller';
+import { DriveFilesService } from '../documents/drive-files.service';
+import { FoldersController } from '../documents/folders.controller';
+import { FoldersService } from '../documents/folders.service';
 import { SesMailerService } from '../email/ses-mailer.service';
 import { InboxController } from '../inbox/inbox.controller';
 import { InboxService } from '../inbox/inbox.service';
@@ -249,6 +256,9 @@ Inject(ProjectLarkGroupsService)(ProjectLarkGroupsController, undefined, 0);
 Inject(WorkspaceTelegramMembersService)(WorkspaceTelegramMembersController, undefined, 0);
 Inject(MonitorsService)(WorkspaceMonitorsController, undefined, 0);
 Inject(MonitorChecksService)(MonitorE2EController, undefined, 0);
+Inject(FoldersService)(FoldersController, undefined, 0);
+Inject(DriveFilesService)(DriveFilesController, undefined, 0);
+Inject(DocumentsService)(DocumentsController, undefined, 0);
 
 const TELEGRAM_CONFIG = {
   get: (key: string) => (key === 'app.telegramBotUsername' ? 'CircleE2EBot' : undefined),
@@ -282,6 +292,9 @@ const TELEGRAM_CONFIG = {
     MonitorsController,
     WorkspaceMonitorsController,
     MonitorE2EController,
+    FoldersController,
+    DriveFilesController,
+    DocumentsController,
   ],
   providers: [
     {
@@ -446,6 +459,38 @@ const TELEGRAM_CONFIG = {
       provide: MonitorChecksService,
       useFactory: (em: EntityManager) => new MonitorChecksService(em),
       inject: [EntityManager],
+    },
+    {
+      provide: DocumentsAccess,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new DocumentsAccess(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    },
+    {
+      provide: DocumentsService,
+      useFactory: (em: EntityManager, access: DocumentsAccess) =>
+        new DocumentsService(em, access),
+      inject: [EntityManager, DocumentsAccess],
+    },
+    {
+      provide: FoldersService,
+      useFactory: (access: DocumentsAccess) => new FoldersService(access),
+      inject: [DocumentsAccess],
+    },
+    {
+      provide: DriveFilesService,
+      useFactory: (
+        em: EntityManager,
+        access: DocumentsAccess,
+        documents: DocumentsService,
+      ) =>
+        new DriveFilesService(
+          em,
+          access,
+          documents,
+          E2E_STORAGE as unknown as AwsS3Service,
+        ),
+      inject: [EntityManager, DocumentsAccess, DocumentsService],
     },
     {
       provide: JwtStrategy,

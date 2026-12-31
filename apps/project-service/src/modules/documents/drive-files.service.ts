@@ -99,7 +99,7 @@ export class DriveFilesService {
       if (size > MAX_DRIVE_FILE_SIZE) {
         await this.storage.deleteObject(document.fileKey!);
         await this.em.nativeDelete(TeamDocument, { id });
-        throw new BadRequestException('Files must be 25 MB or smaller');
+        throw new BadRequestException('Files must be 50 MB or smaller');
       }
       document.fileSize = size;
       document.uploadStatus = 'completed';

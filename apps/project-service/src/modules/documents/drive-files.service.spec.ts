@@ -64,9 +64,9 @@ describe('DriveFilesService', () => {
   });
 
   it('removes an object larger than declared limit', async () => {
-    const { service, em, storage } = setup(pendingFile(), 26 * 1024 * 1024);
+    const { service, em, storage } = setup(pendingFile(), 51 * 1024 * 1024);
 
-    await expect(service.completeUpload('file-1', 'me')).rejects.toThrow('25 MB');
+    await expect(service.completeUpload('file-1', 'me')).rejects.toThrow('50 MB');
 
     expect(storage.deleteObject).toHaveBeenCalledWith('workspaces/ws/drive/key');
     expect(em.nativeDelete).toHaveBeenCalled();
