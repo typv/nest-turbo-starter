@@ -165,6 +165,18 @@ const TOOLS: Record<string, ToolEntry | { actions: ActionEntries }> = {
     },
   },
 
+  // Deleting a task also deletes its history, so that stays in the web app.
+  recurring_task_list: read,
+  recurring_task_get_history: read,
+  recurring_task_create: write('Tạo việc định kỳ'),
+  recurring_task_update: write('Sửa việc định kỳ'),
+  recurring_task_manage_period: {
+    actions: {
+      complete: write('Đánh dấu đã làm việc định kỳ'),
+      reopen: write('Bỏ đánh dấu đã làm việc định kỳ'),
+    },
+  },
+
   // Without document_update_content: long pages reach the model cut, so writing one back
   // would lose the rest.
   document_browse: read,

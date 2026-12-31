@@ -42,6 +42,10 @@ const FIELD_LABELS: Record<string, string> = {
   folderId: 'thư mục',
   parentId: 'thư mục cha',
   pinned: 'ghim',
+  frequency: 'lặp lại',
+  dueMonth: 'tháng đến hạn',
+  dueDay: 'ngày đến hạn',
+  period: 'kỳ',
 };
 
 /** Fields that can be required, but are not named in the lists of changes. */
@@ -138,6 +142,8 @@ export function linkOf(
       return `${workspaceUrl}/costs`;
     case 'target':
       return `${workspaceUrl}/targets`;
+    case 'recurring':
+      return `${workspaceUrl}/recurring-tasks`;
     case 'document': {
       // Folders and uploaded files have no page of their own.
       const { id, kind } = (result ?? {}) as Item;

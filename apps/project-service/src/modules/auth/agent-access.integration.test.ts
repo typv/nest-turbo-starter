@@ -62,6 +62,10 @@ import { ProjectStatusesController } from '../project-statuses/project-statuses.
 import { ProjectStatusesService } from '../project-statuses/project-statuses.service';
 import { ProjectsController } from '../projects/projects.controller';
 import { ProjectsService } from '../projects/projects.service';
+import { RecurringCompletionsService } from '../recurring-tasks/recurring-completions.service';
+import { RecurringTasksAccess } from '../recurring-tasks/recurring-tasks-access';
+import { RecurringTasksController } from '../recurring-tasks/recurring-tasks.controller';
+import { RecurringTasksService } from '../recurring-tasks/recurring-tasks.service';
 import { TargetEntriesService } from '../targets/target-entries.service';
 import { TargetsAccess } from '../targets/targets-access';
 import { TargetsController } from '../targets/targets.controller';
@@ -130,6 +134,16 @@ const services: [Type, (em: EntityManager, workspaces: WorkspacesService) => unk
       (em, workspaces) => new TargetEntriesService(em, new TargetsAccess(em, workspaces)),
     ],
     [
+      RecurringTasksService,
+      (em, workspaces) =>
+        new RecurringTasksService(em, new RecurringTasksAccess(em, workspaces)),
+    ],
+    [
+      RecurringCompletionsService,
+      (em, workspaces) =>
+        new RecurringCompletionsService(em, new RecurringTasksAccess(em, workspaces)),
+    ],
+    [
       DocumentsService,
       (em, workspaces) => new DocumentsService(em, new DocumentsAccess(em, workspaces)),
     ],
@@ -159,6 +173,7 @@ const controllers: [Type, ...Type[]][] = [
   [CostsController, CostsService, CostFilesService],
   [ExchangeRatesController, ExchangeRatesService],
   [TargetsController, TargetsService, TargetEntriesService],
+  [RecurringTasksController, RecurringTasksService, RecurringCompletionsService],
   [FoldersController, FoldersService],
   [SearchController, SearchService],
   [DocumentsController, DocumentsService],
@@ -211,6 +226,8 @@ interface Seeded {
   bill: string;
   target: string;
   entry: string;
+  recurring: string;
+  period: string;
   document: string;
   projectDocument: string;
   folder: string;
@@ -287,6 +304,17 @@ describe('Agent access', () => {
       targetValue: 10,
     });
     const entry = await create(`/targets/${target.id}/entries`, entryOf(name));
+    const recurring = await create('/recurring-tasks', {
+      workspaceId,
+      name,
+      frequency: 'monthly',
+      dueDay: 31,
+    });
+    const tasks = await send(
+      session,
+      'get',
+      `/recurring-tasks?workspaceId=${workspaceId}`,
+    );
     const folder = await create('/documents/folders', { workspaceId, name });
     const document = await create('/documents', { workspaceId, name, content: name });
     const projectDocument = await create('/documents', {
@@ -308,6 +336,8 @@ describe('Agent access', () => {
       bill: ids[0],
       target: target.id,
       entry: entry.id,
+      recurring: recurring.id,
+      period: tasks.body.items[0].current.period,
       folder: folder.id,
       document: document.id,
       projectDocument: projectDocument.id,
@@ -527,13 +557,14 @@ describe('Agent access', () => {
     assert.equal((await send(session, 'get', path)).body.title, 'Edited');
   });
 
-  /** Costs, targets, documents and servers; each answer holds the name of the workspace. */
+  /** Costs, targets, recurring tasks, documents and servers; each answer holds the name of the workspace. */
   const workspaceData = (workspaceId: 'one' | 'two') => {
     const ids = seeded[workspaceId];
     return [
       `/costs/bills?workspaceId=${workspaceId}&from=2026-12&to=2026-12`,
       `/targets?workspaceId=${workspaceId}`,
       `/targets/${ids.target}/entries`,
+      `/recurring-tasks?workspaceId=${workspaceId}`,
       `/documents/browse?workspaceId=${workspaceId}`,
       `/documents/browse?projectId=${ids.project}`,
       `/documents/search?workspaceId=${workspaceId}&q=secret`,
@@ -649,6 +680,35 @@ describe('Agent access', () => {
     );
   });
 
+  it('reads and completes recurring tasks of its own workspace only', async () => {
+    const { one, two } = seeded;
+    const history = await send(agent, 'get', `/recurring-tasks/${one.recurring}/history`);
+    assert.equal(history.status, 200, JSON.stringify(history.body));
+    const calls: [Method, (ids: Seeded) => string, object?][] = [
+      ['put', (ids) => `/recurring-tasks/${ids.recurring}/periods/${ids.period}`],
+      ['delete', (ids) => `/recurring-tasks/${ids.recurring}/periods/${ids.period}`],
+      ['patch', (ids) => `/recurring-tasks/${ids.recurring}`, { dueDay: 20 }],
+    ];
+    await Promise.all(
+      calls.map(async ([method, pathOf, body]) => {
+        const own = await send(agent, method, pathOf(one), body);
+        assert.equal(own.status, 200, `${method}: ${JSON.stringify(own.body)}`);
+        const other = await send(agent, method, pathOf(two), body);
+        assert.equal(other.status, 404, `${method}: ${JSON.stringify(other.body)}`);
+      }),
+    );
+    const createIn = (workspaceId: string) =>
+      send(agent, 'post', '/recurring-tasks', {
+        workspaceId,
+        name: 'By agent',
+        frequency: 'daily',
+      });
+    assert.equal((await createIn('one')).status, 201);
+    assert.equal((await createIn('two')).status, 404);
+    const other = `/recurring-tasks/${two.recurring}/history`;
+    assert.equal((await send(agent, 'get', other)).status, 404);
+  });
+
   it('has no route to files, trash, deleted documents or reminders', () => {
     const refused: [string, string][] = [
       ['POST', '/costs/bills/b1/files'],
@@ -657,6 +717,8 @@ describe('Agent access', () => {
       ['GET', '/targets/notifications'],
       ['PUT', '/targets/notifications/timezone'],
       ['PUT', '/targets/target-id/notifications'],
+      ['PUT', '/recurring-tasks/task-id/notifications'],
+      ['DELETE', '/recurring-tasks/task-id'],
       ['POST', '/documents/files/presign'],
       ['GET', '/documents/d1/download'],
       ['GET', '/documents/trash'],

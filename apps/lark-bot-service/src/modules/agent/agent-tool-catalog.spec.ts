@@ -10,7 +10,17 @@ describe('EXPOSED_TOOLS', () => {
       'member_list_teams',
     ]);
     expect(exposed).not.toContain('cycle_manage_calendar_subscription');
-    expect(exposed).toHaveLength(83);
+    expect(exposed).toHaveLength(88);
+  });
+
+  it('leaves out deleting a recurring task, which also deletes its history', () => {
+    expect([...EXPOSED_TOOLS].filter((name) => name.startsWith('recurring_'))).toEqual([
+      'recurring_task_list',
+      'recurring_task_get_history',
+      'recurring_task_create',
+      'recurring_task_update',
+      'recurring_task_manage_period',
+    ]);
   });
 
   it('leaves out replacing a page, which the model may have read only in part', () => {

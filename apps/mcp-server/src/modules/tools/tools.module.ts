@@ -7,6 +7,7 @@ import { registerIssueTools } from './issue.tools';
 import { registerLabelTools } from './label.tools';
 import { registerMemberTools } from './member.tools';
 import { registerProjectTools } from './project.tools';
+import { registerRecurringTaskTools } from './recurring-task.tools';
 import { registerTargetTools } from './target.tools';
 import { registerTeamTools } from './team.tools';
 import { ToolContext } from './tool-registration.util';
@@ -26,6 +27,7 @@ export function registerAllTools(server: McpServer, ctx: ToolContext): void {
   registerViewTools(server, ctx);
   registerCostTools(server, ctx);
   registerTargetTools(server, ctx);
+  registerRecurringTaskTools(server, ctx);
   registerDocumentTools(server, ctx);
   registerUptimeTools(server, ctx);
 }

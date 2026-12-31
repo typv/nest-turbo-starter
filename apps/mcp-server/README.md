@@ -2,7 +2,8 @@
 
 Standalone MCP (Model Context Protocol) server exposing `project-service`'s
 project-management data (Workspaces, Teams, Issues, Projects, Cycles, Labels,
-Members, Initiatives, Views, Costs, Targets, Documents, Uptime — 94 tools
+Members, Initiatives, Views, Costs, Targets, Recurring tasks, Documents,
+Uptime — 99 tools
 total) to MCP clients such as Claude Desktop, Claude Code, and Cursor. Every call is forwarded to
 `project-service` with the caller's own credential, so permissions are the
 same as in the web app.
