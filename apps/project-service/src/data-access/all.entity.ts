@@ -32,6 +32,7 @@ import { Member } from './member/member.entity';
 import {
   ProjectMonitor,
   ProjectMonitorAlerts,
+  ProjectMonitorFailure,
   ProjectMonitorHour,
   ProjectMonitorIncident,
 } from './monitor';
@@ -114,6 +115,7 @@ export const ALL_ENTITIES = [
   ProjectUpdate,
   ProjectSubscription,
   ProjectMonitor,
+  ProjectMonitorFailure,
   ProjectMonitorHour,
   ProjectMonitorIncident,
   ProjectMonitorAlerts,

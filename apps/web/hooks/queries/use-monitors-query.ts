@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslations } from 'use-intl';
 import { isBlockedAddress } from '@/lib/monitor-status';
@@ -7,6 +7,7 @@ import {
    type MonitorDetails,
    monitorsService,
    type ProjectMonitors,
+   type UptimeWindow,
 } from '@/services/monitors.service';
 import { monitorKeys } from './keys';
 
@@ -21,6 +22,32 @@ export function useMonitors(workspaceId: string, projectId?: string) {
          projectId
             ? [{ id: projectId, name: '', ...(await monitorsService.list(projectId)) }]
             : monitorsService.listWorkspace(workspaceId),
+      staleTime: 0,
+      refetchInterval: CHECK_INTERVAL_MS,
+   });
+}
+
+/** Checks and failures of one server by hour. */
+export function useMonitorHours(projectId: string, monitorId: string, window: UptimeWindow) {
+   return useQuery({
+      queryKey: monitorKeys.hours(monitorId, window),
+      queryFn: () => monitorsService.getHours(projectId, monitorId, window),
+      staleTime: 0,
+      refetchInterval: CHECK_INTERVAL_MS,
+   });
+}
+
+/** One page of the failed checks; the previous one stays visible while the next loads. */
+export function useMonitorFailures(
+   projectId: string,
+   monitorId: string,
+   window: UptimeWindow,
+   page: number
+) {
+   return useQuery({
+      queryKey: monitorKeys.failures(monitorId, window, page),
+      queryFn: () => monitorsService.getFailures(projectId, monitorId, window, page),
+      placeholderData: keepPreviousData,
       staleTime: 0,
       refetchInterval: CHECK_INTERVAL_MS,
    });

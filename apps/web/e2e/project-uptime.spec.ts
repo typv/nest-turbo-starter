@@ -6,10 +6,10 @@ const WORKSPACE_PAGE = '/issue-browser-e2e/uptime';
 const uptime = (page: Page) => page.getByRole('region', { name: 'Uptime' });
 
 /** Lets minutes pass: each one checks every server with this result. */
-async function check(page: Page, errorCode: string | null, times = 1) {
+async function check(page: Page, errorCode: string | null, times = 1, detail?: string) {
    for (let round = 0; round < times; round += 1) {
       const response = await page.request.post(`${apiBaseUrl}/circle/api/__e2e/monitors/check`, {
-         data: { errorCode },
+         data: { errorCode, detail },
       });
       expect(response.ok()).toBeTruthy();
    }
@@ -55,7 +55,7 @@ test('a manager follows a server through an outage', async ({ page }) => {
 
    await check(page, 'http_503', 2);
    await expect(uptime(page).getByText('Up', { exact: true })).toBeVisible();
-   await check(page, 'http_503');
+   await check(page, 'http_503', 1, '{"error":"No database","path":"/health?token=secret"}');
    await expect(uptime(page).getByText('Down', { exact: true })).toBeVisible();
    await expect(uptime(page).getByText(/Down since .+ · HTTP 503/)).toBeVisible();
    await expect(uptime(page).getByText('25%')).toHaveCount(3);
@@ -65,6 +65,36 @@ test('a manager follows a server through an outage', async ({ page }) => {
    await expect(uptime(page).getByText(/Down since/)).toHaveCount(0);
    await uptime(page).getByRole('button', { name: 'Recent outages (1)' }).click();
    await expect(uptime(page).getByText(/3 min · HTTP 503/)).toBeVisible();
+});
+
+test('the details tell when calls failed and why', async ({ page }) => {
+   await signIn(page);
+   await page.goto(PAGE);
+   // Anywhere on the card, here on a percentage.
+   await uptime(page).getByText('40%').first().click({ force: true });
+   const details = page.getByRole('dialog', { name: 'API', exact: true });
+   for (const window of ['24 hours', '7 days', '30 days']) {
+      await details.getByRole('tab', { name: window }).click();
+      await expect(details.getByText('40%')).toBeVisible();
+      await expect(details.getByText('3 failures / 5 calls')).toBeVisible();
+      await expect(details.getByRole('img', { name: /periods have failed calls/ })).toBeVisible();
+      const failed = details.getByRole('region', { name: 'Failed calls' });
+      await expect(failed.getByRole('listitem')).toHaveCount(3);
+      await expect(failed.getByText('HTTP 503')).toHaveCount(3);
+      await expect(details.getByRole('region', { name: 'Without details' })).toHaveCount(0);
+   }
+   await expect(details.getByRole('navigation')).toHaveCount(0);
+   await details.getByRole('button', { name: /No database/ }).click();
+   await expect(details.getByText('The server answered')).toBeVisible();
+   await expect(details.getByText('The server sent no text.')).toHaveCount(2);
+   await page.keyboard.press('Escape');
+   await expect(details).toBeHidden();
+   await expect(uptime(page).getByRole('button', { name: 'API', exact: true })).toBeFocused();
+
+   // The other controls of the card keep their own purpose.
+   await uptime(page).getByRole('button', { name: 'Alerts of API' }).click();
+   await expect(page.getByRole('dialog', { name: 'Alerts when API goes down' })).toBeVisible();
+   await expect(details).toBeHidden();
 });
 
 test('members see the state but not the full address', async ({ page }) => {
@@ -77,6 +107,12 @@ test('members see the state but not the full address', async ({ page }) => {
       await expect(page.getByRole('button', { name })).toHaveCount(0);
    }
    await expect(page.getByRole('switch', { name: 'Monitor API' })).toHaveCount(0);
+
+   await uptime(page).getByRole('button', { name: 'API', exact: true }).click();
+   const details = page.getByRole('dialog', { name: 'API', exact: true });
+   await expect(details.getByText('HTTP 503')).toHaveCount(3);
+   await expect(details.getByText('No database')).toHaveCount(0);
+   await expect(page.getByText('secret')).toHaveCount(0);
 });
 
 test('fits a phone in Vietnamese', async ({ page }) => {
@@ -94,6 +130,11 @@ test('fits a phone in Vietnamese', async ({ page }) => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(375);
       expect(await row.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
    }
+   await page.getByRole('button', { name: 'API', exact: true }).click();
+   const details = page.getByRole('dialog', { name: 'API', exact: true });
+   await expect(details.getByText('3 lỗi / 5 lần gọi')).toBeVisible();
+   await expect(details.getByRole('region', { name: 'Các lần gọi lỗi' })).toBeVisible();
+   expect(await details.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0);
 });
 
 test('the workspace page shows the servers of every project', async ({ page }) => {
@@ -145,6 +186,19 @@ test('a manager renames, pauses and deletes a server', async ({ page }) => {
    await page.getByRole('switch', { name: 'Monitor Main API' }).click();
    await expect(uptime(page).getByText('Paused')).toBeVisible();
    await expect(uptime(page).getByText('40%')).toHaveCount(3);
+
+   await page.getByRole('switch', { name: 'Monitor Main API' }).click();
+   await expect(uptime(page).getByText('Checking')).toBeVisible();
+   await check(page, 'timeout', 9);
+   await uptime(page).getByRole('button', { name: 'Main API', exact: true }).click();
+   const failed = page.getByRole('region', { name: 'Failed calls' });
+   await expect(failed.getByText('Page 1 of 2')).toBeVisible();
+   await expect(failed.getByRole('listitem')).toHaveCount(10);
+   await failed.getByRole('button', { name: 'Older calls' }).click();
+   await expect(failed.getByText('Page 2 of 2')).toBeVisible();
+   await expect(failed.getByRole('listitem')).toHaveCount(2);
+   await expect(failed.getByRole('button', { name: 'Older calls' })).toBeDisabled();
+   await page.keyboard.press('Escape');
 
    await page.getByRole('button', { name: 'Delete Main API' }).click();
    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click();

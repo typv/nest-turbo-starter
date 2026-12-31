@@ -28,6 +28,40 @@ export interface Monitor {
    incidents: MonitorIncident[];
 }
 
+export const UPTIME_WINDOWS = ['day', 'week', 'month'] as const;
+export type UptimeWindow = (typeof UPTIME_WINDOWS)[number];
+
+export interface MonitorHour {
+   hour: string;
+   checks: number;
+   failures: number;
+   /** Failures of which only the hour is known. */
+   undetailed: number;
+}
+
+export interface MonitorHours {
+   checks: number;
+   failures: number;
+   uptime: number | null;
+   /** Oldest first, without hours that had no checks. */
+   hours: MonitorHour[];
+}
+
+export interface MonitorFailure {
+   checkedAt: string;
+   errorCode: string;
+   durationMs: number;
+   /** Start of the answer, or the error of the system. Always null for people who cannot manage. */
+   detail: string | null;
+}
+
+export interface MonitorFailurePage {
+   /** Newest first. */
+   items: MonitorFailure[];
+   total: number;
+   pageSize: number;
+}
+
 export interface MonitorList {
    canManage: boolean;
    items: Monitor[];
@@ -86,6 +120,16 @@ export const monitorsService = {
       return apiClient<Monitor>(`${basePath(projectId)}/${id}`, {
          method: 'PATCH',
          body: JSON.stringify(changes),
+      });
+   },
+
+   getHours(projectId: string, id: string, window: UptimeWindow) {
+      return apiClient<MonitorHours>(`${basePath(projectId)}/${id}/hours`, { params: { window } });
+   },
+
+   getFailures(projectId: string, id: string, window: UptimeWindow, page: number) {
+      return apiClient<MonitorFailurePage>(`${basePath(projectId)}/${id}/failures`, {
+         params: { window, page },
       });
    },
 

@@ -18,6 +18,7 @@ import { useTranslations } from 'use-intl';
 import { DeleteMonitorDialog } from './delete-monitor-dialog';
 import { MissingGroupHint } from './missing-group-hint';
 import { MonitorAlertsDialog } from './monitor-alerts-dialog';
+import { MonitorDetailsSheet } from './monitor-details-sheet';
 import { MonitorFormDialog } from './monitor-form-dialog';
 import { MonitorItem } from './monitor-item';
 
@@ -26,6 +27,7 @@ const ALL = 'all';
 type OpenDialog =
    | { kind: 'add' }
    | { kind: 'alerts'; project: ProjectMonitors; monitor?: Monitor }
+   | { kind: 'details'; project: ProjectMonitors; monitor: Monitor }
    | { kind: 'edit' | 'delete'; projectId: string; monitor: Monitor };
 
 function Notice({
@@ -195,7 +197,7 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
                   <section
                      key={project.id}
                      aria-label={projectId ? t('uptime') : project.name}
-                     className="rounded-lg border"
+                     className="overflow-hidden rounded-lg border"
                   >
                      {!projectId && (
                         <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
@@ -220,6 +222,7 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
                               projectId={project.id}
                               monitor={monitor}
                               canManage={project.canManage}
+                              onDetails={() => setDialog({ kind: 'details', project, monitor })}
                               onAlerts={() => setDialog({ kind: 'alerts', project, monitor })}
                               onEdit={() =>
                                  setDialog({ kind: 'edit', projectId: project.id, monitor })
@@ -239,6 +242,19 @@ export default function UptimeView({ projectId }: { projectId?: string }) {
             <MonitorFormDialog
                projectId={projectId ?? open.find((project) => project.id === active?.id)?.id}
                projects={projectId ? undefined : open}
+               onClose={close}
+            />
+         )}
+         {dialog?.kind === 'details' && (
+            <MonitorDetailsSheet
+               projectId={dialog.project.id}
+               canManage={dialog.project.canManage}
+               // Its state may change while the details are open.
+               monitor={
+                  data
+                     .flatMap((project) => project.items)
+                     .find(({ id }) => id === dialog.monitor.id) ?? dialog.monitor
+               }
                onClose={close}
             />
          )}

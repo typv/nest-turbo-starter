@@ -7,6 +7,7 @@ import { summarizeUptime, uptimeSince } from './uptime';
 import {
   Project,
   ProjectMonitor,
+  ProjectMonitorFailure,
   ProjectMonitorHour,
   ProjectMonitorIncident,
   Team,
@@ -142,6 +143,7 @@ export class MonitorsService {
     await this.access(projectId, actorId, true);
     await this.change(projectId, id, async (tx, monitor) => {
       await tx.nativeDelete(ProjectMonitorHour, { monitorId: id });
+      await tx.nativeDelete(ProjectMonitorFailure, { monitorId: id });
       await tx.nativeDelete(ProjectMonitorIncident, { monitorId: id });
       tx.remove(monitor);
     });

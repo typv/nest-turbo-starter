@@ -6,17 +6,16 @@ import { Switch } from '@/components/ui/switch';
 import { useUpdateMonitor } from '@/hooks/queries/use-monitors-query';
 import { useFormatters } from '@/i18n/use-formatters';
 import { formatOutage, formatUptime, monitorErrorText } from '@/lib/monitor-status';
-import type { Monitor, MonitorIncident } from '@/services/monitors.service';
+import { type Monitor, type MonitorIncident, UPTIME_WINDOWS } from '@/services/monitors.service';
 import { BellRing, ChevronDown, Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'use-intl';
 import { MonitorStatusLabel } from './monitor-status-label';
-
-const WINDOWS = ['day', 'week', 'month'] as const;
 
 interface MonitorItemProps {
    projectId: string;
    monitor: Monitor;
    canManage: boolean;
+   onDetails: () => void;
    onAlerts: () => void;
    onEdit: () => void;
    onDelete: () => void;
@@ -27,6 +26,7 @@ export function MonitorItem({
    projectId,
    monitor,
    canManage,
+   onDetails,
    onAlerts,
    onEdit,
    onDelete,
@@ -36,11 +36,21 @@ export function MonitorItem({
    const outage = monitor.incidents.find((incident) => incident.endedAt === null);
 
    return (
-      <li className="px-4 py-3 text-sm">
+      <li className="relative px-4 py-3 text-sm transition-colors hover:bg-accent/40">
          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
             <div className="min-w-0 flex-1 basis-56">
                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h3 className="min-w-0 break-words font-medium">{monitor.name}</h3>
+                  <h3 className="min-w-0 font-medium">
+                     {/* Covers the whole card; the other controls lie above it. */}
+                     <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto cursor-pointer justify-start p-0 text-left break-words whitespace-normal text-foreground after:absolute after:inset-0"
+                        onClick={onDetails}
+                     >
+                        {monitor.name}
+                     </Button>
+                  </h3>
                   <MonitorStatusLabel monitor={monitor} />
                </div>
                <p className="mt-0.5 break-all text-xs text-muted-foreground">
@@ -67,7 +77,7 @@ export function MonitorItem({
                )}
             </div>
             <UptimeFigures uptime={monitor.uptime} />
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="relative z-10 flex shrink-0 items-center gap-1">
                <Button
                   type="button"
                   variant="ghost"
@@ -98,7 +108,7 @@ function UptimeFigures({ uptime }: { uptime: Monitor['uptime'] }) {
    const locale = useLocale();
    return (
       <dl className="grid w-60 shrink-0 grid-cols-3 gap-4">
-         {WINDOWS.map((window) => {
+         {UPTIME_WINDOWS.map((window) => {
             const percent = uptime[window];
             return (
                <div key={window}>
@@ -118,7 +128,7 @@ function MonitorActions({
    monitor: { id, name, enabled },
    onEdit,
    onDelete,
-}: Omit<MonitorItemProps, 'canManage' | 'onAlerts'>) {
+}: Omit<MonitorItemProps, 'canManage' | 'onDetails' | 'onAlerts'>) {
    const t = useTranslations('uptime');
    const update = useUpdateMonitor(projectId);
    return (
@@ -158,7 +168,7 @@ function Outages({ incidents }: { incidents: MonitorIncident[] }) {
    const t = useTranslations('uptime');
    const { formatDateTime } = useFormatters();
    return (
-      <Collapsible className="mt-2">
+      <Collapsible className="relative z-10 mt-2 w-fit">
          <CollapsibleTrigger asChild>
             <Button
                type="button"
