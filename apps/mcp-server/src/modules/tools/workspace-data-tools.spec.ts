@@ -68,6 +68,30 @@ const VALID_CALLS: [tool: string, args: Args, call: ApiCall][] = [
     ['patch', '/targets/t1', { dueDate: null, archived: false }],
   ],
   [
+    'recurring_task_list',
+    { workspaceId: 'w1' },
+    ['get', '/recurring-tasks', { workspaceId: 'w1' }],
+  ],
+  [
+    'recurring_task_get_history',
+    { id: 'r/1', before: '2026-05' },
+    ['get', '/recurring-tasks/r%2F1/history', { before: '2026-05' }],
+  ],
+  [
+    'recurring_task_create',
+    { workspaceId: 'w1', name: 'Pay', frequency: 'yearly', dueMonth: 3, dueDay: 15 },
+    [
+      'post',
+      '/recurring-tasks',
+      { workspaceId: 'w1', name: 'Pay', frequency: 'yearly', dueMonth: 3, dueDay: 15 },
+    ],
+  ],
+  [
+    'recurring_task_update',
+    { id: 'r1', dueDay: 20, note: null },
+    ['patch', '/recurring-tasks/r1', { dueDay: 20, note: null }],
+  ],
+  [
     'document_browse',
     { workspaceId: 'w1', folderId: 'f1' },
     ['get', '/documents/browse', { workspaceId: 'w1', folderId: 'f1' }],
@@ -121,7 +145,7 @@ const monitors = {
   items: [{ id: 'm1', host: 'example.com', url: 'https://example.com/?token=secret' }],
 };
 
-describe('cost, target, document and uptime tools', () => {
+describe('cost, target, recurring task, document and uptime tools', () => {
   const calls: ApiCall[] = [];
   const client = new Client({ name: 'test', version: '1.0.0' });
   const server = new McpServer({ name: 'test', version: '1.0.0' });

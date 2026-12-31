@@ -157,8 +157,32 @@ describe('call text', () => {
     );
   });
 
+  it('tells which recurring task and period a call is about', () => {
+    const names = collectNames({ items: [{ id: 'r1', name: 'Đóng tiền VPS' }] });
+    const text = (tool: string, args: Record<string, unknown>) =>
+      describeCall(call(tool, args), names);
+    const period = { id: 'r1', period: '2026-12' };
+    expect(text('recurring_task_manage_period', { action: 'complete', ...period })).toBe(
+      'Đánh dấu đã làm việc định kỳ Đóng tiền VPS (kỳ: 2026-12)',
+    );
+    expect(text('recurring_task_manage_period', { action: 'reopen', ...period })).toBe(
+      'Bỏ đánh dấu đã làm việc định kỳ Đóng tiền VPS (kỳ: 2026-12)',
+    );
+    expect(
+      text('recurring_task_create', {
+        name: 'Domain',
+        frequency: 'yearly',
+        dueMonth: 3,
+        dueDay: 15,
+      }),
+    ).toBe(
+      'Tạo việc định kỳ (tên: Domain, lặp lại: yearly, tháng đến hạn: 3, ngày đến hạn: 15)',
+    );
+  });
+
   it.each([
     ['cost_create_bills', {}, { ids: ['b1'] }, '/costs'],
+    ['recurring_task_create', {}, { id: 'r1' }, '/recurring-tasks'],
     ['target_manage_entry', { id: 't1' }, { id: 'e1' }, '/targets'],
     ['document_create', {}, { id: 'd1', kind: 'page' }, '/documents/d1'],
     ['issue_add_comment', { identifier: 'CAP-1' }, {}, '/issue/CAP-1'],

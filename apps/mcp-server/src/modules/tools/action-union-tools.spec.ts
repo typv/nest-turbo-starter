@@ -216,6 +216,16 @@ const VALID_CALLS: [tool: string, args: Args, call: ApiCall][] = [
     ['delete', '/targets/t1/entries/e1'],
   ],
   [
+    'recurring_task_manage_period',
+    { action: 'complete', id: 'r/1', period: '2026-12' },
+    ['put', '/recurring-tasks/r%2F1/periods/2026-12'],
+  ],
+  [
+    'recurring_task_manage_period',
+    { action: 'reopen', id: 'r1', period: '2026-12' },
+    ['delete', '/recurring-tasks/r1/periods/2026-12'],
+  ],
+  [
     'document_manage_folder',
     { action: 'create', workspaceId: 'w1', projectId: 'p1', name: 'Specs' },
     ['post', '/documents/folders', { workspaceId: 'w1', projectId: 'p1', name: 'Specs' }],
@@ -265,7 +275,7 @@ describe('tools with one input shape per action', () => {
   };
 
   it('publishes the parameters of every tool that takes any', () => {
-    expect(Object.keys(schemas)).toHaveLength(94);
+    expect(Object.keys(schemas)).toHaveLength(99);
     const withoutParameters = Object.keys(schemas).filter(
       (name) => !Object.keys(schemas[name].properties ?? {}).length,
     );
