@@ -84,11 +84,13 @@ export function useDeleteLabelGroup() {
 
 export function useCreateLabel() {
    const t = useTranslations('shared');
+   const { orgId } = useParams<{ orgId?: string }>();
 
    const queryClient = useQueryClient();
 
    return useMutation({
-      mutationFn: (payload: Partial<LabelItem>) => labelsService.createLabel(payload),
+      mutationFn: (payload: Partial<LabelItem>) =>
+         labelsService.createLabel({ workspaceId: orgId, ...payload }),
       onSuccess: () => {
          queryClient.invalidateQueries({ queryKey: labelKeys.lists() });
          toast.success(t('labelCreated'));

@@ -40,11 +40,13 @@ export function useView(id: string, enabled = true) {
 
 export function useCreateView() {
    const t = useTranslations('shared');
+   const { orgId } = useParams<{ orgId?: string }>();
 
    const queryClient = useQueryClient();
 
    return useMutation({
-      mutationFn: (payload: CreateViewPayload) => viewsService.createView(payload),
+      mutationFn: (payload: CreateViewPayload) =>
+         viewsService.createView({ workspaceId: orgId, ...payload }),
       onSuccess: (newView) => {
          queryClient.invalidateQueries({ queryKey: viewKeys.lists() });
          toast.success(t('viewNameCreated', { name: newView.name }));
