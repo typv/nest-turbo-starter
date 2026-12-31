@@ -162,6 +162,9 @@ jobs:
       - name: Run targets API regression
         run: pnpm --filter project-service test:target-persistence
 
+      - name: Run recurring tasks regression
+        run: pnpm --filter project-service test:recurring-persistence
+
       - name: Run server monitoring regression
         run: pnpm --filter project-service test:monitor-persistence
 

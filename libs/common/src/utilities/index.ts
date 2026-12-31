@@ -7,5 +7,6 @@ export * from './grpc-status.util';
 export * from './random.util';
 export * from './string.util';
 export * from './validation.util';
+export * from './recurring-message.util';
 export * from './target-message.util';
 export * from './server-status-message.util';

@@ -87,6 +87,10 @@ A group that cannot receive messages is marked *Needs attention* and its unsent 
 
 Rate limits and Lark outages are retried until the message is sent. Unknown errors are given up after 10 attempts.
 
+## Recurring tasks
+
+Reminders of [recurring tasks](./telegram-bot-setup.md#recurring-tasks) use the same linked groups, `open_id`s and error codes as targets. Tags follow the same rules: people without an `open_id` or no longer in the workspace are left out, and the message is still sent.
+
 ## Project servers
 
 A project's **Settings** tab → **Connect Lark group** links groups that are told when a server of the project goes down or comes back, and only that. Project managers, not only workspace admins, can do this, and they see the names of all groups the bot is in. Whom the bot tags, and what happens when a group does not let it tag everyone, is described in [project-uptime.md](./project-uptime.md#tagging-people).

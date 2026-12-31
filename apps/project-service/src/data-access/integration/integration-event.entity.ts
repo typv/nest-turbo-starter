@@ -50,6 +50,21 @@ export interface TargetReminderEventPayload {
   path: string;
 }
 
+/** Payload of `recurring.reminder`: one task that is not done in one period. */
+export interface RecurringReminderEventPayload {
+  taskId: string;
+  /** "YYYY-MM-DD", "YYYY-MM" or "YYYY". */
+  period: string;
+  workspaceName: string;
+  name: string;
+  /** YYYY-MM-DD */
+  dueDate: string;
+  overdue: boolean;
+  /** People to tag, for channels that can. */
+  mentions: { name: string; openId: string }[];
+  path: string;
+}
+
 /** Payload of `project.server_down` and `project.server_recovered`. Never holds the URL. */
 export interface ServerEventPayload {
   projectName: string;
@@ -97,6 +112,7 @@ export class IntegrationEvent {
     | IntegrationEventPayload
     | TargetEntryEventPayload
     | TargetReminderEventPayload
+    | RecurringReminderEventPayload
     | ServerEventPayload;
 
   @Property({ type: 'timestamp with time zone', onCreate: () => new Date() })

@@ -21,6 +21,7 @@ import {
 import {
    Activity,
    Box,
+   CalendarCheck,
    Check,
    ChevronDown,
    Compass,
@@ -60,10 +61,13 @@ export const WORKSPACE_ITEMS: ItemConfig[] = [
    { key: 'documents', labelKey: 'documents', icon: FileText },
    { key: 'costs', labelKey: 'costs', icon: Wallet },
    { key: 'targets', labelKey: 'targets', icon: Target },
+   { key: 'recurring-tasks', labelKey: 'recurringTasks', icon: CalendarCheck },
    { key: 'uptime', labelKey: 'uptime', icon: Activity },
    { key: 'teams', labelKey: 'teams', icon: ContactRound },
    { key: 'members', labelKey: 'members', icon: UserRound },
 ];
+
+export const HIDDEN_FROM_GUESTS: SidebarItemKey[] = ['targets', 'recurring-tasks', 'uptime'];
 
 const VISIBILITY_LABELS: Record<SidebarVisibility, MessageKey<'layout'>> = {
    always: 'alwaysShow',
@@ -254,7 +258,7 @@ export function CustomizeSidebarDialog({
                      items={WORKSPACE_ITEMS.filter(
                         (item) =>
                            (item.key !== 'costs' || !costsHidden) &&
-                           ((item.key !== 'targets' && item.key !== 'uptime') || !isGuest)
+                           (!HIDDEN_FROM_GUESTS.includes(item.key) || !isGuest)
                      )}
                   />
                </div>

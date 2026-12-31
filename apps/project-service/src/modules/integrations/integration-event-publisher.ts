@@ -148,6 +148,16 @@ export async function findTargetRecipients(
   eventType: TargetEventType,
   groupIds: string[],
 ): Promise<IntegrationSubscription[]> {
+  const groups = await findActiveGroups(em, workspaceId, groupIds);
+  return groups.filter(({ eventFilter }) => eventFilter.includes(eventType));
+}
+
+/** The groups among `groupIds` that can receive messages of the workspace right now. */
+export async function findActiveGroups(
+  em: EntityManager,
+  workspaceId: string,
+  groupIds: string[],
+): Promise<IntegrationSubscription[]> {
   if (groupIds.length === 0) return [];
   const subscriptions = await em.find(
     IntegrationSubscription,
@@ -160,10 +170,7 @@ export async function findTargetRecipients(
     },
     NO_FLUSH,
   );
-  const wanted = subscriptions.filter((subscription) =>
-    subscription.eventFilter.includes(eventType),
-  );
-  return withoutDisabledLark(em, workspaceId, wanted);
+  return withoutDisabledLark(em, workspaceId, subscriptions);
 }
 
 /** Like `publishIntegrationEvent`, for a target and the groups that follow it. */

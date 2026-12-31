@@ -10,6 +10,7 @@ export * from './views.service';
 export * from './documents.service';
 export * from './costs.service';
 export * from './targets.service';
+export * from './recurring-tasks.service';
 export * from './members.service';
 export * from './cycles.service';
 export * from './labels.service';

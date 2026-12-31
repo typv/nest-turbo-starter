@@ -90,6 +90,11 @@ import {
 } from '../monitors/monitors.controller';
 import { MonitorsService } from '../monitors/monitors.service';
 import { PresenceService } from '../presence/presence.service';
+import { RecurringCompletionsService } from '../recurring-tasks/recurring-completions.service';
+import { RecurringNotificationsService } from '../recurring-tasks/recurring-notifications.service';
+import { RecurringTasksAccess } from '../recurring-tasks/recurring-tasks-access';
+import { RecurringTasksController } from '../recurring-tasks/recurring-tasks.controller';
+import { RecurringTasksService } from '../recurring-tasks/recurring-tasks.service';
 import { TargetEntriesService } from '../targets/target-entries.service';
 import { TargetNotificationsController } from '../targets/target-notifications.controller';
 import { TargetNotificationsService } from '../targets/target-notifications.service';
@@ -258,6 +263,9 @@ Inject(ExchangeRatesService)(ExchangeRatesController, undefined, 0);
 Inject(TargetsService)(TargetsController, undefined, 0);
 Inject(TargetEntriesService)(TargetsController, undefined, 1);
 Inject(TargetNotificationsService)(TargetNotificationsController, undefined, 0);
+Inject(RecurringTasksService)(RecurringTasksController, undefined, 0);
+Inject(RecurringCompletionsService)(RecurringTasksController, undefined, 1);
+Inject(RecurringNotificationsService)(RecurringTasksController, undefined, 2);
 Inject(InboxService)(InboxController, undefined, 0);
 Inject(MonitorsService)(MonitorsController, undefined, 0);
 Inject(MonitorAlertsService)(MonitorsController, undefined, 1);
@@ -300,6 +308,7 @@ const TELEGRAM_CONFIG = {
     ExchangeRatesController,
     TargetNotificationsController,
     TargetsController,
+    RecurringTasksController,
     InboxController,
     MonitorsController,
     WorkspaceMonitorsController,
@@ -459,6 +468,24 @@ const TELEGRAM_CONFIG = {
         inject: [EntityManager, TargetsAccess],
       }),
     ),
+    {
+      provide: RecurringTasksAccess,
+      useFactory: (em: EntityManager, workspaces: WorkspacesService) =>
+        new RecurringTasksAccess(em, workspaces),
+      inject: [EntityManager, WorkspacesService],
+    },
+    ...[RecurringTasksService, RecurringCompletionsService].map((Service) => ({
+      provide: Service,
+      useFactory: (em: EntityManager, access: RecurringTasksAccess) =>
+        new Service(em, access),
+      inject: [EntityManager, RecurringTasksAccess],
+    })),
+    {
+      provide: RecurringNotificationsService,
+      useFactory: (access: RecurringTasksAccess) =>
+        new RecurringNotificationsService(access),
+      inject: [RecurringTasksAccess],
+    },
     {
       provide: InboxService,
       useFactory: (em: EntityManager, issues: IssuesService) =>

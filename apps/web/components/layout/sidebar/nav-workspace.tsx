@@ -3,6 +3,7 @@
 import {
    Activity,
    Box,
+   CalendarCheck,
    Compass,
    ContactRound,
    FileText,
@@ -31,7 +32,7 @@ import {
 import Link from 'next/link';
 import { useParams, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { CustomizeSidebarDialog } from './customize-sidebar-dialog';
+import { CustomizeSidebarDialog, HIDDEN_FROM_GUESTS } from './customize-sidebar-dialog';
 import { ROUTES } from '@/constants/routes';
 import { useIsCostsHidden } from '@/hooks/queries/use-costs-query';
 import { useIsWorkspaceGuest } from '@/hooks/queries/use-workspaces-query';
@@ -84,6 +85,12 @@ const WORKSPACE_NAV: WorkspaceNavItem[] = [
       getUrl: (orgId) => ROUTES.WORKSPACE.TARGETS(orgId),
    },
    {
+      key: 'recurring-tasks',
+      nameKey: 'recurringTasks',
+      icon: CalendarCheck,
+      getUrl: (orgId) => ROUTES.WORKSPACE.RECURRING_TASKS(orgId),
+   },
+   {
       key: 'uptime',
       nameKey: 'uptime',
       icon: Activity,
@@ -128,7 +135,7 @@ export function NavWorkspace() {
    const items = orderedNav.filter(
       (item) =>
          (item.key !== 'costs' || !costsHidden) &&
-         ((item.key !== 'targets' && item.key !== 'uptime') || !isGuest) &&
+         (!HIDDEN_FROM_GUESTS.includes(item.key) || !isGuest) &&
          (mounted ? isSidebarItemVisible(visibility[item.key], 0) : true)
    );
 

@@ -238,6 +238,7 @@
    "documents": "Documents",
    "costs": "Costs",
    "targets": "Targets",
+   "recurringTasks": "Recurring tasks",
    "uptime": "Uptime",
    "architecture": "Architecture",
    "projectHasDependencies": "Project has dependencies",

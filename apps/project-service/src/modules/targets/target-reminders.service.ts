@@ -8,20 +8,18 @@ import { loadTargetTotals } from './target-totals';
 import {
   IntegrationDelivery,
   IntegrationEvent,
-  Member,
   Target,
   TargetNotificationConfig,
   type TargetReminderEventPayload,
   TargetReminderSettings,
   Workspace,
-  WorkspaceLarkMember,
-  WorkspaceMember,
 } from '../../data-access';
 import { cancelDelivery } from '../integrations/integration-delivery-transitions';
 import {
   findTargetRecipients,
   publishTargetEvent,
 } from '../integrations/integration-event-publisher';
+import { loadLarkMentions } from '../integrations/reminder-support';
 
 const REMINDER = 'target.reminder';
 
@@ -115,7 +113,7 @@ export class TargetRemindersService {
           workspaceName: workspace.name,
           targets: [progress],
           moreCount: 0,
-          mentions: await this.mentions(tx, config),
+          mentions: await loadLarkMentions(tx, workspaceId, config.mentionMemberIds),
           path: targetsPath(workspace),
         },
       },
@@ -140,31 +138,6 @@ export class TargetRemindersService {
       dueDate,
       overdue: isOverdue({ targetValue, achieved, dueDate }, today),
     };
-  }
-
-  /** The chosen people who are still in the workspace and have a Lark account set. */
-  private async mentions(
-    tx: EntityManager,
-    { workspaceId, mentionMemberIds }: TargetNotificationConfig,
-  ): Promise<TargetReminderEventPayload['mentions']> {
-    if (mentionMemberIds.length === 0) return [];
-    const chosen = { workspaceId, memberId: { $in: mentionMemberIds } };
-    // Account ids are typed in by hand, and Lark reads "all" as everyone in the group.
-    const accounts = await tx.find(WorkspaceLarkMember, {
-      ...chosen,
-      openId: { $ne: 'all' },
-    });
-    const memberships = await tx.find(WorkspaceMember, chosen);
-    const members = await tx.find(Member, {
-      id: { $in: memberships.map((membership) => membership.memberId) },
-    });
-    const openIds = new Map(accounts.map((item) => [item.memberId, item.openId]));
-    const names = new Map(members.map((member) => [member.id, member.name]));
-    return mentionMemberIds.flatMap((id) => {
-      const openId = openIds.get(id);
-      const name = names.get(id);
-      return openId && name ? [{ name, openId }] : [];
-    });
   }
 
   /** While a group is unreachable, only the newest reminder of a target is worth keeping. */
