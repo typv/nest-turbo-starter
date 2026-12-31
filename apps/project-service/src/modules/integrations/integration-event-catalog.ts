@@ -59,6 +59,12 @@ export const TARGET_EVENT_TYPES = [
 
 export type TargetEventType = (typeof TARGET_EVENT_TYPES)[number];
 
+/**
+ * Not in any event filter: every recurring task names the groups it reminds, so groups that
+ * were linked before this event existed receive it as well.
+ */
+export const RECURRING_REMINDER_EVENT_TYPE = 'recurring.reminder';
+
 /** Event filter of a destination when it is linked. */
 export const DEFAULT_EVENT_FILTERS: Readonly<
   Record<IntegrationScopeType, readonly string[]>

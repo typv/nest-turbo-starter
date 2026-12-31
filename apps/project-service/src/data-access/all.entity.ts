@@ -48,6 +48,7 @@ import { ProjectTeam } from './project/project-team.entity';
 import { ProjectTemplate } from './project/project-template.entity';
 import { ProjectUpdate } from './project/project-update.entity';
 import { Project } from './project/project.entity';
+import { RecurringTask, RecurringTaskCompletion } from './recurring-task';
 import { Review } from './review/review.entity';
 import { TargetNotificationConfig } from './target/target-notification-config.entity';
 import { TargetReminderSettings } from './target/target-reminder-settings.entity';
@@ -82,6 +83,7 @@ export * from './api-key';
 export * from './cost';
 export * from './monitor';
 export * from './target';
+export * from './recurring-task';
 
 export const ALL_ENTITIES = [
   Workspace,
@@ -147,6 +149,8 @@ export const ALL_ENTITIES = [
   TargetEntry,
   TargetNotificationConfig,
   TargetReminderSettings,
+  RecurringTask,
+  RecurringTaskCompletion,
   Notification,
   NotificationPreference,
   MemberPreference,

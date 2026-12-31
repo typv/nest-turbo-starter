@@ -21,6 +21,7 @@
     "test:api-keys": "node --import tsx --test src/modules/api-keys/api-keys.integration.test.ts",
     "test:cost-persistence": "node --import tsx --test src/modules/costs/costs.integration.test.ts",
     "test:target-persistence": "node --import tsx --test src/modules/targets/*.integration.test.ts",
+    "test:recurring-persistence": "node --import tsx --test src/modules/recurring-tasks/*.integration.test.ts",
     "test:monitor-persistence": "node --import tsx --test src/modules/monitors/*.integration.test.ts",
     "test:drive-persistence": "node --import tsx --test src/modules/documents/drive.integration.test.ts",
     "test:issue-persistence": "node --import tsx --test src/modules/issues/issue-bulk-update.integration.test.ts",

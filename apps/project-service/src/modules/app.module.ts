@@ -35,6 +35,7 @@ import { PresenceModule } from './presence/presence.module';
 import { ProjectStatusesModule } from './project-statuses/project-statuses.module';
 import { ProjectTemplatesModule } from './project-templates/project-templates.module';
 import { ProjectsModule } from './projects/projects.module';
+import { RecurringTasksModule } from './recurring-tasks/recurring-tasks.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SeedModule } from './seed/seed.module';
 import { TargetsModule } from './targets/targets.module';
@@ -99,6 +100,7 @@ import { appConfiguration, dbConfiguration } from '../config';
     DocumentsModule,
     CostsModule,
     TargetsModule,
+    RecurringTasksModule,
     MonitorsModule,
     InboxModule,
     MemberPreferencesModule,

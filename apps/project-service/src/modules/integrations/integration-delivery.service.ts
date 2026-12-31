@@ -26,6 +26,7 @@ import {
   IntegrationDelivery,
   IntegrationEvent,
   IntegrationSubscription,
+  RecurringTask,
   TargetNotificationConfig,
   WorkspaceLarkIntegration,
 } from '../../data-access';
@@ -158,7 +159,7 @@ export class IntegrationDeliveryService {
           // oxlint-disable-next-line no-await-in-loop -- sequential within one transaction
           await cancelPendingDeliveries(tx, [subscription.id], 'destination_migrated');
           // oxlint-disable-next-line no-await-in-loop -- sequential within one transaction
-          await this.moveTargets(tx, subscription, duplicate.id);
+          await this.moveFollowed(tx, subscription, duplicate.id);
         } else {
           subscription.destinationId = newDestinationId;
         }
@@ -167,8 +168,8 @@ export class IntegrationDeliveryService {
     });
   }
 
-  /** Targets followed by the retired group are followed by the one that replaces it. */
-  private async moveTargets(
+  /** What the retired group follows is followed by the one that replaces it. */
+  private async moveFollowed(
     tx: EntityManager,
     { id: oldId, workspaceId }: IntegrationSubscription,
     newId: string,
@@ -182,7 +183,12 @@ export class IntegrationDeliveryService {
         refresh: true,
       },
     );
-    for (const config of configs) {
+    const tasks = await tx.find(
+      RecurringTask,
+      { workspaceId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE, orderBy: { id: 'asc' }, refresh: true },
+    );
+    for (const config of [...configs, ...tasks]) {
       if (!config.groupIds.includes(oldId)) continue;
       const groupIds = config.groupIds.map((id) => (id === oldId ? newId : id));
       config.groupIds = [...new Set(groupIds)];

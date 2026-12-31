@@ -74,6 +74,15 @@ function renderReminder(
   const title = isSingle
     ? `🎯 ${headingOf(payload.targets[0])}`
     : `🎯 Tiến độ target của ${payload.workspaceName}`;
+  return withMentions(title, body, mentions);
+}
+
+/** Puts the people to tag above the message. */
+export function withMentions(
+  title: string,
+  body: PostNode[][],
+  mentions: { name: string; openId: string }[],
+): LarkTargetMessage {
   if (mentions.length === 0) return { title, content: body };
 
   const withPeople = (people: PostNode[]) => [

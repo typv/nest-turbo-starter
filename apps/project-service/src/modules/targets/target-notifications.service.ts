@@ -7,15 +7,13 @@ import {
 import { DEFAULT_TIMEZONE, localClock } from './local-clock';
 import { TargetsAccess } from './targets-access';
 import {
-  IntegrationSubscription,
+  RecurringTask,
   Target,
   TargetNotificationConfig,
   TargetReminderSettings,
   Workspace,
-  WorkspaceMember,
 } from '../../data-access';
-
-type References = Pick<TargetNotificationConfig, 'groupIds' | 'mentionMemberIds'>;
+import { findReminderAudience } from '../integrations/reminder-support';
 
 /** Which groups follow each target, and when they are reminded of it. */
 @Injectable()
@@ -33,7 +31,7 @@ export class TargetNotificationsService {
       { workspaceId: workspace.id },
       { orderBy: { targetId: 'asc' } },
     );
-    const existing = await this.findExisting(this.em, workspace.id, configs);
+    const existing = await findReminderAudience(this.em, workspace.id, configs);
     return {
       timezone: await this.timezone(this.em, workspace.id),
       items: configs.map((config) => ({
@@ -112,6 +110,11 @@ export class TargetNotificationsService {
         { workspaceId },
         { lastSlot: localClock(now, timezone) },
       );
+      await tx.nativeUpdate(
+        RecurringTask,
+        { workspaceId },
+        { lastSlot: localClock(now, timezone) },
+      );
     });
     return { timezone };
   }
@@ -138,38 +141,13 @@ export class TargetNotificationsService {
     if (dto.remindersEnabled && dto.times.length === 0) {
       throw new BadRequestException('Add at least one time');
     }
-    const existing = await this.findExisting(tx, workspaceId, [dto]);
+    const existing = await findReminderAudience(tx, workspaceId, [dto]);
     if (!dto.groupIds.every((id) => existing.groups.has(id))) {
       throw new BadRequestException('Choose groups that are linked to this workspace');
     }
     if (!dto.mentionMemberIds.every((id) => existing.members.has(id))) {
       throw new BadRequestException('Choose members of this workspace');
     }
-  }
-
-  /** Which of the referenced groups and members the workspace has. */
-  private async findExisting(
-    em: EntityManager,
-    workspaceId: string,
-    references: References[],
-  ) {
-    const all = (key: keyof References) => ({
-      $in: [...new Set(references.flatMap((item) => item[key]))],
-    });
-    const groups = await em.find(IntegrationSubscription, {
-      id: all('groupIds'),
-      workspaceId,
-      scopeType: 'workspace',
-      scopeId: workspaceId,
-    });
-    const members = await em.find(WorkspaceMember, {
-      memberId: all('mentionMemberIds'),
-      workspaceId,
-    });
-    return {
-      groups: new Set(groups.map((group) => group.id)),
-      members: new Set(members.map((member) => member.memberId)),
-    };
   }
 
   private toResponse(config: TargetNotificationConfig) {

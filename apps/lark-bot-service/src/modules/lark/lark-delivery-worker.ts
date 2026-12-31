@@ -5,6 +5,7 @@ import {
   LarkAppCredentials,
   ProjectGrpcService,
 } from '@app/common';
+import { isRecurringEvent } from '@app/common/utilities/recurring-message.util';
 import { isServerEvent } from '@app/common/utilities/server-status-message.util';
 import { MicroserviceName, MS_INJECTION_TOKEN } from '@app/core';
 import {
@@ -21,6 +22,7 @@ import { firstValueFrom, Observable, timeout } from 'rxjs';
 import type { LarkCredentials } from './lark-client';
 import { classifyLarkError } from './lark-error-classifier';
 import { sendLarkMessage } from './lark-message-sender';
+import { renderLarkRecurringMessage } from './lark-recurring-message';
 import { renderLarkServerMessage } from './lark-server-message';
 import { renderLarkTargetMessage } from './lark-target-message';
 
@@ -202,9 +204,11 @@ function renderMessage(
   { eventType, payloadJson }: IntegrationDeliveryItem,
   webBaseUrl: string,
 ) {
-  return isServerEvent(eventType)
-    ? renderLarkServerMessage(payloadJson, webBaseUrl)
-    : renderLarkTargetMessage(eventType, payloadJson, webBaseUrl);
+  if (isServerEvent(eventType)) return renderLarkServerMessage(payloadJson, webBaseUrl);
+  if (isRecurringEvent(eventType)) {
+    return renderLarkRecurringMessage(payloadJson, webBaseUrl);
+  }
+  return renderLarkTargetMessage(eventType, payloadJson, webBaseUrl);
 }
 
 function readCredentials(lark: LarkAppCredentials): LarkCredentials | null {
