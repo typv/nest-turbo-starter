@@ -25,7 +25,7 @@ Delivery is at-least-once. A crash between Telegram accepting a message and the 
 | `TELEGRAM_BOT_SERVICE_APP_PORT` | telegram-bot-service | Health endpoint port (default `3306`). |
 | `TELEGRAM_BOT_POLL_INTERVAL_MS` | telegram-bot-service | Delivery claim interval (default `3000`). |
 
-4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables, `Migration20261229150000` and `Migration20261230120000` the `target*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
+4. Run migrations for `project-service` (`Migration20261201090100` creates the `integration_*` tables, `Migration20261229150000` and `Migration20261230120000` the `target*` tables, `Migration20261231140000` the `recurring_task*` tables), then start `telegram-bot-service`. In production, `deploy.sh` does both; set the variables above in the server's `.env` before deploying.
 
 **Run exactly one replica.** Telegram allows one `getUpdates` consumer per bot; a second instance (or a webhook set on the bot) makes both log `Another getUpdates consumer or a webhook is active` and back off. Delivery itself is safe with several workers, but linking needs one.
 
@@ -74,6 +74,28 @@ People can be tagged in reminders on Lark only; [server alerts](./project-uptime
 
 **Rolling back the bot:** a `telegram-bot-service` older than target messages cannot render them and drops them. Pause the workspace's groups before rolling the bot back, and resume them afterwards.
 
+## Recurring tasks
+
+**Recurring tasks** lists work that comes back every day, month or year, such as paying a bill. Every member except guests can tick a period off; only owners and admins create, edit and delete tasks and choose who is reminded. Lark groups can be reminded too, and only there are people tagged.
+
+1. Link a group under **Chat groups**, the same groups as for targets.
+2. On the task, click the bell line, choose the groups and set the times.
+
+`recurring.reminder` is sent at each of those times while the task is not done:
+
+| Repeats | Reminded |
+|---|---|
+| Every day | On the day itself |
+| Every month, every year | From 3 days before the due date, then every day until it is done or the reminders of the next period start |
+
+- A due day that a month does not have (29–31) is its last day.
+- Ticking a period cancels its unsent reminder; unticking it reminds again from the next time.
+- Times, time zone, missed times and unreachable groups work as for targets.
+- The event is not part of a group's event filter, because each task names its groups. Groups that were linked earlier need no migration.
+- Deleting a task deletes its history.
+
+**Rolling back:** a bot older than these messages drops them. To roll `project-service` back, run `down` of `Migration20261231140000`: it cancels the unsent reminders and deletes the tasks with their history.
+
 ## Health and troubleshooting
 
 `GET /circle/telegram-bot/health` returns worker and poller state only (no token, chat IDs or message text).
@@ -102,5 +124,7 @@ A group upgraded to a supergroup is followed automatically (`migrate_to_chat_id`
 | `integration_deliveries` | One row per event × subscription: status, attempts, lease, next attempt. |
 | `integration_link_codes` | SHA-256 of each code, scope, expiry, used time. Plain codes are never stored. |
 | `target_notification_configs` | Groups, reminder times, people to tag and the last sent time of each target. The time zone is in `target_reminder_settings`. |
+| `recurring_tasks` | Name, due date, groups, reminder times, people to tag and the last sent time of each recurring task. |
+| `recurring_task_completions` | Who completed which period, and when. A period without a row is not done. |
 
 The `integration_*` tables are shared by the channels `telegram` and `lark`, so another chat adapter only needs a new claiming service.
