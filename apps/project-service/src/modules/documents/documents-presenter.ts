@@ -18,6 +18,7 @@ export function toItemView<C>(document: TeamDocument, creators: Map<string, C>) 
     id: document.id,
     folderId: document.folderId ?? null,
     kind: document.kind,
+    purpose: document.purpose ?? null,
     name: document.name,
     icon: document.icon,
     pinned: document.pinned,

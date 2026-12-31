@@ -2,7 +2,7 @@
 
 Standalone MCP (Model Context Protocol) server exposing `project-service`'s
 project-management data (Workspaces, Teams, Issues, Projects, Cycles, Labels,
-Members, Initiatives, Views, Costs, Targets, Documents, Uptime — 92 tools
+Members, Initiatives, Views, Costs, Targets, Documents, Uptime — 94 tools
 total) to MCP clients such as Claude Desktop, Claude Code, and Cursor. Every call is forwarded to
 `project-service` with the caller's own credential, so permissions are the
 same as in the web app.
@@ -146,7 +146,7 @@ PROJECT_ACCESS_TOKEN=<jwt> PROJECT_SERVICE_APP_URL=http://localhost:3304/circle/
 npx @modelcontextprotocol/inspector node apps/mcp-server/dist/main.js
 ```
 
-Open the Inspector UI, run `tools/list` (92 tools should appear), then call
+Open the Inspector UI, run `tools/list` (94 tools should appear), then call
 any tool with real arguments to see project-service's actual JSON response.
 
 For scripted/non-interactive checks, the Inspector's `--cli` mode works too

@@ -84,6 +84,20 @@ const VALID_CALLS: [tool: string, args: Args, call: ApiCall][] = [
   ],
   ['document_get', { id: 'd1' }, ['get', '/documents/d1']],
   [
+    'document_get_architecture',
+    { projectId: 'p1' },
+    ['get', '/documents/architecture', { projectId: 'p1' }],
+  ],
+  [
+    'document_create_architecture',
+    { projectId: 'p1', name: 'Architecture', content: '# Plan' },
+    [
+      'post',
+      '/documents/architecture',
+      { projectId: 'p1', name: 'Architecture', content: '# Plan' },
+    ],
+  ],
+  [
     'document_create',
     { workspaceId: 'w1', name: 'Plan', content: '# Plan' },
     ['post', '/documents', { workspaceId: 'w1', name: 'Plan', content: '# Plan' }],

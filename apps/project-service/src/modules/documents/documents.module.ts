@@ -1,7 +1,11 @@
 import { Module } from '@nestjs/common';
+import { ArchitectureController } from './architecture.controller';
+import { ArchitectureService } from './architecture.service';
 import { DocumentsAccess } from './documents-access';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
+import { DrawingsController } from './drawings.controller';
+import { DrawingsService } from './drawings.service';
 import { DriveFilesController } from './drive-files.controller';
 import { DriveFilesService } from './drive-files.service';
 import { FoldersController } from './folders.controller';
@@ -20,11 +24,15 @@ import { WorkspacesModule } from '../workspaces/workspaces.module';
     SearchController,
     TrashController,
     DriveFilesController,
+    ArchitectureController,
+    DrawingsController,
     DocumentsController,
   ],
   providers: [
+    ArchitectureService,
     DocumentsAccess,
     DocumentsService,
+    DrawingsService,
     DriveFilesService,
     FoldersService,
     SearchService,

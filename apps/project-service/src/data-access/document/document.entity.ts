@@ -1,5 +1,11 @@
 import { EntityRepositoryType } from '@mikro-orm/core';
-import { Entity, Index, PrimaryKey, Property } from '@mikro-orm/decorators/legacy';
+import {
+  Entity,
+  Index,
+  PrimaryKey,
+  Property,
+  Unique,
+} from '@mikro-orm/decorators/legacy';
 import { DocumentFolderRepository, TeamDocumentRepository } from './document.repository';
 
 @Entity({ tableName: 'document_folders', repository: () => DocumentFolderRepository })
@@ -54,6 +60,7 @@ export class DocumentFolder {
 @Entity({ tableName: 'team_documents', repository: () => TeamDocumentRepository })
 @Index({ properties: ['workspaceId', 'folderId'] })
 @Index({ properties: ['projectId', 'folderId'] })
+@Unique({ properties: ['projectId', 'purpose'] })
 export class TeamDocument {
   [EntityRepositoryType]?: TeamDocumentRepository;
 
@@ -73,6 +80,10 @@ export class TeamDocument {
 
   @Property({ type: 'string', default: 'page' })
   kind: 'page' | 'file' = 'page';
+
+  /** Set on the one page of a project that has a tab of its own; null on every other row. */
+  @Property({ type: 'string', nullable: true })
+  purpose?: 'architecture' | null;
 
   @Property({ type: 'string' })
   name: string;

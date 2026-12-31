@@ -345,6 +345,40 @@ input::-webkit-search-cancel-button {
    line-height: 1.6;
 }
 
+.linear-tiptap-editor .ProseMirror .tableWrapper {
+   overflow-x: auto;
+   margin: 0.75rem 0;
+}
+
+.linear-tiptap-editor .ProseMirror table {
+   width: 100%;
+   border-collapse: collapse;
+   font-size: 14px;
+   line-height: 1.6;
+}
+
+.linear-tiptap-editor .ProseMirror :is(th, td) {
+   position: relative;
+   min-width: 6rem;
+   border: 1px solid var(--border);
+   padding: 0.35rem 0.6rem;
+   text-align: left;
+   vertical-align: top;
+}
+
+.linear-tiptap-editor .ProseMirror th {
+   background-color: var(--accent);
+   font-weight: 600;
+}
+
+.linear-tiptap-editor .ProseMirror :is(th, td) p {
+   margin: 0;
+}
+
+.linear-tiptap-editor .ProseMirror .selectedCell {
+   background-color: color-mix(in oklab, var(--primary) 12%, transparent);
+}
+
 .linear-tiptap-editor .ProseMirror code:not(pre code) {
    background-color: var(--accent);
    border-radius: 0.25rem;

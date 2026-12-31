@@ -12,18 +12,24 @@ import { after, before, describe, it } from 'node:test';
 // oxlint-disable-next-line import/no-unassigned-import -- Nest decorators require reflect metadata.
 import 'reflect-metadata';
 import request from 'supertest';
+import { ArchitectureController } from './architecture.controller';
+import { ArchitectureService } from './architecture.service';
 import { DocumentsAccess } from './documents-access';
 import { useDocumentsBodyLimit } from './documents-body-limit';
 import { DocumentsController } from './documents.controller';
 import { DocumentsService } from './documents.service';
+import { DrawingsController } from './drawings.controller';
+import { DrawingsService } from './drawings.service';
 import { DriveFilesController } from './drive-files.controller';
 import { DriveFilesService } from './drive-files.service';
+import { CreateArchitectureDto, GetArchitectureDto } from './dto/architecture.dto';
 import {
   CreateDocumentDto,
   CreateFolderDto,
   UpdateDocumentDto,
   UpdateFolderDto,
 } from './dto/document.dto';
+import { CreateDrawingDto, UpdateDrawingDto } from './dto/drawing.dto';
 import { CreateDriveUploadDto } from './dto/drive-file.dto';
 import { FoldersController } from './folders.controller';
 import { FoldersService } from './folders.service';
@@ -32,6 +38,7 @@ import { SearchService } from './search.service';
 import { TrashController } from './trash.controller';
 import { TrashService } from './trash.service';
 import {
+  DocumentDrawing,
   Member,
   Project,
   ProjectMember,
@@ -73,6 +80,18 @@ paramTypes(DriveFilesController.prototype, 'createUpload', [
   String,
 ]);
 
+Inject(ArchitectureService)(ArchitectureController, undefined, 0);
+paramTypes(ArchitectureController.prototype, 'find', [GetArchitectureDto, String]);
+paramTypes(ArchitectureController.prototype, 'create', [CreateArchitectureDto, String]);
+Inject(DrawingsService)(DrawingsController, undefined, 0);
+paramTypes(DrawingsController.prototype, 'create', [String, CreateDrawingDto, String]);
+paramTypes(DrawingsController.prototype, 'update', [
+  String,
+  String,
+  UpdateDrawingDto,
+  String,
+]);
+
 /** In-memory stand-in; real storage is exercised against a running service. */
 const stored = new Map<string, number>();
 const fakeStorage = {
@@ -111,6 +130,8 @@ class OtherRouteController {
     SearchController,
     TrashController,
     DriveFilesController,
+    ArchitectureController,
+    DrawingsController,
     DocumentsController,
   ],
   providers: [
@@ -131,6 +152,18 @@ class OtherRouteController {
       useFactory: (em: EntityManager, access: DocumentsAccess) =>
         new DocumentsService(em, access),
       inject: [EntityManager, DocumentsAccess],
+    },
+    {
+      provide: ArchitectureService,
+      useFactory: (em: EntityManager, access: DocumentsAccess) =>
+        new ArchitectureService(em, access),
+      inject: [EntityManager, DocumentsAccess],
+    },
+    {
+      provide: DrawingsService,
+      useFactory: (em: EntityManager, documents: DocumentsService) =>
+        new DrawingsService(em, documents),
+      inject: [EntityManager, DocumentsService],
     },
     {
       provide: FoldersService,
@@ -843,6 +876,246 @@ describe('Workspace drive API', () => {
       assert.equal(
         (await as('owner').get('/documents/browse?projectId=gone')).status,
         404,
+      );
+    });
+  });
+
+  describe('architecture page of a project', () => {
+    const path = '/documents/architecture';
+    const open = async (projectId: string, member = 'owner') => {
+      const response = await as(member)
+        .post(path)
+        .send({ projectId, name: 'Architecture', content: `# ${projectId}` });
+      assert.equal(response.status, 201, JSON.stringify(response.body));
+      return response.body as { documentId: string; created: boolean };
+    };
+
+    it('is created once, even by several people at the same time', async () => {
+      const none = await as('lead').get(`${path}?projectId=apollo`);
+      assert.deepEqual([none.status, none.body], [200, { documentId: null }]);
+
+      const pages = await Promise.all(
+        ['lead', 'teammate', 'admin', 'owner'].map((member) => open('apollo', member)),
+      );
+      assert.equal(new Set(pages.map((page) => page.documentId)).size, 1);
+      assert.equal(pages.filter((page) => page.created).length, 1);
+
+      const found = await as('teammate').get(`${path}?projectId=apollo`);
+      assert.deepEqual(found.body, { documentId: pages[0].documentId });
+      const page = await as('teammate').get(`/documents/${pages[0].documentId}`);
+      assert.equal(page.body.purpose, 'architecture');
+      assert.equal(page.body.projectId, 'apollo');
+      assert.equal(page.body.content, '# apollo');
+    });
+
+    it('belongs to one project and leaves other pages alone', async () => {
+      const { documentId } = await open('apollo');
+      assert.notEqual((await open('zeus')).documentId, documentId);
+      const plain = await as('lead')
+        .post('/documents')
+        .send({ workspaceId: 'acme', projectId: 'apollo', name: 'plain' });
+      assert.equal(plain.status, 201);
+      assert.equal(plain.body.purpose, null);
+    });
+
+    it('is closed to people outside the project and needs a project', async () => {
+      for (const [member, status] of [
+        ['colleague', 403],
+        ['guest', 403],
+        ['outsider', 404],
+      ] as const) {
+        const responses = [
+          // oxlint-disable-next-line no-await-in-loop -- one member after the other.
+          await as(member).get(`${path}?projectId=apollo`),
+          // oxlint-disable-next-line no-await-in-loop -- one member after the other.
+          await as(member).post(path).send({ projectId: 'apollo', name: 'x' }),
+        ];
+        assert.deepEqual(
+          responses.map((response) => response.status),
+          [status, status],
+          member,
+        );
+      }
+      assert.equal((await as('lead').get(path)).status, 422);
+    });
+
+    it('can be renamed, but not trashed or put in a folder', async () => {
+      const { documentId } = await open('apollo');
+      const folder = await as('lead')
+        .post('/documents/folders')
+        .send({ workspaceId: 'acme', projectId: 'apollo', name: 'target' });
+      const url = `/documents/${documentId}`;
+
+      assert.equal((await as('lead').delete(url)).status, 400);
+      const moved = await as('lead').patch(url).send({ folderId: folder.body.id });
+      assert.equal(moved.status, 400);
+      const renamed = await as('lead').patch(url).send({ name: 'Kiến trúc' });
+      assert.equal(renamed.body.name, 'Kiến trúc');
+      assert.equal(renamed.body.folderId, null);
+    });
+  });
+
+  describe('drawings of a page', () => {
+    const scene = {
+      elements: [{ id: 'box', type: 'rectangle', x: 0, y: 0 }],
+      appState: { viewBackgroundColor: '#ffffff', collaborators: { secret: 1 } },
+      files: { a: 'b' },
+    };
+    const saved = {
+      elements: scene.elements,
+      appState: { viewBackgroundColor: '#ffffff' },
+    };
+    const block = (id: string) => `\`\`\`excalidraw\n${id}\n\`\`\``;
+
+    const addPage = async (name: string) => {
+      const response = await as('lead')
+        .post('/documents')
+        .send({ workspaceId: 'acme', projectId: 'apollo', name });
+      return response.body.id as string;
+    };
+    const addDrawing = async (pageId: string) => {
+      const response = await as('lead')
+        .post(`/documents/${pageId}/drawings`)
+        .send({ scene });
+      assert.equal(response.status, 201, JSON.stringify(response.body));
+      return response.body as { id: string; version: number };
+    };
+
+    it('keep only the elements and the background', async () => {
+      const page = await addPage('clean');
+      const drawing = await addDrawing(page);
+      const read = await as('teammate').get(`/documents/${page}/drawings/${drawing.id}`);
+      assert.deepEqual(read.body, { id: drawing.id, version: 0, scene: saved });
+    });
+
+    it('refuse images, oversized and malformed scenes', async () => {
+      const page = await addPage('refused');
+      const refused = [
+        { elements: [{ type: 'image' }] },
+        { elements: [{ type: 'text', text: 'x'.repeat(1_000_000) }] },
+        { elements: 'none' },
+        { elements: [1] },
+        {},
+      ];
+      for (const body of refused) {
+        // oxlint-disable-next-line no-await-in-loop -- large bodies, one at a time.
+        const response = await as('lead')
+          .post(`/documents/${page}/drawings`)
+          .send({ scene: body });
+        assert.equal(response.status, 400, JSON.stringify(body).slice(0, 80));
+      }
+    });
+
+    it('open only through their own page, for people who can open it', async () => {
+      const page = await addPage('own');
+      const other = await addPage('other');
+      const drawing = await addDrawing(page);
+      const own = `/documents/${page}/drawings/${drawing.id}`;
+      const change = { scene, baseVersion: 0 };
+
+      const wrong = `/documents/${other}/drawings/${drawing.id}`;
+      assert.equal((await as('lead').get(wrong)).status, 404);
+      assert.equal((await as('lead').patch(wrong).send(change)).status, 404);
+      const closed = await Promise.all(
+        ['colleague', 'guest', 'outsider'].flatMap((member) => [
+          as(member).get(own),
+          as(member).patch(own).send(change),
+          as(member).post(`/documents/${page}/drawings`).send({ scene }),
+        ]),
+      );
+      assert.deepEqual(
+        closed.map((response) => response.status),
+        Array(9).fill(404),
+      );
+    });
+
+    it('accept one of two simultaneous changes', async () => {
+      const page = await addPage('race');
+      const { id } = await addDrawing(page);
+      const url = `/documents/${page}/drawings/${id}`;
+      const change = (label: string) => ({
+        scene: { elements: [{ id: label, type: 'ellipse' }] },
+        baseVersion: 0,
+      });
+      const results = await Promise.all([
+        as('lead').patch(url).send(change('one')),
+        as('teammate').patch(url).send(change('two')),
+      ]);
+      assert.deepEqual(
+        results.map((response) => response.status).toSorted((a, b) => a - b),
+        [200, 409],
+      );
+      const winner = results.find((response) => response.status === 200)!;
+      const read = await as('lead').get(url);
+      assert.equal(read.body.version, 1);
+      assert.deepEqual(read.body.scene, winner.body.scene);
+    });
+
+    it('stay on the page unless their removal is intended', async () => {
+      const page = await addPage('guarded');
+      const { id } = await addDrawing(page);
+      const url = `/documents/${page}`;
+      const save = (content: string, baseContentVersion: number, extra = {}) =>
+        as('lead')
+          .patch(url)
+          .send({ content, baseContentVersion, ...extra });
+
+      assert.equal((await save(`# One\n\n${block(id)}`, 0)).status, 200);
+      assert.equal((await save(`${block(id)}\n\n# Two`, 1)).status, 200);
+
+      const refused = await save('# Rewritten', 2);
+      assert.equal(refused.status, 400);
+      assert.ok(JSON.stringify(refused.body).includes(id));
+      const kept = await as('lead').get(url);
+      assert.equal(kept.body.contentVersion, 2);
+      assert.ok(kept.body.content.includes(id));
+
+      const removed = await save('# Rewritten', 2, { allowDrawingRemoval: true });
+      assert.equal(removed.status, 200);
+      // Undo in the editor brings the block back.
+      assert.equal((await as('lead').get(`${url}/drawings/${id}`)).status, 200);
+    });
+
+    it('do not hold on to blocks of drawings that never existed', async () => {
+      const page = await addPage('unknown');
+      const url = `/documents/${page}`;
+      await as('lead')
+        .patch(url)
+        .send({ content: block('missing'), baseContentVersion: 0 });
+      const response = await as('lead')
+        .patch(url)
+        .send({ content: 'gone', baseContentVersion: 1 });
+      assert.equal(response.status, 200);
+    });
+
+    it('are deleted with their page', async () => {
+      const single = await addPage('single');
+      const nested = await addPage('nested');
+      const kept = await addPage('kept');
+      const folder = await as('lead')
+        .post('/documents/folders')
+        .send({ workspaceId: 'acme', projectId: 'apollo', name: 'drawings' });
+      await as('lead').patch(`/documents/${nested}`).send({ folderId: folder.body.id });
+      const ids: string[] = [];
+      for (const page of [single, nested, kept]) {
+        // oxlint-disable-next-line no-await-in-loop -- keeps the ids in page order.
+        ids.push((await addDrawing(page)).id);
+      }
+
+      for (const path of [
+        `/documents/${single}`,
+        `/documents/folders/${folder.body.id}`,
+      ]) {
+        // oxlint-disable-next-line no-await-in-loop -- trash first, then purge.
+        await as('lead').delete(path);
+        // oxlint-disable-next-line no-await-in-loop -- trash first, then purge.
+        const purged = await as('admin').delete(`${path}/permanent`);
+        assert.equal(purged.status, 200, JSON.stringify(purged.body));
+      }
+      const left = await orm.em.fork().find(DocumentDrawing, { id: { $in: ids } });
+      assert.deepEqual(
+        left.map((drawing) => drawing.documentId),
+        [kept],
       );
     });
   });

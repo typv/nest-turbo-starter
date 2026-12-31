@@ -191,6 +191,7 @@
       "Application": "Application"
    },
    "subject": {
+      "architecture": "architecture page",
       "assignees": "assignees",
       "attachments": "attachments",
       "automationPreferences": "automation preferences",

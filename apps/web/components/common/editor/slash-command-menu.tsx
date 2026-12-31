@@ -1,17 +1,18 @@
 'use client';
 
 import * as React from 'react';
-import { SLASH_COMMAND_ITEMS, SlashCommandState } from './slash-command';
+import type { CommandItem, SlashCommandState } from './slash-command';
 import { cn } from '@/lib/utils';
 import { useTranslations } from 'use-intl';
 
 interface SlashCommandMenuProps {
+   items: CommandItem[];
    state: SlashCommandState;
    onClose: () => void;
    onKeyDownRef: React.MutableRefObject<((event: KeyboardEvent) => boolean) | null>;
 }
 
-export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandMenuProps) {
+export function SlashCommandMenu({ items, state, onClose, onKeyDownRef }: SlashCommandMenuProps) {
    const t = useTranslations('issues');
 
    const [selectedIndex, setSelectedIndex] = React.useState(0);
@@ -22,14 +23,14 @@ export function SlashCommandMenu({ state, onClose, onKeyDownRef }: SlashCommandM
 
    const filteredItems = React.useMemo(() => {
       const q = query.toLowerCase().trim();
-      if (!q) return SLASH_COMMAND_ITEMS;
-      return SLASH_COMMAND_ITEMS.filter((item) => {
+      if (!q) return items;
+      return items.filter((item) => {
          if (t(item.titleKey).toLowerCase().includes(q)) return true;
          if (t(item.descriptionKey).toLowerCase().includes(q)) return true;
          if (item.searchTerms?.some((term) => term.toLowerCase().includes(q))) return true;
          return false;
       });
-   }, [query, t]);
+   }, [items, query, t]);
 
    // Reset selected index when query changes
    React.useEffect(() => {
