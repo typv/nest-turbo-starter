@@ -27,6 +27,7 @@ A high-performance, monorepo microservices platform built with NestJS, optimized
 * [📊 Project statuses and team issue workflows](./docs/project-statuses.md)
 * [🤖 Lark bot setup](./docs/lark-bot-setup.md)
 * [🟢 Server uptime and alerts](./docs/project-uptime.md)
+* [🏗️ Project architecture pages](./docs/project-architecture.md)
 * [🔐 Demo API — Sign-Up & Login (cURL)](#-demo-api--sign-up--login-curl)
   * [Sign-Up](#sign-up)
   * [Login](#login)

@@ -52,6 +52,7 @@ const BASE_PROJECT_TABS = [
    { labelKey: 'activity', segment: 'activity' },
    { labelKey: 'issues', segment: 'issues' },
    { labelKey: 'documents', segment: 'documents' },
+   { labelKey: 'architecture', segment: 'architecture' },
    { labelKey: 'costs', segment: 'costs' },
    { labelKey: 'uptime', segment: 'uptime' },
    { labelKey: 'settings', segment: 'settings' },

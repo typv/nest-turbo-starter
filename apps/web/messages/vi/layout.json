@@ -239,6 +239,7 @@
    "costs": "Chi phí",
    "targets": "Target",
    "uptime": "Uptime",
+   "architecture": "Kiến trúc",
    "projectHasDependencies": "Dự án có phụ thuộc",
    "projectHasBlockingDependency": "Dự án đang chặn dự án khác",
    "projectHasBlockedByDependency": "Dự án bị dự án khác chặn",

@@ -10,7 +10,10 @@ import {
    List,
    ListOrdered,
    Minus,
+   Network,
+   PenLine,
    Quote,
+   Table,
    Type,
    type LucideIcon,
 } from 'lucide-react';
@@ -123,6 +126,54 @@ export const SLASH_COMMAND_ITEMS: CommandItem[] = [
       searchTerms: ['divider', 'hr', 'rule', 'line', 'separator'],
       command: ({ editor, range }) => {
          editor.chain().focus().deleteRange(range).setHorizontalRule().run();
+      },
+   },
+];
+
+const MERMAID_EXAMPLE = 'flowchart LR\n   web[Web] --> api[API]\n   api --> db[(DB)]';
+
+/** Blocks that only the pages of a drive can hold; see `documentBlocks`. */
+export const DOCUMENT_COMMAND_ITEMS: CommandItem[] = [
+   ...SLASH_COMMAND_ITEMS,
+   {
+      titleKey: 'slashTable',
+      descriptionKey: 'slashTableDescription',
+      icon: Table,
+      searchTerms: ['table', 'grid', 'rows', 'columns'],
+      command: ({ editor, range }) => {
+         editor
+            .chain()
+            .focus()
+            .deleteRange(range)
+            .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+            .run();
+      },
+   },
+   {
+      titleKey: 'slashMermaid',
+      descriptionKey: 'slashMermaidDescription',
+      icon: Network,
+      searchTerms: ['mermaid', 'diagram', 'chart', 'flowchart', 'architecture'],
+      command: ({ editor, range }) => {
+         editor
+            .chain()
+            .focus()
+            .deleteRange(range)
+            .insertContent({
+               type: 'codeBlock',
+               attrs: { language: 'mermaid' },
+               content: [{ type: 'text', text: MERMAID_EXAMPLE }],
+            })
+            .run();
+      },
+   },
+   {
+      titleKey: 'slashDrawing',
+      descriptionKey: 'slashDrawingDescription',
+      icon: PenLine,
+      searchTerms: ['excalidraw', 'drawing', 'draw', 'whiteboard', 'sketch'],
+      command: ({ editor, range }) => {
+         editor.chain().focus().deleteRange(range).insertContent({ type: 'excalidrawBlock' }).run();
       },
    },
 ];
