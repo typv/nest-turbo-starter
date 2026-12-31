@@ -113,6 +113,12 @@ export const targetKeys = {
    notifications: (workspaceId: string) => ['target-notifications', workspaceId] as const,
 };
 
+export const recurringTaskKeys = {
+   all: ['recurring-tasks'] as const,
+   list: (workspaceId: string) => [...recurringTaskKeys.all, 'list', workspaceId] as const,
+   history: (taskId: string) => [...recurringTaskKeys.all, 'history', taskId] as const,
+};
+
 export const larkKeys = {
    settings: (workspaceId: string) => ['workspace-lark-integration', workspaceId] as const,
    chats: (type: 'project' | 'workspace', id: string) => ['lark-chats', type, id] as const,

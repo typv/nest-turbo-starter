@@ -13,7 +13,7 @@ import {
    type TargetNotificationsList,
    targetsService,
 } from '@/services/targets.service';
-import { larkKeys, targetKeys } from './keys';
+import { larkKeys, recurringTaskKeys, targetKeys } from './keys';
 
 /** Whom each target of the workspace tells, and when; only for owners and admins. */
 export function useTargetNotifications(workspaceId: string) {
@@ -24,9 +24,14 @@ export function useTargetNotifications(workspaceId: string) {
    });
 }
 
+/** Also refreshes the recurring tasks, which can be linked to the same groups. */
 export function useRefreshTargetNotifications(workspaceId: string) {
    const queryClient = useQueryClient();
-   return () => queryClient.invalidateQueries({ queryKey: targetKeys.notifications(workspaceId) });
+   return () =>
+      Promise.all([
+         queryClient.invalidateQueries({ queryKey: targetKeys.notifications(workspaceId) }),
+         queryClient.invalidateQueries({ queryKey: recurringTaskKeys.all }),
+      ]);
 }
 
 export function useSaveTargetNotifications(workspaceId: string, targetId: string) {
@@ -54,8 +59,11 @@ export function useSaveTargetTimezone(workspaceId: string) {
             (list) => list && { ...list, timezone }
          );
          toast.success(t('timeZoneSaved'));
-         // Whether a target is overdue depends on the time zone.
-         return queryClient.invalidateQueries({ queryKey: targetKeys.all });
+         // Whether a target or a recurring task is overdue depends on the time zone.
+         return Promise.all([
+            queryClient.invalidateQueries({ queryKey: targetKeys.all }),
+            queryClient.invalidateQueries({ queryKey: recurringTaskKeys.all }),
+         ]);
       },
       onError: (error: Error) => toast.error(error.message || t('couldNotSave')),
    });

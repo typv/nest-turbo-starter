@@ -9,6 +9,7 @@ import projects from './projects.json';
 import settings from './settings.json';
 import workspace from './workspace.json';
 import targets from './targets.json';
+import recurringTasks from './recurring-tasks.json';
 import uptime from './uptime.json';
 import larkAgentConfig from './lark-agent-config.json';
 import architecture from './architecture.json';
@@ -26,6 +27,7 @@ const messages = {
    settings,
    workspace,
    targets,
+   recurringTasks,
    uptime,
    larkAgentConfig,
    architecture,

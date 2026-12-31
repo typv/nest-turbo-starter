@@ -4,6 +4,10 @@ import { type FormEvent, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import QueryErrorState from '@/components/common/query-error-state';
+import { ChoiceList } from '@/components/common/targets/choice-list';
+import { GroupsNotLoaded } from '@/components/common/targets/groups-not-loaded';
+import { IntegrationsLink } from '@/components/common/targets/integrations-link';
+import { ReminderTimesField } from '@/components/common/targets/reminder-times-field';
 import { Button } from '@/components/ui/button';
 import {
    Dialog,
@@ -16,18 +20,10 @@ import {
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
-import {
-   useLarkMembers,
-   useSaveTargetNotifications,
-   useTargetGroups,
-} from '@/hooks/queries/use-target-notifications-query';
+import { useLarkMembers, useTargetGroups } from '@/hooks/queries/use-target-notifications-query';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 import { NO_NOTIFICATIONS, type TargetGroup, toNotificationsInput } from '@/lib/target-reminders';
-import type { Target, TargetNotifications } from '@/services/targets.service';
-import { ChoiceList } from './choice-list';
-import { GroupsNotLoaded } from './groups-not-loaded';
-import { IntegrationsLink } from './integrations-link';
-import { ReminderTimesField } from './reminder-times-field';
+import type { TargetNotifications } from '@/services/targets.service';
 
 interface ChoiceFieldProps {
    chosenIds: string[];
@@ -35,12 +31,30 @@ interface ChoiceFieldProps {
    disabled: boolean;
 }
 
+/** What the messages are about differs between features; the rest of the wording is shared. */
+export interface ChatNotificationsTexts {
+   description: string;
+   noGroupChosen: string;
+   reminders: string;
+   remindersHint: string;
+   /** Set when reminders are the only messages, so turning them off silences the groups. */
+   remindersOff?: string;
+}
+
 interface GroupsFieldProps extends ChoiceFieldProps {
+   noGroupChosen: string;
    groups: TargetGroup[];
    isLarkEnabled: boolean;
 }
 
-function GroupsField({ groups, isLarkEnabled, chosenIds, onChange, disabled }: GroupsFieldProps) {
+function GroupsField({
+   groups,
+   isLarkEnabled,
+   noGroupChosen,
+   chosenIds,
+   onChange,
+   disabled,
+}: GroupsFieldProps) {
    const t = useTranslations('targets');
    const tProjects = useTranslations('projects');
 
@@ -74,7 +88,7 @@ function GroupsField({ groups, isLarkEnabled, chosenIds, onChange, disabled }: G
          {renderChannel('lark', t('larkGroups'), tProjects('larkGroup'))}
          {renderChannel('telegram', t('telegramGroups'), tProjects('telegramGroup'))}
          <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
-            {isNoneChosen && t('noGroupChosen')}
+            {isNoneChosen && noGroupChosen}
          </p>
       </div>
    );
@@ -125,29 +139,33 @@ function MentionsField({
    );
 }
 
-interface TargetNotificationsDialogProps {
+interface ChatNotificationsDialogProps {
    workspaceId: string;
-   target: Target;
+   /** Of what the notifications are about. */
+   name: string;
+   texts: ChatNotificationsTexts;
    saved: TargetNotifications;
-   timezone: string;
+   isSaving: boolean;
+   onSave: (notifications: TargetNotifications, onSaved: () => void) => void;
    onConnectGroup: () => void;
    onClose: () => void;
 }
 
 /** Mounted only while open, so its fields always start from the saved values. */
-export function TargetNotificationsDialog({
+export function ChatNotificationsDialog({
    workspaceId,
-   target,
+   name,
+   texts,
    saved,
-   timezone,
+   isSaving,
+   onSave,
    onConnectGroup,
    onClose,
-}: TargetNotificationsDialogProps) {
+}: ChatNotificationsDialogProps) {
    const t = useTranslations('targets');
    const tCommon = useTranslations('common');
    const tProjects = useTranslations('projects');
    const returnFocus = useReturnFocus();
-   const save = useSaveTargetNotifications(workspaceId, target.id);
    const { groups, isLarkEnabled, isReady, isError, retry } = useTargetGroups(workspaceId);
 
    const [draft, setDraft] = useState<TargetNotifications>({
@@ -164,12 +182,11 @@ export function TargetNotificationsDialog({
    const needsGroup = isReady && groups.length === 0;
    // Reminders without a group reach nobody. Unknown groups may well be chosen.
    const canRemind = !isReady || input.groupIds.length > 0;
-   const canSubmit =
-      isReady && !save.isPending && (!input.remindersEnabled || input.times.length > 0);
+   const canSubmit = isReady && !isSaving && (!input.remindersEnabled || input.times.length > 0);
 
    const handleSubmit = (event: FormEvent) => {
       event.preventDefault();
-      if (canSubmit) save.mutate(input, { onSuccess: onClose });
+      if (canSubmit) onSave(input, onClose);
    };
 
    return (
@@ -181,9 +198,9 @@ export function TargetNotificationsDialog({
             <form onSubmit={handleSubmit} className="min-w-0 space-y-5">
                <DialogHeader className="min-w-0">
                   <DialogTitle className="pr-6 break-words">
-                     {t('notificationsFor', { name: target.label })}
+                     {t('notificationsFor', { name })}
                   </DialogTitle>
-                  <DialogDescription>{t('notificationsDescription')}</DialogDescription>
+                  <DialogDescription>{texts.description}</DialogDescription>
                </DialogHeader>
                {needsGroup ? (
                   <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
@@ -193,9 +210,10 @@ export function TargetNotificationsDialog({
                   <GroupsField
                      groups={groups}
                      isLarkEnabled={isLarkEnabled}
+                     noGroupChosen={texts.noGroupChosen}
                      chosenIds={draft.groupIds}
                      onChange={(groupIds) => change({ groupIds })}
-                     disabled={save.isPending}
+                     disabled={isSaving}
                   />
                ) : (
                   <GroupsNotLoaded isError={isError} onRetry={retry} />
@@ -203,17 +221,17 @@ export function TargetNotificationsDialog({
                {canRemind && (
                   <div className="space-y-1 border-t pt-4">
                      <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="target-reminders-enabled">{t('dailyReminders')}</Label>
+                        <Label htmlFor="chat-reminders-enabled">{texts.reminders}</Label>
                         <Switch
-                           id="target-reminders-enabled"
-                           aria-describedby="target-reminders-hint"
+                           id="chat-reminders-enabled"
+                           aria-describedby="chat-reminders-hint"
                            checked={draft.remindersEnabled}
                            onCheckedChange={(remindersEnabled) => change({ remindersEnabled })}
-                           disabled={save.isPending}
+                           disabled={isSaving}
                         />
                      </div>
-                     <p id="target-reminders-hint" className="text-xs text-muted-foreground">
-                        {t('dailyRemindersHint', { timezone })}
+                     <p id="chat-reminders-hint" className="text-xs text-muted-foreground">
+                        {(!draft.remindersEnabled && texts.remindersOff) || texts.remindersHint}
                      </p>
                   </div>
                )}
@@ -221,7 +239,7 @@ export function TargetNotificationsDialog({
                   <ReminderTimesField
                      times={draft.times}
                      onChange={(times) => change({ times })}
-                     disabled={save.isPending}
+                     disabled={isSaving}
                   />
                )}
                {draft.remindersEnabled && hasLarkGroup && (
@@ -229,7 +247,7 @@ export function TargetNotificationsDialog({
                      workspaceId={workspaceId}
                      chosenIds={draft.mentionMemberIds}
                      onChange={(mentionMemberIds) => change({ mentionMemberIds })}
-                     disabled={save.isPending}
+                     disabled={isSaving}
                   />
                )}
                <DialogFooter>
@@ -242,7 +260,7 @@ export function TargetNotificationsDialog({
                      </Button>
                   ) : (
                      <Button type="submit" disabled={!canSubmit}>
-                        {save.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                        {isSaving && <Loader2 className="size-3.5 animate-spin" />}
                         {tCommon('save')}
                      </Button>
                   )}

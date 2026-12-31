@@ -40,6 +40,7 @@ export const ROUTES = {
       DOCUMENTS: (orgId: string) => `/${orgId}/documents`,
       COSTS: (orgId: string) => `/${orgId}/costs`,
       TARGETS: (orgId: string) => `/${orgId}/targets`,
+      RECURRING_TASKS: (orgId: string) => `/${orgId}/recurring-tasks`,
       UPTIME: (orgId: string) => `/${orgId}/uptime`,
       SETTINGS: (orgId: string) => `/${orgId}/settings`,
       SETTINGS_PROFILE: (orgId: string) => `/${orgId}/settings/profile`,

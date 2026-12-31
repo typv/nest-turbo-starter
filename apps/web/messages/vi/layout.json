@@ -238,6 +238,7 @@
    "documents": "Tài liệu",
    "costs": "Chi phí",
    "targets": "Target",
+   "recurringTasks": "Việc định kỳ",
    "uptime": "Uptime",
    "architecture": "Kiến trúc",
    "projectHasDependencies": "Dự án có phụ thuộc",
