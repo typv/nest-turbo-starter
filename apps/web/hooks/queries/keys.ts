@@ -178,6 +178,10 @@ export const monitorKeys = {
    all: ['monitors'] as const,
    workspace: (workspaceId: string) => [...monitorKeys.all, 'workspace', workspaceId] as const,
    project: (projectId: string) => [...monitorKeys.all, 'project', projectId] as const,
+   hours: (monitorId: string, window: string) =>
+      [...monitorKeys.all, 'hours', monitorId, window] as const,
+   failures: (monitorId: string, window: string, page: number) =>
+      [...monitorKeys.all, 'failures', monitorId, window, page] as const,
    alerts: (projectId: string, monitorId = 'project') =>
       ['monitor-alerts', projectId, monitorId] as const,
 };
