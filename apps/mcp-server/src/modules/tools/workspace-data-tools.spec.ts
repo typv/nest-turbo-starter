@@ -12,6 +12,7 @@ const period = { workspaceId: 'w1', from: '2026-01', to: '2026-12' };
 const bill = {
   projectId: null,
   month: '2026-12',
+  paymentDate: '2026-12-25',
   ...vps,
   exchangeRate: null,
   note: null,
