@@ -169,7 +169,7 @@
    "sessionExpired": "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
    "fileNameRequired": "File phải có tên",
    "emptyFilesCannotBeUploaded": "Không tải lên được file rỗng",
-   "filesMustBeSmaller": "File không được quá 25 MB",
+   "filesMustBeSmaller": "File không được quá 50 MB",
    "fileUploadFailedStatus": "Không tải file lên được ({status})",
    "projectDocumentsNotAvailable": "Tài liệu dự án chưa sẵn sàng. Hãy thử lại sau vài phút.",
    "commandPalette": "Bảng lệnh",

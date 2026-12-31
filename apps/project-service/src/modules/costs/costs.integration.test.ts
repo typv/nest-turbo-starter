@@ -466,10 +466,10 @@ describe('Costs API', () => {
     const opened = await send('owner', 'get', `/costs/files/${fileId}/download`);
     assert.equal(opened.status, 404);
 
-    const large = await attach(id, {}, 26 * 1024 * 1024);
+    const large = await attach(id, {}, 51 * 1024 * 1024);
     assert.equal(large.completed.status, 400);
     assert.equal(stored.has(large.key), false);
-    const declared = { ...pdf, fileSize: 26 * 1024 * 1024 };
+    const declared = { ...pdf, fileSize: 51 * 1024 * 1024 };
     const refused = await send('owner', 'post', `/costs/bills/${id}/files`, declared);
     assert.equal(refused.status, 422);
     assert.deepEqual((await billOf(id)).files, []);

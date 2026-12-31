@@ -282,7 +282,7 @@
    "evidence": "Bằng chứng",
    "attachEvidence": "Đính kèm file",
    "removeFileName": "Bỏ {name}",
-   "evidenceHint": "Hóa đơn, biên lai hoặc ảnh chụp. Tối đa {count} file, mỗi file 25 MB.",
+   "evidenceHint": "Hóa đơn, biên lai hoặc ảnh chụp. Tối đa {count} file, mỗi file 50 MB.",
    "noteOptional": "Ghi chú (không bắt buộc)",
    "billNotePlaceholder": "Số hóa đơn, kỳ thanh toán, người trả…",
    "billsOfMonth": "{name} · {month}",

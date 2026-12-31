@@ -17,7 +17,7 @@ export class CreateUploadDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(25 * 1024 * 1024)
+  @Max(50 * 1024 * 1024)
   fileSize: number;
 
   @ApiPropertyOptional({ example: 'ENG2-1' })

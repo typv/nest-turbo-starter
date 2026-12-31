@@ -169,7 +169,7 @@
    "sessionExpired": "Session expired. Please log in again.",
    "fileNameRequired": "A file name is required",
    "emptyFilesCannotBeUploaded": "Empty files cannot be uploaded",
-   "filesMustBeSmaller": "Files must be 25 MB or smaller",
+   "filesMustBeSmaller": "Files must be 50 MB or smaller",
    "fileUploadFailedStatus": "File upload failed ({status})",
    "projectDocumentsNotAvailable": "Project documents are not available yet. Try again in a few minutes.",
    "commandPalette": "Command Palette",

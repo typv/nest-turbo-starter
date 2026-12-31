@@ -476,7 +476,7 @@ describe('Workspace drive API', () => {
         workspaceId: 'acme',
         fileName: 'big.bin',
         contentType: 'application/octet-stream',
-        fileSize: 26 * 1024 * 1024,
+        fileSize: 51 * 1024 * 1024,
       });
     assert.equal(tooLarge.status, 422);
   });

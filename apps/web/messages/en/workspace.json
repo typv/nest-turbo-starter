@@ -282,7 +282,7 @@
    "evidence": "Evidence",
    "attachEvidence": "Attach files",
    "removeFileName": "Remove {name}",
-   "evidenceHint": "Invoices, receipts or screenshots. Up to {count} files of 25 MB each.",
+   "evidenceHint": "Invoices, receipts or screenshots. Up to {count} files of 50 MB each.",
    "noteOptional": "Note (optional)",
    "billNotePlaceholder": "Invoice number, period, who paid…",
    "billsOfMonth": "{name} · {month}",
