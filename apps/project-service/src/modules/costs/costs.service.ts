@@ -35,6 +35,13 @@ function toRow(line: BillLineDto, rates: MonthRate[]) {
   };
 }
 
+/** A bill counts in the month it was paid. */
+function assertPaidInMonth(month: string, paymentDate?: string | null) {
+  if (paymentDate && !paymentDate.startsWith(month)) {
+    throw new BadRequestException('paymentDate must be in the month of the bill');
+  }
+}
+
 @Injectable()
 export class CostsService {
   constructor(
@@ -86,6 +93,7 @@ export class CostsService {
         return {
           id: bill.id,
           month: bill.month,
+          paymentDate: bill.paymentDate ?? null,
           name: bill.name,
           note: bill.note ?? null,
           project: project
@@ -103,6 +111,7 @@ export class CostsService {
 
   /** Records several bills of one month together: all of them or none. */
   async create(dto: CreateBillsDto, memberId: string) {
+    assertPaidInMonth(dto.month, dto.paymentDate);
     const scope = await this.access.resolveScope(memberId, dto.workspaceId);
     await this.access.assertTarget(scope, dto.projectId);
     const rates = await loadExchangeRates(this.em, scope.workspaceId);
@@ -114,6 +123,7 @@ export class CostsService {
           workspaceId: scope.workspaceId,
           projectId: dto.projectId,
           month: dto.month,
+          paymentDate: dto.paymentDate ?? null,
           creatorId: memberId,
         }),
     );
@@ -123,16 +133,19 @@ export class CostsService {
   }
 
   async update(id: string, dto: UpdateBillDto, memberId: string) {
+    assertPaidInMonth(dto.month, dto.paymentDate);
     const bill = await this.getBill(id);
     const scope = await this.access.assertEditable(memberId, bill);
     if (dto.projectId !== (bill.projectId ?? null)) {
       await this.access.assertTarget(scope, dto.projectId);
     }
     const rates = await loadExchangeRates(this.em, scope.workspaceId);
+    const keptDate = dto.month === bill.month ? (bill.paymentDate ?? null) : null;
     this.em.assign(bill, {
       ...toRow(dto, rates),
       projectId: dto.projectId,
       month: dto.month,
+      paymentDate: dto.paymentDate === undefined ? keptDate : dto.paymentDate,
     });
     await this.em.flush();
     return { id };

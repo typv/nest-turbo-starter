@@ -140,6 +140,7 @@ class CostsTestModule {}
 interface Bill {
   id: string;
   month: string;
+  paymentDate: string | null;
   name: string;
   note: string | null;
   project: { id: string; name: string; deleted: boolean } | null;
@@ -284,6 +285,7 @@ describe('Costs API', () => {
     assert.deepEqual(await billOf(id), {
       id,
       month: '2026-03',
+      paymentDate: null,
       name: 'VPS',
       note: 'Invoice 7',
       project: { id: 'project-a', name: 'project-a', deleted: false },
@@ -341,6 +343,41 @@ describe('Costs API', () => {
     const { projectId: _projectId, ...incomplete } = changes;
     const refused = await send('owner', 'put', `/costs/bills/${id}`, incomplete);
     assert.equal(refused.status, 422);
+  });
+
+  it('keeps the payment date of a bill inside the month it counts in', async () => {
+    const save = (paymentDate: unknown) =>
+      send('owner', 'post', '/costs/bills', {
+        ...body,
+        month: '2026-02',
+        paymentDate,
+        bills: [line],
+      });
+    assert.equal((await save('2026-03-01')).status, 400);
+    assert.equal((await save('2026-02-30')).status, 422);
+    const saved = await save('2026-02-28');
+    assert.equal(saved.status, 201, JSON.stringify(saved.body));
+    const id = saved.body.ids[0] as string;
+    assert.equal((await billOf(id)).paymentDate, '2026-02-28');
+
+    const update = async (changes: object) => {
+      const response = await send('owner', 'put', `/costs/bills/${id}`, {
+        ...line,
+        projectId: 'project-a',
+        month: '2026-02',
+        ...changes,
+      });
+      assert.equal(response.status, 200, JSON.stringify(response.body));
+      const { month, paymentDate } = await billOf(id);
+      return [month, paymentDate];
+    };
+    // Clients that do not know the date must not erase it.
+    assert.deepEqual(await update({ amount: 300 }), ['2026-02', '2026-02-28']);
+    assert.deepEqual(await update({ month: '2026-04', paymentDate: '2026-04-05' }), [
+      '2026-04',
+      '2026-04-05',
+    ]);
+    assert.deepEqual(await update({ month: '2026-05' }), ['2026-05', null]);
   });
 
   it('shows shared bills and their files to workspace managers only', async () => {

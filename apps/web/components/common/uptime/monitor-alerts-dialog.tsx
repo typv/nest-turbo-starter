@@ -1,6 +1,7 @@
 'use client';
 
 import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { type FormEvent, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -19,6 +20,7 @@ import {
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
+import { ROUTES } from '@/constants/routes';
 import { useMonitorAlerts, useSaveMonitorAlerts } from '@/hooks/queries/use-monitors-query';
 import { useReturnFocus } from '@/hooks/use-return-focus';
 import type { Monitor, MonitorAlerts } from '@/services/monitors.service';
@@ -62,12 +64,16 @@ export function MonitorAlertsDialog({
             </DialogHeader>
             {/* The fields start from the saved values, so not from ones seen earlier. */}
             {data && isFetchedAfterMount ? (
-               <AlertsForm
-                  projectId={projectId}
-                  monitorId={monitor?.id}
-                  alerts={data}
-                  onClose={onClose}
-               />
+               data.groups.lark + data.groups.telegram > 0 ? (
+                  <AlertsForm
+                     projectId={projectId}
+                     monitorId={monitor?.id}
+                     alerts={data}
+                     onClose={onClose}
+                  />
+               ) : (
+                  <GroupNeeded projectId={projectId} canManage={data.canManage} onClose={onClose} />
+               )
             ) : error ? (
                <QueryErrorState
                   subject={t('alertsSubject')}
@@ -79,6 +85,40 @@ export function MonitorAlertsDialog({
             )}
          </DialogContent>
       </Dialog>
+   );
+}
+
+/** Without a group nothing is sent, so there is nobody to tag yet. */
+function GroupNeeded({
+   projectId,
+   canManage,
+   onClose,
+}: {
+   projectId: string;
+   canManage: boolean;
+   onClose: () => void;
+}) {
+   const t = useTranslations('uptime');
+   const { orgId } = useParams<{ orgId: string }>();
+
+   return (
+      <>
+         <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+            {t('noAlertGroups')} {canManage && t('connectAGroupFirst')}
+         </p>
+         <DialogFooter>
+            <Button type="button" variant="ghost" onClick={onClose}>
+               {t('close')}
+            </Button>
+            {canManage && (
+               <Button asChild>
+                  <Link href={ROUTES.WORKSPACE.PROJECT_SETTINGS(orgId, projectId)}>
+                     {t('connectAGroup')}
+                  </Link>
+               </Button>
+            )}
+         </DialogFooter>
+      </>
    );
 }
 
@@ -103,12 +143,9 @@ function AlertsForm({
    const { canManage, groups, people } = alerts;
    const isLocked = !canManage || save.isPending;
 
-   // Without any group yet, both accounts can still matter.
-   const usesLark = groups.lark > 0 || groups.telegram === 0;
-   const usesTelegram = groups.telegram > 0 || groups.lark === 0;
    const noteOf = ({ hasLark, hasTelegram }: MonitorAlerts['people'][number]) => {
-      const lacksLark = usesLark && !hasLark;
-      const lacksTelegram = usesTelegram && !hasTelegram;
+      const lacksLark = groups.lark > 0 && !hasLark;
+      const lacksTelegram = groups.telegram > 0 && !hasTelegram;
       if (lacksLark && lacksTelegram) return t('noAccounts');
       if (lacksLark) return t('noLarkAccount');
       return lacksTelegram ? t('noTelegramAccount') : undefined;

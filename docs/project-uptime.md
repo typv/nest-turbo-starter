@@ -28,7 +28,7 @@ Connect groups in the project's **Settings** tab. Lark groups receive only these
 
 ### Tagging people
 
-**Project alerts**, on the **Uptime** tab and next to each project on the workspace's **Uptime** page, sets whom to tag for the servers of the project. Nobody is tagged until someone is chosen.
+**Project alerts**, on the **Uptime** tab and next to each project on the workspace's **Uptime** page, sets whom to tag for the servers of the project. Nobody is tagged until someone is chosen. People can be chosen once the project has an active chat group.
 
 The bell of a server gives it **its own alerts**, which replace those of the project: with nobody chosen there, nobody is tagged. Turning them off makes the server follow the project again. The chat groups are the same for all servers of a project.
 

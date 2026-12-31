@@ -57,6 +57,13 @@ async function linkTelegramGroup(
    await expect(section(sheet, 'Telegram').getByText(group.destinationName)).toBeVisible();
 }
 
+async function chooseTime(page: Page, form: Locator, label: string, hour: string, minute: string) {
+   await form.getByRole('combobox', { name: `${label}: hour` }).click();
+   await page.getByRole('option', { name: hour, exact: true }).click();
+   await form.getByRole('combobox', { name: `${label}: minute` }).click();
+   await page.getByRole('option', { name: minute, exact: true }).click();
+}
+
 const linkedGroup = {
    id: '11111111-1111-4111-8111-111111111111',
    chatTitle: 'Stubbed group',
@@ -127,10 +134,19 @@ test('an owner links a Telegram group and reminds it of one target', async ({ pa
    await createTarget(page, 'Sales', '100', 'deals');
    await expect(notifications(page, 'Sales')).toContainText('No notifications');
    const form = await openNotifications(page, 'Sales');
+   // Nothing can be set up before a group is connected.
    await expect(form.getByText('No groups are linked yet.')).toBeVisible();
+   await expect(form.getByRole('switch', { name: 'Remind every day' })).toHaveCount(0);
+   await expect(form.getByRole('button', { name: 'Save' })).toHaveCount(0);
+   await form.getByRole('button', { name: 'Connect group' }).click();
+   await expect(form).toBeHidden();
+   const sheet = page.getByRole('dialog', { name: 'Chat groups' });
+   await expect(sheet).toBeVisible();
    await page.keyboard.press('Escape');
+   await expect(sheet).toBeHidden();
+   await expect(notifications(page, 'Sales')).toBeFocused();
 
-   const sheet = await openGroups(page);
+   await openGroups(page);
    await expect(sheet.getByText('No Telegram groups connected yet.')).toBeVisible();
    const timeZone = sheet.getByRole('combobox', { name: 'Time zone' });
    await timeZone.click();
@@ -152,6 +168,7 @@ test('an owner links a Telegram group and reminds it of one target', async ({ pa
    await openNotifications(page, 'Sales');
    const save = form.getByRole('button', { name: 'Save' });
    await expect(form.getByText('this target sends nothing')).toBeVisible();
+   await expect(form.getByRole('switch', { name: 'Remind every day' })).toHaveCount(0);
    await form.getByRole('checkbox', { name: 'Sales room' }).click();
    await expect(form.getByText('this target sends nothing')).toBeHidden();
    await expect(form.getByText('Time zone: Asia/Tokyo')).toBeVisible();
@@ -160,13 +177,14 @@ test('an owner links a Telegram group and reminds it of one target', async ({ pa
    await expect(form.getByRole('group', { name: 'People to mention' })).toBeHidden();
    await form.getByRole('button', { name: 'Remove 09:00' }).click();
    await expect(save).toBeDisabled();
-   const newTime = form.getByLabel('New time');
-   await newTime.fill('17:30');
-   await newTime.press('Enter');
-   await newTime.fill('17:30');
+   const add = form.getByRole('button', { name: 'Add time' });
+   await expect(add).toBeDisabled();
+   await chooseTime(page, form, 'New time', '17', '30');
+   await add.click();
+   await chooseTime(page, form, 'New time', '17', '30');
    await expect(form.getByText('17:30 is already in the list.')).toBeVisible();
-   await newTime.fill('08:15');
-   await form.getByRole('button', { name: 'Add time' }).click();
+   await chooseTime(page, form, 'New time', '08', '15');
+   await add.click();
    await save.click();
    await expect(form).toBeHidden();
 
@@ -402,12 +420,20 @@ test('long names and numbers fit a phone, in Vietnamese', async ({ page }) => {
    await dialog.getByLabel('Tên').fill(name);
    await dialog.getByLabel('Mức cần đạt').fill('999999999999');
    await dialog.getByLabel('Đơn vị').fill('W'.repeat(24));
-   await dialog.getByLabel('Hạn (không bắt buộc)').fill('2020-01-31');
+   const lastYear = String(new Date().getFullYear() - 1);
+   const dueDate = dialog.getByRole('button', { name: 'Hạn (không bắt buộc)' });
+   await dueDate.click();
+   await page.getByRole('combobox', { name: 'Tháng đang xem: năm' }).click();
+   await page.getByRole('option', { name: lastYear }).click();
+   await page.getByRole('combobox', { name: 'Tháng đang xem: tháng' }).click();
+   await page.getByRole('option', { name: 'Tháng 1', exact: true }).click();
+   await page.getByRole('gridcell', { name: '15', exact: true }).click();
+   await expect(dueDate).toHaveText(`15/01/${lastYear}`);
    // Only the keyboard: the form is submitted with Enter.
    await dialog.getByLabel('Đơn vị').press('Enter');
    await expect(dialog).toBeHidden();
    await expect(card(page, name).getByText('Quá hạn')).toBeVisible();
-   await expect(card(page, name).getByText('Hạn 31/01/2020')).toBeVisible();
+   await expect(card(page, name).getByText(`Hạn 15/01/${lastYear}`)).toBeVisible();
 
    const overflow = () =>
       page.evaluate(() =>

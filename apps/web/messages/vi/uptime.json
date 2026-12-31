@@ -57,6 +57,7 @@
    "noAlertGroups": "Chưa có nhóm chat nào nhận tin khi server chết.",
    "manageGroups": "Quản lý nhóm",
    "connectAGroup": "Kết nối nhóm",
+   "connectAGroupFirst": "Hãy kết nối nhóm trước, rồi chọn người cần tag.",
    "peopleToTag": "Người cần tag",
    "peopleToTagHint": "Người được tag cần ở trong nhóm mới nhận được thông báo. Ai chưa có tài khoản ở đó thì tin chỉ ghi tên.",
    "nobodyToTag": "Chưa chọn ai.",

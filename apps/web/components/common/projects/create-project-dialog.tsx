@@ -10,6 +10,7 @@ import {
    DialogTitle,
    DialogTrigger,
 } from '@/components/ui/dialog';
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -619,11 +620,11 @@ export function CreateProjectDialog({
                         <Label htmlFor="proj-start" className="text-xs font-medium">
                            {translate('startDate')}
                         </Label>
-                        <Input
+                        <DateField
                            id="proj-start"
-                           type="date"
+                           label={translate('startDate')}
                            value={startDate}
-                           onChange={(e) => setStartDate(e.target.value)}
+                           onChange={setStartDate}
                            disabled={isSubmitting}
                            className="h-8 text-xs"
                         />
@@ -633,11 +634,11 @@ export function CreateProjectDialog({
                         <Label htmlFor="proj-target" className="text-xs font-medium">
                            {translate('targetDate')}
                         </Label>
-                        <Input
+                        <DateField
                            id="proj-target"
-                           type="date"
+                           label={translate('targetDate')}
                            value={targetDate}
-                           onChange={(e) => setTargetDate(e.target.value)}
+                           onChange={setTargetDate}
                            disabled={isSubmitting}
                            className="h-8 text-xs"
                         />

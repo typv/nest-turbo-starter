@@ -96,5 +96,11 @@
    "returnToHome": "Về trang chủ",
    "siteTitle": "Circle — Nền tảng quản lý dự án",
    "siteDescription": "Nền tảng quản lý dự án hiện đại cho các đội ngũ kỹ thuật hiệu suất cao.",
-   "language": "Ngôn ngữ"
+   "language": "Ngôn ngữ",
+   "chooseDate": "Chọn ngày",
+   "clearDate": "Xóa ngày",
+   "shownMonth": "Tháng đang xem",
+   "labelValue": "{label}: {value}",
+   "labelHour": "{label}: giờ",
+   "labelMinute": "{label}: phút"
 }

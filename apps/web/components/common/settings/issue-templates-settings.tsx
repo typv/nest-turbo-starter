@@ -1,5 +1,6 @@
 'use client';
 
+import { DateField } from '@/components/common/date-field';
 import { Button } from '@/components/ui/button';
 import QueryErrorState from '@/components/common/query-error-state';
 import {
@@ -493,12 +494,7 @@ function TemplateEditor({
                            ))}
                         </SelectContent>
                      </Select>
-                     <Input
-                        type="date"
-                        aria-label={t('defaultDueDate')}
-                        value={dueDate}
-                        onChange={(event) => setDueDate(event.target.value)}
-                     />
+                     <DateField label={t('defaultDueDate')} value={dueDate} onChange={setDueDate} />
                   </div>
                   <div>
                      <p className="text-sm font-medium mb-2">{t('defaultLabels')}</p>

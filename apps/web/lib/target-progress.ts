@@ -26,7 +26,7 @@ export function parseWholeAmount(text: string): number | null {
    return amount >= 1 && amount <= MAX_TARGET_AMOUNT ? amount : null;
 }
 
-/** Value of a `datetime-local` input, in the time zone of the reader. */
+/** YYYY-MM-DDTHH:mm in the time zone of the reader. */
 export function toLocalDateTime(date: Date): string {
    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
    return local.toISOString().slice(0, 16);

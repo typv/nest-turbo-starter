@@ -4,6 +4,8 @@ import { type FormEvent, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { v4 as uuidv4 } from 'uuid';
+import { DateField } from '@/components/common/date-field';
+import { TimeField } from '@/components/common/time-field';
 import { Button } from '@/components/ui/button';
 import {
    Dialog,
@@ -13,7 +15,6 @@ import {
    DialogHeader,
    DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { isAlreadyRecorded, useRecordTargetEntry } from '@/hooks/queries/use-targets-query';
@@ -41,6 +42,7 @@ export function TargetEntryDialog({ target, onClose }: TargetEntryDialogProps) {
    const [value, setValue] = useState('');
    const [reason, setReason] = useState('');
    const [occurredAt, setOccurredAt] = useState(() => toLocalDateTime(new Date()));
+   const [date, time] = occurredAt.split('T');
    const amount = parseWholeAmount(value);
    const isInFuture = occurredAt > toLocalDateTime(new Date());
    const canSubmit = Boolean(
@@ -102,15 +104,26 @@ export function TargetEntryDialog({ target, onClose }: TargetEntryDialogProps) {
                </div>
                <div className="space-y-2">
                   <Label htmlFor="entry-time">{t('time')}</Label>
-                  <Input
-                     id="entry-time"
-                     type="datetime-local"
-                     value={occurredAt}
-                     onChange={(event) => setOccurredAt(event.target.value)}
-                     aria-invalid={isInFuture}
-                     aria-describedby={isInFuture ? 'entry-time-error' : undefined}
-                     disabled={record.isPending}
-                  />
+                  <div className="flex gap-2">
+                     <DateField
+                        id="entry-time"
+                        label={t('time')}
+                        value={date}
+                        onChange={(next) => setOccurredAt(`${next}T${time}`)}
+                        max={new Date()}
+                        required
+                        disabled={record.isPending}
+                        className="w-auto flex-1"
+                     />
+                     <TimeField
+                        label={t('time')}
+                        value={time}
+                        onChange={(next) => setOccurredAt(`${date}T${next}`)}
+                        invalid={isInFuture}
+                        describedBy={isInFuture ? 'entry-time-error' : undefined}
+                        disabled={record.isPending}
+                     />
+                  </div>
                   {isInFuture && (
                      <p id="entry-time-error" role="alert" className="text-xs text-destructive">
                         {t('timeInFuture')}
